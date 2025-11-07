@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.db.mongo import connect, disconnect
+from app.repositories.revoked_token_repository import RevokedTokenRepository
 from app.repositories.user_repository import UserRepository
 from app.routes import auth, health, resources
 from app.services.auth_service import AuthService
@@ -14,8 +15,10 @@ from app.services.auth_service import AuthService
 async def lifespan(app: FastAPI):
     client, db = await connect()
     user_repository = UserRepository(db)
+    revoked_token_repository = RevokedTokenRepository(db)
     await user_repository.init_indexes()
-    auth_service = AuthService(user_repository)
+    await revoked_token_repository.init_indexes()
+    auth_service = AuthService(user_repository, revoked_token_repository)
 
     if settings.admin_email and settings.admin_password:
         await auth_service.ensure_admin_user(
@@ -27,6 +30,7 @@ async def lifespan(app: FastAPI):
     app.state.mongo_client = client
     app.state.db = db
     app.state.user_repository = user_repository
+    app.state.revoked_token_repository = revoked_token_repository
     app.state.auth_service = auth_service
 
     yield

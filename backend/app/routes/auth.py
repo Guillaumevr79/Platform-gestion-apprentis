@@ -1,7 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime, timezone
 
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
+from jose import JWTError, jwt
+
+from app.core.config import settings
 from app.core.security import create_access_token
-from app.dependencies.auth import get_auth_service, get_current_user
+from app.dependencies.auth import bearer_scheme, get_auth_service, get_current_user
 from app.schemas.auth import LoginRequest, TokenResponse
 from app.services.auth_service import AuthService
 
@@ -25,3 +30,36 @@ async def login(payload: LoginRequest, auth_service: AuthService = Depends(get_a
 @router.get("/me")
 async def read_profile(current_user=Depends(get_current_user)):
     return current_user
+
+
+@router.post("/logout")
+async def logout(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    token = credentials.credentials
+    if await auth_service.is_token_revoked(token):
+        return {"detail": "Déconnexion effectuée"}
+
+    try:
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invalide") from None
+
+    exp = payload.get("exp")
+    if exp is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Impossible de déterminer l'expiration du token",
+        )
+
+    try:
+        expires_at = datetime.fromtimestamp(int(exp), tz=timezone.utc)
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Impossible de déterminer l'expiration du token",
+        ) from None
+
+    await auth_service.revoke_token(token, expires_at)
+    return {"detail": "Déconnexion effectuée"}

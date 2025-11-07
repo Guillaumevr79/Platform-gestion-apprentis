@@ -19,6 +19,50 @@
   margin: 0.25rem 0;
 }
 
+.user-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.user-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.user-name {
+  margin: 0;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.toast {
+  margin: 0 auto;
+  margin-bottom: 1rem;
+  max-width: 960px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 0.75rem;
+  padding: 0.85rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.toast button {
+  border: none;
+  background: #92400e;
+  color: white;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+}
+
 .eyebrow {
   font-size: 0.85rem;
   text-transform: uppercase;
@@ -168,5 +212,15 @@ details {
 @media (max-width: 768px) {
   .app-header {
     flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .user-actions {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .user-buttons {
+    justify-content: flex-start;
   }
 }

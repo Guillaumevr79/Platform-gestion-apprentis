@@ -10,3 +10,11 @@ export function login(credentials) {
 export function fetchProfile(token) {
   return apiFetch("/auth/me", { token });
 }
+
+export function logout(token) {
+  return apiFetch("/auth/logout", {
+    method: "POST",
+    token,
+    skipAuthHandling: true,
+  });
+}
