@@ -1,9 +1,14 @@
 from motor.motor_asyncio import AsyncIOMotorClient
-from os import getenv
+
+from app.core.config import settings
+
 
 async def connect():
-    uri = getenv("MONGO_URI", "mongodb://mongo:27017/sigl")
-    client = AsyncIOMotorClient(uri)
+    client = AsyncIOMotorClient(settings.mongo_uri)
     db = client.get_default_database()
     await client.admin.command("ping")
     return client, db
+
+
+def disconnect(client: AsyncIOMotorClient) -> None:
+    client.close()
