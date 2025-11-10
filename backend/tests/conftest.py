@@ -39,9 +39,12 @@ class FakeAuthService:
     def __init__(self):
         self.revoked_tokens: set[str] = set()
         self.users: Dict[str, Dict[str, str]] = {user["_id"]: user.copy() for user in DEFAULT_USERS.values()}
+        self.authenticated_user_id: Optional[str] = TEST_USER["_id"]
 
     async def authenticate(self, email: str, password: str):
-        return DEFAULT_USERS["admin"]
+        if not self.authenticated_user_id:
+            return None
+        return self.users.get(self.authenticated_user_id)
 
     async def get_user_by_id(self, user_id: str):
         return self.users.get(user_id)
