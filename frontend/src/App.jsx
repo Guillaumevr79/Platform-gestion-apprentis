@@ -3,14 +3,14 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { DashboardPage } from "./pages/DashboardPage.jsx";
 import { ProtectedRoute } from "./components/routing/ProtectedRoute.jsx";
-import { RoleRedirect } from "./components/routing/RoleRedirect.jsx";
+import { HomePage } from "./pages/HomePage.jsx";
 import { AppLayout } from "./components/layout/AppLayout.jsx";
 
 export default function App() {
   return (
     <AppLayout>
       <Routes>
-        <Route path="/" element={<RoleRedirect />} />
+  <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
 
         <Route element={<ProtectedRoute allowedRole="admin" />}>
