@@ -14,5 +14,9 @@ export function LoginPage() {
     navigate(getRoleHomePath(user.role), { replace: true });
   }, [navigate, user]);
 
-  return <LoginForm />;
+  return (
+    <div style={{ display: "grid", placeItems: "center", minHeight: "60vh", padding: "2rem" }}>
+      <LoginForm />
+    </div>
+  );
 }
