@@ -7,17 +7,29 @@ from app.core.config import settings
 from app.db.mongo import connect, disconnect
 from app.repositories.revoked_token_repository import RevokedTokenRepository
 from app.repositories.user_repository import UserRepository
-from app.routes import auth, health, resources
+from app.repositories.relation_repository import UserRelationRepository
+from app.routes import auth, health, resources, users, relations
 from app.services.auth_service import AuthService
+from app.services.user_service import UserService
+from app.services.relation_service import RelationService
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     client, db = await connect()
     user_repository = UserRepository(db)
+    relation_repository = UserRelationRepository(db)
     revoked_token_repository = RevokedTokenRepository(db)
+    
+    # Initialiser les index
     await user_repository.init_indexes()
+    await relation_repository.init_indexes()
     await revoked_token_repository.init_indexes()
+    
+    # Configuration des services
+    app.state.auth_service = AuthService(user_repository, revoked_token_repository)
+    app.state.user_service = UserService(user_repository, relation_repository)
+    app.state.relation_service = RelationService(user_repository, relation_repository)
     auth_service = AuthService(user_repository, revoked_token_repository)
 
     if settings.admin_email and settings.admin_password:
@@ -54,3 +66,5 @@ app.add_middleware(
 app.include_router(health.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(resources.router, prefix=settings.api_prefix)
+app.include_router(users.router, prefix=settings.api_prefix)
+app.include_router(relations.router, prefix=settings.api_prefix)

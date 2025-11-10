@@ -13,15 +13,15 @@ export default function App() {
   <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
 
-        <Route element={<ProtectedRoute allowedRole="admin" />}>
+        <Route element={<ProtectedRoute allowedRole="coordinatrice" />}>
           <Route path="/admin" element={<DashboardPage />} />
         </Route>
 
-        <Route element={<ProtectedRoute allowedRole="manager" />}>
+        <Route element={<ProtectedRoute allowedRoles={["tuteur", "maitre_apprentissage", "rh"]} />}>
           <Route path="/manager" element={<DashboardPage />} />
         </Route>
 
-        <Route element={<ProtectedRoute allowedRole="learner" />}>
+        <Route element={<ProtectedRoute allowedRole="apprenti" />}>
           <Route path="/learner" element={<DashboardPage />} />
         </Route>
 

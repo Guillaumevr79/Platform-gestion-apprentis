@@ -20,10 +20,11 @@ async def login(payload: LoginRequest, auth_service: AuthService = Depends(get_a
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identifiants invalides")
 
-    token = create_access_token(
-        {"sub": str(user["_id"]), "email": user["email"], "role": user.get("role", "learner")}
-    )
+    # Sérialiser l'utilisateur pour construire le token et la réponse
     user_public = await auth_service.serialize_user(user)
+    token = create_access_token(
+        {"sub": str(user_public.get("_id")), "email": user_public.get("email"), "role": user_public.get("role", "learner")}
+    )
     return TokenResponse(access_token=token, user=user_public)
 
 

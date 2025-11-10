@@ -1,7 +1,9 @@
 export const ROLE_HOME_PATHS = {
-  admin: "/admin",
-  manager: "/manager",
-  learner: "/learner",
+  coordinatrice: "/admin",
+  tuteur: "/manager",
+  maitre_apprentissage: "/manager",
+  rh: "/manager",
+  apprenti: "/learner",
 };
 
 export function getRoleHomePath(role) {
