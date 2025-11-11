@@ -1,19 +1,24 @@
+"""
+RelationService - SQL Version (Stub)
+TODO: Implement N-to-N relationship management for SQL
+
+For now, relations are managed directly via User.apprenti_responsable N-to-N table.
+To manage relations, use UserRepository methods:
+  - add_apprenti_responsable(user_id, apprenti_id)
+  - remove_apprenti_responsable(user_id, apprenti_id)
+"""
+
 from typing import List, Optional, Tuple
 
-from app.models.role import UserRole
-from app.models.user import User
-from app.models.relation import UserRelation
-from app.repositories.user_repository import UserRepository
-from app.repositories.relation_repository import UserRelationRepository
+from app.db.sql_models import UserRole, User
+from app.repositories.sql_repositories import UserRepository
+
 
 class RelationService:
-    def __init__(
-        self,
-        user_repository: UserRepository,
-        relation_repository: UserRelationRepository
-    ):
+    """SQL-based relation service for managing user N-to-N relationships"""
+    
+    def __init__(self, user_repository: UserRepository):
         self.user_repository = user_repository
-        self.relation_repository = relation_repository
 
     async def assign_relation(
         self,
@@ -21,7 +26,7 @@ class RelationService:
         responsable_id: str,
         relation_type: str,
         assigned_by: str
-    ) -> Tuple[Optional[UserRelation], str]:
+    ) -> Tuple[Optional[dict], str]:
         """Assigne un responsable à un apprenti"""
         # Vérifier les permissions
         assigner = await self.user_repository.get_by_id(assigned_by)
@@ -50,94 +55,65 @@ class RelationService:
             return None, "Type de relation invalide"
 
         if responsable.role != expected_role:
-            return None, f"Le responsable doit avoir le rôle {expected_role.value}"
+            return None, f"L'utilisateur doit être un {relation_type}"
 
-        # Désactiver les relations précédentes du même type
-        await self.relation_repository.deactivate_previous_relations(
-            apprenti_id,
-            relation_type
+        # Créer la relation via N-to-N table
+        updated = await self.user_repository.add_apprenti_responsable(
+            responsable_id,
+            apprenti_id
         )
 
-        # Créer la nouvelle relation
-        relation = UserRelation(
-            apprenti_id=apprenti_id,
-            responsable_id=responsable_id,
-            relation_type=relation_type,
-            active=True
-        )
-
-        created_relation = await self.relation_repository.create_relation(relation)
-        return created_relation, "Relation créée avec succès"
+        if updated:
+            return {"success": True, "message": f"Relation {relation_type} créée"}, ""
+        return None, "Erreur lors de la création de la relation"
 
     async def get_apprenti_responsables(
         self,
         apprenti_id: str,
         requesting_user_id: str
     ) -> List[Tuple[User, str]]:
-        """Récupère tous les responsables d'un apprenti"""
-        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
-        if not requesting_user:
-            return []
-
+        """Récupère les responsables d'un apprenti avec leur type de relation"""
         # Vérifier les permissions
-        can_view = False
-        if requesting_user.role == UserRole.COORDINATRICE:
-            can_view = True
-        elif requesting_user_id == apprenti_id:
-            can_view = True
-        else:
-            # Vérifier si le demandeur est un des responsables de l'apprenti
-            relations = await self.relation_repository.get_apprenti_relations(apprenti_id)
-            can_view = any(rel.responsable_id == requesting_user_id for rel in relations)
+        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
+        apprenti = await self.user_repository.get_by_id(apprenti_id)
 
-        if not can_view:
+        if not apprenti or not requesting_user:
             return []
 
-        # Récupérer toutes les relations actives
-        relations = await self.relation_repository.get_apprenti_relations(apprenti_id)
-        result = []
+        # Permissions
+        if (requesting_user.role != UserRole.COORDINATRICE and
+            requesting_user_id != apprenti_id):
+            return []
 
-        for relation in relations:
-            responsable = await self.user_repository.get_by_id(relation.responsable_id)
-            if responsable:
-                result.append((responsable, relation.relation_type))
+        # Retourner les responsables de l'apprenti
+        # Note: On perd le type de relation pour le moment
+        # TODO: Ajouter un champ relation_type dans la table N-to-N
+        responsables = []
+        for resp in requesting_user.apprenti_responsable:
+            if resp.id == apprenti_id:
+                # Inférer le type de relation basé sur le rôle
+                relation_type = "tuteur" if resp.role == UserRole.TUTEUR_PEDAGOGIQUE else "maitre"
+                responsables.append((resp, relation_type))
 
-        return result
+        return responsables
 
     async def get_responsable_apprentis(
         self,
         responsable_id: str,
         requesting_user_id: str
     ) -> List[User]:
-        """Récupère tous les apprentis d'un responsable"""
-        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
-        if not requesting_user:
-            return []
-
+        """Récupère les apprentis d'un responsable"""
         # Vérifier les permissions
-        if requesting_user.role != UserRole.COORDINATRICE and requesting_user_id != responsable_id:
+        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
+        responsable = await self.user_repository.get_by_id(responsable_id)
+
+        if not responsable or not requesting_user:
             return []
 
-        # Récupérer toutes les relations actives
-        relations = await self.relation_repository.get_responsable_relations(responsable_id)
-        result = []
+        # Permissions: coordinatrice ou le responsable lui-même
+        if (requesting_user.role != UserRole.COORDINATRICE and
+            requesting_user_id != responsable_id):
+            return []
 
-        for relation in relations:
-            apprenti = await self.user_repository.get_by_id(relation.apprenti_id)
-            if apprenti:
-                result.append(apprenti)
-
-        return result
-
-    async def remove_relation(
-        self,
-        relation_id: str,
-        requesting_user_id: str
-    ) -> Tuple[bool, str]:
-        """Supprime une relation"""
-        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
-        if not requesting_user or requesting_user.role != UserRole.COORDINATRICE:
-            return False, "Seule une coordinatrice peut supprimer des relations"
-
-        success = await self.relation_repository.delete_relation(relation_id)
-        return success, "Relation supprimée" if success else "Relation non trouvée"
+        # Retourner les apprentis du responsable
+        return responsable.apprenti_responsable if responsable.apprenti_responsable else []

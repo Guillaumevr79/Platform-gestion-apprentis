@@ -13,6 +13,7 @@ pip install sqlalchemy==2.0.23 psycopg2-binary==2.9.9 alembic==1.13.1
 ## 🐘 PostgreSQL Management
 
 ### Docker-based
+
 ```bash
 # Start PostgreSQL container
 docker-compose up postgres -d
@@ -31,6 +32,7 @@ docker-compose ps postgres
 ```
 
 ### Local PostgreSQL (macOS)
+
 ```bash
 # Install
 brew install postgresql
@@ -50,6 +52,7 @@ psql -U sigl_user -d sigl_db
 ```
 
 ### Inside PostgreSQL Shell
+
 ```sql
 -- List all users
 \du
@@ -79,6 +82,7 @@ SELECT id, email, role FROM users;
 ## 🚀 Application Startup
 
 ### Using Docker Compose
+
 ```bash
 # Start everything
 docker-compose up -d
@@ -101,6 +105,7 @@ docker-compose build
 ```
 
 ### Local Development
+
 ```bash
 # Start backend (from backend directory)
 uvicorn app.main:app --reload --port 8000
@@ -141,12 +146,14 @@ SELECT COUNT(*) FROM revoked_tokens;
 ## 🧪 Testing
 
 ### Run All Tests
+
 ```bash
 cd backend
 pytest tests/ -v
 ```
 
 ### Run Specific Test File
+
 ```bash
 pytest tests/test_sql_models.py -v
 pytest tests/test_auth_login.py -v
@@ -154,17 +161,20 @@ pytest tests/test_auth_logout.py -v
 ```
 
 ### Run Specific Test
+
 ```bash
 pytest tests/test_sql_models.py::TestUserModel::test_create_user -v
 ```
 
 ### Run with Coverage
+
 ```bash
 pytest tests/ --cov=app --cov-report=html
 # View report: open htmlcov/index.html
 ```
 
 ### Run Tests with Specific Database
+
 ```bash
 # Test with PostgreSQL
 DATABASE_TYPE=postgresql pytest tests/ -v
@@ -176,6 +186,7 @@ DATABASE_TYPE=mongodb pytest tests/ -v
 ## 🔍 Debugging
 
 ### View SQL Queries
+
 ```bash
 # Set environment variable
 export SQL_ECHO=true
@@ -187,12 +198,14 @@ uvicorn app.main:app --reload
 ```
 
 ### Backend API Documentation
+
 ```
 http://localhost:8000/docs        # Swagger UI
 http://localhost:8000/redoc       # ReDoc UI
 ```
 
 ### Frontend Development
+
 ```bash
 cd frontend
 npm run dev          # Start dev server
@@ -204,6 +217,7 @@ npm run preview      # Preview production build
 ## 📝 Git Commands
 
 ### View Status
+
 ```bash
 git status
 git log --oneline -10
@@ -211,6 +225,7 @@ git branch -a
 ```
 
 ### Check Changes
+
 ```bash
 # View unstaged changes
 git diff
@@ -223,6 +238,7 @@ git diff backend/app/services/user_service.py
 ```
 
 ### Commit and Push
+
 ```bash
 # Stage all changes
 git add .
@@ -235,6 +251,7 @@ git push origin feature/PROJ-8-gestion-des-roles-et-permissions
 ```
 
 ### Sync Branches
+
 ```bash
 # Update local develop_test with remote
 git checkout develop_test
@@ -251,12 +268,14 @@ git push origin develop_test
 ## 🔐 Environment Configuration
 
 ### Copy Example Config
+
 ```bash
 cd backend
 cp .env.postgresql.example .env
 ```
 
 ### Edit Configuration
+
 ```bash
 # View current config
 cat backend/.env
@@ -269,6 +288,7 @@ code backend/.env
 ```
 
 ### Key Environment Variables
+
 ```env
 # Database
 DATABASE_TYPE=postgresql
@@ -306,6 +326,7 @@ cat CHECKPOINT.md
 ## 🐛 Troubleshooting
 
 ### PostgreSQL Connection Issues
+
 ```bash
 # Test connection from bash
 psql postgresql://sigl_user:sigl_password@localhost:5432/sigl_db
@@ -321,6 +342,7 @@ lsof -i :5432
 ```
 
 ### Backend Won't Start
+
 ```bash
 # Check Python version
 python --version
@@ -339,6 +361,7 @@ uvicorn app.main:app --reload
 ```
 
 ### Frontend Won't Connect to Backend
+
 ```bash
 # Check backend is running
 curl http://localhost:8000/docs
@@ -354,6 +377,7 @@ curl -H "Origin: http://localhost:5173" http://localhost:8000/
 ```
 
 ### Database Lock Issues
+
 ```bash
 # Drop and recreate database
 docker-compose exec postgres psql -U sigl_user -d sigl_db -c "DROP TABLE IF EXISTS users CASCADE;"
@@ -366,6 +390,7 @@ python -c "from app.db.database import drop_db, init_db; drop_db(); init_db()"
 ## 📊 Monitoring and Inspection
 
 ### View All Users
+
 ```bash
 # From PostgreSQL shell
 SELECT id, email, first_name, last_name, role, created_at FROM users;
@@ -385,12 +410,14 @@ for user in session.query(User).all():
 ```
 
 ### Check Revoked Tokens
+
 ```sql
 SELECT id, user_id, revoked_at, expires_at FROM revoked_tokens;
 SELECT COUNT(*) FROM revoked_tokens WHERE expires_at > NOW();
 ```
 
 ### Monitor Query Performance
+
 ```bash
 # Start backend with query logging
 export SQL_ECHO=true
@@ -403,6 +430,7 @@ uvicorn app.main:app --reload
 ## 🔧 Maintenance
 
 ### Cleanup Expired Tokens
+
 ```python
 from app.repositories.sql_repositories import RevokedTokenRepository
 from app.db.database import SessionLocal
@@ -414,6 +442,7 @@ print(f"Cleaned {cleaned} expired tokens")
 ```
 
 ### Backup Database
+
 ```bash
 # PostgreSQL backup
 docker-compose exec postgres pg_dump -U sigl_user sigl_db > backup.sql
@@ -423,6 +452,7 @@ docker-compose exec -T postgres psql -U sigl_user sigl_db < backup.sql
 ```
 
 ### Sync with Remote Repository
+
 ```bash
 # Fetch all changes
 git fetch origin
@@ -460,17 +490,17 @@ isort backend/app
 
 ## 🎓 Quick Reference Card
 
-| Task | Command |
-|------|---------|
-| Setup | `pip install -r requirements-sql.txt` |
-| Start All | `docker-compose up -d` |
-| Backend | `uvicorn app.main:app --reload` |
-| Frontend | `npm run dev` |
-| Tests | `pytest tests/ -v` |
-| DB Shell | `docker-compose exec postgres psql -U sigl_user -d sigl_db` |
-| Logs | `docker-compose logs -f backend` |
-| Stop All | `docker-compose down` |
-| Migrate | `python scripts/migrate_mongo_to_postgres.py` |
+| Task      | Command                                                     |
+| --------- | ----------------------------------------------------------- |
+| Setup     | `pip install -r requirements-sql.txt`                       |
+| Start All | `docker-compose up -d`                                      |
+| Backend   | `uvicorn app.main:app --reload`                             |
+| Frontend  | `npm run dev`                                               |
+| Tests     | `pytest tests/ -v`                                          |
+| DB Shell  | `docker-compose exec postgres psql -U sigl_user -d sigl_db` |
+| Logs      | `docker-compose logs -f backend`                            |
+| Stop All  | `docker-compose down`                                       |
+| Migrate   | `python scripts/migrate_mongo_to_postgres.py`               |
 
 ---
 

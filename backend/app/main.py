@@ -1,53 +1,50 @@
 from contextlib import asynccontextmanager
+import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.db.mongo import connect, disconnect
-from app.repositories.revoked_token_repository import RevokedTokenRepository
-from app.repositories.user_repository import UserRepository
-from app.repositories.relation_repository import UserRelationRepository
+from app.db.database import init_db, SessionLocal
+from app.repositories.sql_repositories import UserRepository, RevokedTokenRepository
 from app.routes import auth, health, resources, users, relations
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
-from app.services.relation_service import RelationService
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    client, db = await connect()
-    user_repository = UserRepository(db)
-    relation_repository = UserRelationRepository(db)
-    revoked_token_repository = RevokedTokenRepository(db)
+    # Initialize PostgreSQL database
+    init_db()
     
-    # Initialiser les index
-    await user_repository.init_indexes()
-    await relation_repository.init_indexes()
-    await revoked_token_repository.init_indexes()
+    # Create database session
+    db = SessionLocal()
     
-    # Configuration des services
-    app.state.auth_service = AuthService(user_repository, revoked_token_repository)
-    app.state.user_service = UserService(user_repository, relation_repository)
-    app.state.relation_service = RelationService(user_repository, relation_repository)
-    auth_service = AuthService(user_repository, revoked_token_repository)
+    try:
+        user_repository = UserRepository(db)
+        revoked_token_repository = RevokedTokenRepository(db)
+        
+        # Configuration des services
+        auth_service = AuthService(user_repository, revoked_token_repository)
+        user_service = UserService(user_repository, None)
+        
+        app.state.db = db
+        app.state.user_repository = user_repository
+        app.state.revoked_token_repository = revoked_token_repository
+        app.state.auth_service = auth_service
+        app.state.user_service = user_service
 
-    if settings.admin_email and settings.admin_password:
-        await auth_service.ensure_admin_user(
-            settings.admin_email,
-            settings.admin_password,
-            full_name="Administrateur SIGL",
-        )
+        # Create admin user if configured
+        if settings.admin_email and settings.admin_password:
+            await auth_service.ensure_admin_user(
+                settings.admin_email,
+                settings.admin_password,
+                full_name="Administrateur SIGL",
+            )
 
-    app.state.mongo_client = client
-    app.state.db = db
-    app.state.user_repository = user_repository
-    app.state.revoked_token_repository = revoked_token_repository
-    app.state.auth_service = auth_service
-
-    yield
-
-    disconnect(client)
+        yield
+    finally:
+        db.close()
 
 
 app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)

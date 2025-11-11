@@ -52,7 +52,7 @@ async def get_apprenti_responsables(
     """
     responsables = await relation_service.get_apprenti_responsables(
         apprenti_id=apprenti_id,
-    requesting_user_id=current_user.get("_id")
+        requesting_user_id=current_user.get("id")
     )
     if not responsables:
         raise HTTPException(

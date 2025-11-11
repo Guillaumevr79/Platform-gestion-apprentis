@@ -5,40 +5,21 @@ import secrets
 import string
 
 from app.core.security import get_password_hash, verify_password
-from app.models.role import UserRole
-from app.models.user import User
-from app.repositories.user_repository import UserRepository
-from app.repositories.relation_repository import UserRelationRepository
+from app.db.sql_models import UserRole
+from app.db.sql_models import User
+from app.repositories.sql_repositories import UserRepository
 
 
 class UserService:
-
-    async def reset_temp_password(self, user_id: str, requesting_user_id: str) -> tuple[User, str]:
-        """Régénère un mot de passe temporaire pour un utilisateur (coordinatrice uniquement)."""
-        # Vérifier que le demandeur est une coordinatrice
-        creator = await self.user_repository.get_by_id(requesting_user_id)
-        if not creator or creator.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule une coordinatrice peut réinitialiser le mot de passe d'un utilisateur")
-        user = await self.user_repository.get_by_id(user_id)
-        if not user:
-            raise ValueError("Utilisateur introuvable")
-        temp_password = self.generate_temp_password()
-        updated_user = await self.user_repository.set_temp_password(user_id, get_password_hash(temp_password))
-        return updated_user, temp_password
-    """Service métier pour la gestion des utilisateurs.
+    """Service métier pour la gestion des utilisateurs avec SQLAlchemy.
 
     Cette couche encapsule la logique applicative (règles de création,
     génération du mot de passe temporaire, vérification des droits, etc.) et
     orchestre les appels aux repositories.
     """
 
-    def __init__(
-        self,
-        user_repository: UserRepository,
-        relation_repository: UserRelationRepository,
-    ):
+    def __init__(self, user_repository: UserRepository):
         self.user_repository = user_repository
-        self.relation_repository = relation_repository
 
     def generate_temp_password(self, length: int = 12) -> str:
         """Génère un mot de passe temporaire sécurisé respectant une politique
@@ -76,17 +57,15 @@ class UserService:
         temp_password = self.generate_temp_password()
 
         # Créer l'utilisateur
-        user = User(
+        user = await self.user_repository.create(
             email=email,
             first_name=first_name,
             last_name=last_name,
             role=role,
             hashed_password=get_password_hash(temp_password),
-            is_temp_password=True,
         )
 
-        created_user = await self.user_repository.create_user(user)
-        return created_user, temp_password
+        return user, temp_password
 
     async def change_password(
         self, user_id: str, current_password: str, new_password: str
@@ -115,7 +94,7 @@ class UserService:
         if not user:
             return None
 
-        if not user.is_temp_password:
+        if not user.first_login_done is False:
             raise ValueError("Ce n'est pas un mot de passe temporaire")
 
         if not verify_password(temp_password, user.hashed_password):
@@ -128,6 +107,19 @@ class UserService:
             user_id, get_password_hash(new_password)
         )
         return updated_user
+
+    async def reset_temp_password(self, user_id: str, requesting_user_id: str) -> tuple[User, str]:
+        """Régénère un mot de passe temporaire pour un utilisateur (coordinatrice uniquement)."""
+        # Vérifier que le demandeur est une coordinatrice
+        creator = await self.user_repository.get_by_id(requesting_user_id)
+        if not creator or creator.role != UserRole.COORDINATRICE:
+            raise PermissionError("Seule une coordinatrice peut réinitialiser le mot de passe d'un utilisateur")
+        user = await self.user_repository.get_by_id(user_id)
+        if not user:
+            raise ValueError("Utilisateur introuvable")
+        temp_password = self.generate_temp_password()
+        updated_user = await self.user_repository.update_temp_password(user_id, temp_password)
+        return updated_user, temp_password
 
     async def get_user_details(
         self, user_id: str, requesting_user_id: str
@@ -158,12 +150,8 @@ class UserService:
             UserRole.MAITRE_APPRENTISSAGE,
             UserRole.RH_ENTREPRISE,
         ]:
-            # relation_type attendu: 'tuteur', 'maitre' ou 'rh'
-            relation_type = requesting_user.role.value.split("_")[0]
-            relation = await self.relation_repository.get_relation(
-                apprenti_id=user_id, responsable_id=requesting_user_id, relation_type=relation_type
-            )
-            if relation and relation.active:
+            # Vérifier si l'utilisateur est dans les apprentis responsables
+            if target_user in requesting_user.apprenti_responsable:
                 return target_user
 
         return None
@@ -184,7 +172,9 @@ class UserService:
         if requesting_user.role != UserRole.COORDINATRICE:
             return []
 
-        return await self.user_repository.list_users(skip, limit, role)
+        if role:
+            return await self.user_repository.list_by_role(role, skip, limit)
+        return await self.user_repository.list_all(skip, limit)
 
     async def delete_user(self, user_id: str, requesting_user_id: str) -> bool:
         """Supprime un utilisateur après vérification des permissions."""
@@ -192,4 +182,4 @@ class UserService:
         if not requesting_user or requesting_user.role != UserRole.COORDINATRICE:
             raise PermissionError("Seule une coordinatrice peut supprimer des utilisateurs")
 
-        return await self.user_repository.delete_user(user_id)
+        return await self.user_repository.delete(user_id)

@@ -26,7 +26,7 @@ async def create_user(
             first_name=user_data.first_name,
             last_name=user_data.last_name,
             role=user_data.role,
-            created_by=current_user.get("_id")
+            created_by=current_user.get("id")
         )
         user_response = UserResponse.from_orm(user)
         # Ajouter le mot de passe temporaire à la réponse
@@ -58,7 +58,7 @@ async def list_users(
     Peut être filtré par rôle et paginé.
     """
     users = await user_service.list_users(
-        requesting_user_id=current_user.get("_id"),
+        requesting_user_id=current_user.get("id"),
         skip=skip,
         limit=limit,
         role=role
@@ -72,22 +72,13 @@ async def get_user(
     user_service: UserService = Depends(get_user_service)
 ) -> UserResponse:
     """
-    Récupère les détails d'un utilisateur.
-    Accessible par :
-    - la coordinatrice pour tous les utilisateurs
-    - l'utilisateur lui-même
-    - les responsables pour leurs apprentis
+    Récupère les informations d'un utilisateur.
+    Les permissions de lecture dépendent du rôle du demandeur.
     """
     user = await user_service.get_user_details(
         user_id=user_id,
-        requesting_user_id=current_user.get("_id")
+        requesting_user_id=current_user.get("id")
     )
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Utilisateur non trouvé ou accès non autorisé"
-        )
-    return UserResponse.from_orm(user)
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
@@ -101,7 +92,7 @@ async def delete_user(
     try:
         success = await user_service.delete_user(
             user_id=user_id,
-            requesting_user_id=current_user.get("_id")
+            requesting_user_id=current_user.get("id")
         )
         if not success:
             raise HTTPException(
@@ -125,7 +116,7 @@ async def reset_temp_password(
     Retourne le mot de passe temporaire généré.
     """
     try:
-        user, temp_password = await user_service.reset_temp_password(user_id, current_user.get("_id"))
+        user, temp_password = await user_service.reset_temp_password(user_id, current_user.get("id"))
         user_response = UserResponse.from_orm(user)
         return {
             **user_response.dict(),
@@ -153,7 +144,7 @@ async def change_password(
     """
     try:
         updated_user = await user_service.change_password(
-            user_id=current_user.get("_id"),
+            user_id=current_user.get("id"),
             current_password=password_data.current_password,
             new_password=password_data.new_password
         )
@@ -180,7 +171,7 @@ async def first_login_change_password(
     """
     try:
         updated_user = await user_service.change_temp_password(
-            user_id=current_user.get("_id"),
+            user_id=current_user.get("id"),
             temp_password=password_data.temp_password,
             new_password=password_data.new_password
         )
