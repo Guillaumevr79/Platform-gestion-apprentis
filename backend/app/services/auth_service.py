@@ -16,7 +16,7 @@ class AuthService:
 
     async def authenticate(self, email: str, password: str) -> Optional[User]:
         """Authentifie un utilisateur avec email et mot de passe."""
-        user = await self.user_repository.get_by_email(email)
+        user = self.user_repository.get_by_email(email)
         if not user:
             return None
         if not verify_password(password, user.hashed_password):
@@ -25,15 +25,15 @@ class AuthService:
 
     async def get_user_by_id(self, user_id: str) -> Optional[User]:
         """Récupère un utilisateur par son ID."""
-        return await self.user_repository.get_by_id(user_id)
+        return self.user_repository.get_by_id(user_id)
 
     async def revoke_token(self, token: str, user_id: str, expires_at: datetime) -> None:
         """Révoque un token JWT."""
-        await self.revoked_token_repository.add(token, user_id, expires_at)
+        self.revoked_token_repository.add(token, user_id, expires_at)
 
     async def is_token_revoked(self, token: str) -> bool:
         """Vérifie si un token est révoqué."""
-        return await self.revoked_token_repository.is_revoked(token)
+        return self.revoked_token_repository.is_revoked(token)
 
     def generate_temp_password(self, length: int = 12) -> str:
         """Génère un mot de passe temporaire aléatoire."""
@@ -59,7 +59,7 @@ class AuthService:
         """
         temp_password = self.generate_temp_password()
         
-        user = await self.user_repository.create(
+        user = self.user_repository.create(
             email=email,
             first_name=first_name,
             last_name=last_name,
@@ -78,7 +78,7 @@ class AuthService:
         role: Optional[str] = None,
     ) -> None:
         """Crée un utilisateur administrateur initial si absent."""
-        existing = await self.user_repository.get_by_email(email)
+        existing = self.user_repository.get_by_email(email)
         if existing:
             return
 
@@ -93,7 +93,7 @@ class AuthService:
             first_name = parts[0]
             last_name = parts[1] if len(parts) > 1 else ""
 
-        await self.user_repository.create(
+        self.user_repository.create(
             email=email,
             first_name=first_name or "Admin",
             last_name=last_name or "",

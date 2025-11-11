@@ -29,13 +29,13 @@ class RelationService:
     ) -> Tuple[Optional[dict], str]:
         """Assigne un responsable à un apprenti"""
         # Vérifier les permissions
-        assigner = await self.user_repository.get_by_id(assigned_by)
+        assigner = self.user_repository.get_by_id(assigned_by)
         if not assigner or assigner.role != UserRole.COORDINATRICE:
             return None, "Seule une coordinatrice peut assigner des relations"
 
         # Vérifier que les utilisateurs existent
-        apprenti = await self.user_repository.get_by_id(apprenti_id)
-        responsable = await self.user_repository.get_by_id(responsable_id)
+        apprenti = self.user_repository.get_by_id(apprenti_id)
+        responsable = self.user_repository.get_by_id(responsable_id)
 
         if not apprenti or not responsable:
             return None, "Utilisateur non trouvé"
@@ -58,7 +58,7 @@ class RelationService:
             return None, f"L'utilisateur doit être un {relation_type}"
 
         # Créer la relation via N-to-N table
-        updated = await self.user_repository.add_apprenti_responsable(
+        updated = self.user_repository.add_apprenti_responsable(
             responsable_id,
             apprenti_id
         )
@@ -74,8 +74,8 @@ class RelationService:
     ) -> List[Tuple[User, str]]:
         """Récupère les responsables d'un apprenti avec leur type de relation"""
         # Vérifier les permissions
-        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
-        apprenti = await self.user_repository.get_by_id(apprenti_id)
+        requesting_user = self.user_repository.get_by_id(requesting_user_id)
+        apprenti = self.user_repository.get_by_id(apprenti_id)
 
         if not apprenti or not requesting_user:
             return []
@@ -104,8 +104,8 @@ class RelationService:
     ) -> List[User]:
         """Récupère les apprentis d'un responsable"""
         # Vérifier les permissions
-        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
-        responsable = await self.user_repository.get_by_id(responsable_id)
+        requesting_user = self.user_repository.get_by_id(requesting_user_id)
+        responsable = self.user_repository.get_by_id(responsable_id)
 
         if not responsable or not requesting_user:
             return []

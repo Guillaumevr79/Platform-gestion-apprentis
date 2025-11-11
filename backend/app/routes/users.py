@@ -2,7 +2,6 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.dependencies.auth import get_current_user
 from app.models.role import UserRole
-from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse
 from app.schemas.password import ChangePasswordRequest, FirstLoginChangePasswordRequest
 from app.services.user_service import UserService

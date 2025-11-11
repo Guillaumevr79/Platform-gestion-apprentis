@@ -1,7 +1,6 @@
 from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, Field, validator, ConfigDict
-from app.models.relation import UserRelation as UserRelationModel
 from app.schemas.user import UserResponse
 
 class UserRelationBase(BaseModel):
@@ -12,8 +11,9 @@ class UserRelationBase(BaseModel):
 
     @validator("relation_type")
     def validate_relation_type(cls, v):
-        if not UserRelationModel.is_valid_relation_type(v):
-            raise ValueError(f"Type de relation invalide. Types valides : {UserRelationModel.get_valid_relation_types()}")
+        valid_types = ["tuteur", "maitre", "rh"]
+        if v not in valid_types:
+            raise ValueError(f"Type de relation invalide. Types valides : {valid_types}")
         return v
 
 class UserRelationCreate(UserRelationBase):

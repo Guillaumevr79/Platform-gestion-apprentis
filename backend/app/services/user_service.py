@@ -49,7 +49,7 @@ class UserService:
         Vérifie que l'utilisateur `created_by` est une coordinatrice.
         """
         # Vérifier si l'utilisateur créateur est une coordinatrice
-        creator = await self.user_repository.get_by_id(created_by)
+        creator = self.user_repository.get_by_id(created_by)
         if not creator or creator.role != UserRole.COORDINATRICE:
             raise PermissionError("Seule une coordinatrice peut créer des utilisateurs")
 
@@ -57,7 +57,7 @@ class UserService:
         temp_password = self.generate_temp_password()
 
         # Créer l'utilisateur
-        user = await self.user_repository.create(
+        user = self.user_repository.create(
             email=email,
             first_name=first_name,
             last_name=last_name,
@@ -71,7 +71,7 @@ class UserService:
         self, user_id: str, current_password: str, new_password: str
     ) -> Optional[User]:
         """Change le mot de passe d'un utilisateur en vérifiant l'ancien."""
-        user = await self.user_repository.get_by_id(user_id)
+        user = self.user_repository.get_by_id(user_id)
         if not user:
             return None
 
@@ -81,7 +81,7 @@ class UserService:
         if current_password == new_password:
             raise ValueError("Le nouveau mot de passe doit être différent de l'ancien")
 
-        updated_user = await self.user_repository.update_password(
+        updated_user = self.user_repository.update_password(
             user_id, get_password_hash(new_password)
         )
         return updated_user
@@ -90,7 +90,7 @@ class UserService:
         self, user_id: str, temp_password: str, new_password: str
     ) -> Optional[User]:
         """Permet de remplacer le mot de passe temporaire lors de la première connexion."""
-        user = await self.user_repository.get_by_id(user_id)
+        user = self.user_repository.get_by_id(user_id)
         if not user:
             return None
 
@@ -103,7 +103,7 @@ class UserService:
         if temp_password == new_password:
             raise ValueError("Le nouveau mot de passe doit être différent du mot de passe temporaire")
 
-        updated_user = await self.user_repository.update_password(
+        updated_user = self.user_repository.update_password(
             user_id, get_password_hash(new_password)
         )
         return updated_user
@@ -111,14 +111,14 @@ class UserService:
     async def reset_temp_password(self, user_id: str, requesting_user_id: str) -> tuple[User, str]:
         """Régénère un mot de passe temporaire pour un utilisateur (coordinatrice uniquement)."""
         # Vérifier que le demandeur est une coordinatrice
-        creator = await self.user_repository.get_by_id(requesting_user_id)
+        creator = self.user_repository.get_by_id(requesting_user_id)
         if not creator or creator.role != UserRole.COORDINATRICE:
             raise PermissionError("Seule une coordinatrice peut réinitialiser le mot de passe d'un utilisateur")
-        user = await self.user_repository.get_by_id(user_id)
+        user = self.user_repository.get_by_id(user_id)
         if not user:
             raise ValueError("Utilisateur introuvable")
         temp_password = self.generate_temp_password()
-        updated_user = await self.user_repository.update_temp_password(user_id, temp_password)
+        updated_user = self.user_repository.update_temp_password(user_id, temp_password)
         return updated_user, temp_password
 
     async def get_user_details(
@@ -130,8 +130,8 @@ class UserService:
         - L'utilisateur voit ses propres données
         - Les responsables voient uniquement leurs apprentis
         """
-        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
-        target_user = await self.user_repository.get_by_id(user_id)
+        requesting_user = self.user_repository.get_by_id(requesting_user_id)
+        target_user = self.user_repository.get_by_id(user_id)
 
         if not requesting_user or not target_user:
             return None
@@ -164,7 +164,7 @@ class UserService:
         role: Optional[UserRole] = None,
     ) -> List[User]:
         """Liste les utilisateurs si le demandeur a le droit (coordinatrice)."""
-        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
+        requesting_user = self.user_repository.get_by_id(requesting_user_id)
         if not requesting_user:
             return []
 
@@ -173,13 +173,13 @@ class UserService:
             return []
 
         if role:
-            return await self.user_repository.list_by_role(role, skip, limit)
-        return await self.user_repository.list_all(skip, limit)
+            return self.user_repository.list_by_role(role, skip, limit)
+        return self.user_repository.list_all(skip, limit)
 
     async def delete_user(self, user_id: str, requesting_user_id: str) -> bool:
         """Supprime un utilisateur après vérification des permissions."""
-        requesting_user = await self.user_repository.get_by_id(requesting_user_id)
+        requesting_user = self.user_repository.get_by_id(requesting_user_id)
         if not requesting_user or requesting_user.role != UserRole.COORDINATRICE:
             raise PermissionError("Seule une coordinatrice peut supprimer des utilisateurs")
 
-        return await self.user_repository.delete(user_id)
+        return self.user_repository.delete(user_id)

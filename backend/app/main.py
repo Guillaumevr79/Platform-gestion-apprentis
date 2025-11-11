@@ -10,6 +10,7 @@ from app.repositories.sql_repositories import UserRepository, RevokedTokenReposi
 from app.routes import auth, health, resources, users, relations
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
+from app.services.relation_service import RelationService
 
 
 @asynccontextmanager
@@ -26,13 +27,15 @@ async def lifespan(app: FastAPI):
         
         # Configuration des services
         auth_service = AuthService(user_repository, revoked_token_repository)
-        user_service = UserService(user_repository, None)
+        user_service = UserService(user_repository)
+        relation_service = RelationService(user_repository)
         
         app.state.db = db
         app.state.user_repository = user_repository
         app.state.revoked_token_repository = revoked_token_repository
         app.state.auth_service = auth_service
         app.state.user_service = user_service
+        app.state.relation_service = relation_service
 
         # Create admin user if configured
         if settings.admin_email and settings.admin_password:

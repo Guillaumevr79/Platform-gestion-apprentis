@@ -2,7 +2,6 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.dependencies.auth import get_current_user
-from app.models.user import User
 from app.schemas.relation import (
     UserRelationCreate,
     UserRelationResponse,
