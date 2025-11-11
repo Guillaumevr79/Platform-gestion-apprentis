@@ -3,6 +3,7 @@
 ## Problem Identified
 
 Your frontend was showing:
+
 ```
 Failed to load resource: net::ERR_CONNECTION_RESET
 :8000/api/auth/me:1
@@ -16,23 +17,30 @@ This meant the backend wasn't running. Upon investigation, the backend had criti
 After Phase 2 migration to PostgreSQL/SQLAlchemy, the backend had **three critical issues**:
 
 ### Issue 1: MongoDB Model Dependencies
+
 Routes and schemas were still importing from the old MongoDB Pydantic models:
+
 - `app.models.user.User` - had `from bson import ObjectId`
 - `app.models.relation.UserRelation` - had `from bson import ObjectId`
 
 Since we removed `motor` from requirements.txt, `bson` was not available, causing:
+
 ```
 ModuleNotFoundError: No module named 'bson'
 ```
 
 ### Issue 2: Async/Sync Architecture Mismatch
+
 SQLAlchemy repositories and services were defined as `async def` but:
+
 - SQLAlchemy Session is **synchronous** (no async driver configured)
 - We're using `session.execute()`, not `await session.execute()`
 - This created an async/sync incompatibility
 
 ### Issue 3: Missing Service Registration
+
 `RelationService` was not instantiated in the app lifespan, so routes couldn't inject it:
+
 ```
 ImportError: cannot import name 'get_relation_service' from 'app.dependencies.auth'
 ```
@@ -40,14 +48,17 @@ ImportError: cannot import name 'get_relation_service' from 'app.dependencies.au
 ## Solutions Implemented
 
 ### ✅ Solution 1: Removed MongoDB Model Imports
+
 - `routes/users.py` - Removed `from app.models.user import User`
-- `routes/relations.py` - Removed `from app.models.user import User`  
+- `routes/relations.py` - Removed `from app.models.user import User`
 - `schemas/relation.py` - Removed `from app.models.relation import UserRelation`
 
 Routes now use only **Pydantic schemas** (request/response), not ORM models.
 
 ### ✅ Solution 2: Fixed Async/Sync Pattern
+
 Changed all repository methods from:
+
 ```python
 # ❌ WRONG (async but using sync SQLAlchemy)
 async def get_by_email(self, email: str) -> Optional[User]:
@@ -56,6 +67,7 @@ async def get_by_email(self, email: str) -> Optional[User]:
 ```
 
 To:
+
 ```python
 # ✅ CORRECT (sync repository methods)
 def get_by_email(self, email: str) -> Optional[User]:
@@ -64,18 +76,21 @@ def get_by_email(self, email: str) -> Optional[User]:
 ```
 
 Updated all calls in services:
+
 ```python
 # ❌ WRONG
 user = await self.user_repository.get_by_email(email)
 
-# ✅ CORRECT  
+# ✅ CORRECT
 user = self.user_repository.get_by_email(email)
 ```
 
 **Important**: Service methods remain `async def` because FastAPI expects async. This is correct - services are async, they just call sync repositories.
 
 ### ✅ Solution 3: Registered RelationService
+
 Added to `app/main.py` lifespan:
+
 ```python
 from app.services.relation_service import RelationService
 
@@ -84,6 +99,7 @@ app.state.relation_service = relation_service
 ```
 
 Added to `app/dependencies/auth.py`:
+
 ```python
 async def get_relation_service(request: Request) -> RelationService:
     return request.app.state.relation_service
@@ -100,6 +116,7 @@ All services now operational:
 ```
 
 Test backend:
+
 ```bash
 $ curl http://localhost:8000/api/health
 {"status":"ok"}
@@ -121,17 +138,17 @@ FastAPI Route (async)
 
 ## Files Modified
 
-| File | Changes | Status |
-|------|---------|--------|
-| `backend/app/main.py` | Add RelationService registration | ✅ |
-| `backend/app/dependencies/auth.py` | Add get_relation_service | ✅ |
-| `backend/app/repositories/sql_repositories.py` | Remove async/await from all methods | ✅ |
-| `backend/app/services/auth_service.py` | Remove await on repo calls | ✅ |
-| `backend/app/services/user_service.py` | Remove await on repo calls | ✅ |
-| `backend/app/services/relation_service.py` | Remove await on repo calls | ✅ |
-| `backend/app/routes/users.py` | Remove User model import | ✅ |
-| `backend/app/routes/relations.py` | Remove User model import | ✅ |
-| `backend/app/schemas/relation.py` | Remove UserRelation import | ✅ |
+| File                                           | Changes                             | Status |
+| ---------------------------------------------- | ----------------------------------- | ------ |
+| `backend/app/main.py`                          | Add RelationService registration    | ✅     |
+| `backend/app/dependencies/auth.py`             | Add get_relation_service            | ✅     |
+| `backend/app/repositories/sql_repositories.py` | Remove async/await from all methods | ✅     |
+| `backend/app/services/auth_service.py`         | Remove await on repo calls          | ✅     |
+| `backend/app/services/user_service.py`         | Remove await on repo calls          | ✅     |
+| `backend/app/services/relation_service.py`     | Remove await on repo calls          | ✅     |
+| `backend/app/routes/users.py`                  | Remove User model import            | ✅     |
+| `backend/app/routes/relations.py`              | Remove User model import            | ✅     |
+| `backend/app/schemas/relation.py`              | Remove UserRelation import          | ✅     |
 
 **Total**: 10 files changed, 237 insertions, 61 deletions
 
@@ -159,6 +176,7 @@ c14e646 feat: Initialize PostgreSQL/SQLAlchemy migration infrastructure
 ## Next Phase (Phase 3): Testing & Validation
 
 Ready to proceed with:
+
 1. Integration test suite for SQL repositories
 2. API endpoint validation
 3. Authentication flow testing

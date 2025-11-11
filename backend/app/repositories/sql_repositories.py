@@ -137,9 +137,8 @@ class RevokedTokenRepository:
     def add(self, token: str, user_id: str, expires_at: datetime) -> RevokedToken:
         """Add a revoked token"""
         revoked = RevokedToken(
-            token=token,
+            token_jti=token,
             user_id=user_id,
-            revoked_at=datetime.utcnow(),
             expires_at=expires_at
         )
         self.db.add(revoked)
@@ -149,13 +148,13 @@ class RevokedTokenRepository:
 
     def is_revoked(self, token: str) -> bool:
         """Check if token is revoked"""
-        stmt = select(RevokedToken).where(RevokedToken.token == token)
+        stmt = select(RevokedToken).where(RevokedToken.token_jti == token)
         result = self.db.execute(stmt)
         return result.scalars().first() is not None
 
     def get_by_token(self, token: str) -> Optional[RevokedToken]:
         """Get revoked token record"""
-        stmt = select(RevokedToken).where(RevokedToken.token == token)
+        stmt = select(RevokedToken).where(RevokedToken.token_jti == token)
         result = self.db.execute(stmt)
         return result.scalars().first()
 

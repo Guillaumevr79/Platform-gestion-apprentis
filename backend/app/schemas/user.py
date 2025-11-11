@@ -36,13 +36,13 @@ class UserCreate(UserBase):
 
 class UserInDB(UserBase):
     model_config = ConfigDict(populate_by_name=True)
-    id: str = Field(alias="_id")
+    id: str
     hashed_password: str
 
 
 class UserPublic(UserBase):
     model_config = ConfigDict(populate_by_name=True)
-    id: str = Field(alias="_id")
+    id: str
 
 
 class UserResponse(UserPublic):
