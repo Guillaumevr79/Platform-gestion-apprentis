@@ -1,14 +1,10 @@
 """
-RelationService - SQL Version (Stub)
-TODO: Implement N-to-N relationship management for SQL
-
-For now, relations are managed directly via User.apprenti_responsable N-to-N table.
-To manage relations, use UserRepository methods:
-  - add_apprenti_responsable(user_id, apprenti_id)
-  - remove_apprenti_responsable(user_id, apprenti_id)
+RelationService - SQL Version
+Manages N-to-N relationship between apprentis and responsables with relation_type.
 """
 
 from typing import List, Optional, Tuple
+from datetime import datetime
 
 from app.db.sql_models import UserRole, User
 from app.repositories.sql_repositories import UserRepository
@@ -57,14 +53,24 @@ class RelationService:
         if responsable.role != expected_role:
             return None, f"L'utilisateur doit être un {relation_type}"
 
-        # Créer la relation via N-to-N table
+        # Créer la relation via N-to-N table avec le type de relation
         updated = self.user_repository.add_apprenti_responsable(
             responsable_id,
-            apprenti_id
+            apprenti_id,
+            relation_type
         )
 
         if updated:
-            return {"success": True, "message": f"Relation {relation_type} créée"}, ""
+            # Return a dict that matches UserRelationResponse schema
+            return {
+                "id": f"{apprenti_id}_{responsable_id}",
+                "apprenti_id": str(apprenti_id),
+                "responsable_id": str(responsable_id),
+                "relation_type": relation_type,
+                "active": True,
+                "created_at": datetime.utcnow(),
+                "updated_at": datetime.utcnow()
+            }, ""
         return None, "Erreur lors de la création de la relation"
 
     async def get_apprenti_responsables(
@@ -80,22 +86,22 @@ class RelationService:
         if not apprenti or not requesting_user:
             return []
 
-        # Permissions
-        if (requesting_user.role != UserRole.COORDINATRICE and
-            requesting_user_id != apprenti_id):
+        # Permissions: coordinatrice, l'apprenti lui-même, ou un responsable de cet apprenti
+        is_authorized = (
+            requesting_user.role == UserRole.COORDINATRICE or
+            requesting_user_id == apprenti_id
+        )
+
+        if not is_authorized:
+            # Check if requesting user is a responsable of this apprenti
+            responsables = self.user_repository.get_apprenti_responsables_with_type(apprenti_id)
+            is_authorized = any(resp[0].id == int(requesting_user_id) for resp in responsables)
+
+        if not is_authorized:
             return []
 
-        # Retourner les responsables de l'apprenti
-        # Note: On perd le type de relation pour le moment
-        # TODO: Ajouter un champ relation_type dans la table N-to-N
-        responsables = []
-        for resp in requesting_user.apprenti_responsable:
-            if resp.id == apprenti_id:
-                # Inférer le type de relation basé sur le rôle
-                relation_type = "tuteur" if resp.role == UserRole.TUTEUR_PEDAGOGIQUE else "maitre"
-                responsables.append((resp, relation_type))
-
-        return responsables
+        # Retourner les responsables de l'apprenti avec leur type de relation
+        return self.user_repository.get_apprenti_responsables_with_type(apprenti_id)
 
     async def get_responsable_apprentis(
         self,
@@ -116,4 +122,4 @@ class RelationService:
             return []
 
         # Retourner les apprentis du responsable
-        return responsable.apprenti_responsable if responsable.apprenti_responsable else []
+        return self.user_repository.get_responsable_apprentis(responsable_id)

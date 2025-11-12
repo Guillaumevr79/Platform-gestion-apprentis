@@ -26,15 +26,15 @@ async def create_relation(
         apprenti_id=relation_data.apprenti_id,
         responsable_id=relation_data.responsable_id,
         relation_type=relation_data.relation_type,
-        assigned_by=current_user.id
+        assigned_by=current_user.get("id")
     )
-    
+
     if not relation:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=message
         )
-    return UserRelationResponse.from_orm(relation)
+    return UserRelationResponse(**relation)
 
 @router.get("/apprenti/{apprenti_id}/responsables", response_model=List[UserWithRelationType])
 async def get_apprenti_responsables(
@@ -78,7 +78,7 @@ async def get_responsable_apprentis(
     """
     apprentis = await relation_service.get_responsable_apprentis(
         responsable_id=responsable_id,
-        requesting_user_id=current_user.get("_id")
+        requesting_user_id=current_user.get("id")
     )
     return [UserResponse.from_orm(apprenti) for apprenti in apprentis]
 
@@ -93,7 +93,7 @@ async def delete_relation(
     """
     success, message = await relation_service.remove_relation(
         relation_id=relation_id,
-        requesting_user_id=current_user.get("_id")
+        requesting_user_id=current_user.get("id")
     )
     if not success:
         raise HTTPException(

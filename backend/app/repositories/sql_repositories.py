@@ -100,13 +100,36 @@ class UserRepository:
         self.db.refresh(user)
         return user
 
-    def add_apprenti_responsable(self, user_id: str, apprenti_id: str) -> Optional[User]:
-        """Add apprenti to a tuteur/maitre/rh user's responsibilities"""
+    def add_apprenti_responsable(self, user_id: str, apprenti_id: str, relation_type: str) -> Optional[User]:
+        """Add apprenti to a tuteur/maitre/rh user's responsibilities with relation_type"""
+        from app.db.sql_models import apprenti_responsable_table
+        from sqlalchemy import insert
+
         user = self.get_by_id(user_id)
         apprenti = self.get_by_id(apprenti_id)
         if not user or not apprenti:
             return None
-        user.apprenti_responsable.append(apprenti)
+
+        # Check if relation already exists
+        stmt = select(apprenti_responsable_table).where(
+            and_(
+                apprenti_responsable_table.c.responsable_id == int(user_id),
+                apprenti_responsable_table.c.apprenti_id == int(apprenti_id)
+            )
+        )
+        existing = self.db.execute(stmt).first()
+        if existing:
+            # Already exists, return user
+            return user
+
+        # Insert into N-to-N table with relation_type
+        stmt = insert(apprenti_responsable_table).values(
+            responsable_id=int(user_id),
+            apprenti_id=int(apprenti_id),
+            relation_type=relation_type,
+            created_at=datetime.utcnow()
+        )
+        self.db.execute(stmt)
         self.db.commit()
         self.db.refresh(user)
         return user
@@ -128,6 +151,37 @@ class UserRepository:
         stmt = select(User)
         result = self.db.execute(stmt)
         return len(result.scalars().all())
+
+    def get_apprenti_responsables_with_type(self, apprenti_id: str) -> List[tuple]:
+        """Get all responsables for an apprenti with their relation types"""
+        from app.db.sql_models import apprenti_responsable_table
+
+        stmt = select(
+            User,
+            apprenti_responsable_table.c.relation_type
+        ).join(
+            apprenti_responsable_table,
+            User.id == apprenti_responsable_table.c.responsable_id
+        ).where(
+            apprenti_responsable_table.c.apprenti_id == int(apprenti_id)
+        )
+
+        result = self.db.execute(stmt)
+        return [(row[0], row[1]) for row in result.all()]
+
+    def get_responsable_apprentis(self, responsable_id: str) -> List[User]:
+        """Get all apprentis for a responsable"""
+        from app.db.sql_models import apprenti_responsable_table
+
+        stmt = select(User).join(
+            apprenti_responsable_table,
+            User.id == apprenti_responsable_table.c.apprenti_id
+        ).where(
+            apprenti_responsable_table.c.responsable_id == int(responsable_id)
+        )
+
+        result = self.db.execute(stmt)
+        return result.scalars().all()
 
 
 class RevokedTokenRepository:
