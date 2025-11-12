@@ -7,13 +7,19 @@
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2rem;
+  gap: 1.5rem;
   margin-top: 2rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (min-width: 1024px) {
   .dashboard-grid {
-    grid-template-columns: 2fr 3fr;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -156,4 +162,135 @@
   padding: 0.5rem;
   border-radius: 4px;
   margin-top: 0.5rem;
+}
+
+/* Styles pour la page admin */
+.panel {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 1.5rem;
+  transition: box-shadow 0.2s;
+}
+
+.panel:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.panel h3 {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+  border-bottom: 2px solid #2563eb;
+  padding-bottom: 0.5rem;
+}
+
+.role-card {
+  margin-bottom: 2rem;
+}
+
+.role-card .lead {
+  font-size: 1.1rem;
+  color: #4b5563;
+  margin: 1rem 0 1.5rem 0;
+  line-height: 1.6;
+}
+
+/* Amélioration du tableau utilisateurs */
+.user-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-top: 1rem;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.user-table thead {
+  background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
+}
+
+.user-table th {
+  padding: 1rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  color: #1f2937;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.user-table td {
+  padding: 1rem 0.75rem;
+  border-bottom: 1px solid #f3f4f6;
+  color: #374151;
+}
+
+.user-table tbody tr {
+  transition: background-color 0.15s;
+}
+
+.user-table tbody tr:hover {
+  background-color: #fafbfc;
+}
+
+.user-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Amélioration des boutons dans le tableau */
+.user-table button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.user-table button:first-child {
+  background: #ef4444;
+  color: white;
+}
+
+.user-table button:first-child:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+}
+
+.user-table button:last-child {
+  background: #3b82f6;
+  color: white;
+}
+
+.user-table button:last-child:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+/* Affichage responsive du tableau */
+@media (max-width: 768px) {
+  .user-table {
+    font-size: 0.875rem;
+  }
+
+  .user-table th,
+  .user-table td {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .user-table button {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    display: block;
+    width: 100%;
+    margin-bottom: 0.25rem;
+  }
 }

@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { listUsers } from "../../api/users";
 import { createRelation } from "../../api/relations";
 
 const RELATION_TYPES = ["tuteur", "maitre", "rh"];
 
-export default function AssignRelationForm() {
+export default function AssignRelationForm({ version }) {
   const { token, user } = useAuth();
   const [apprentis, setApprentis] = useState([]);
   const [responsables, setResponsables] = useState([]);
@@ -19,17 +19,18 @@ export default function AssignRelationForm() {
     const load = async () => {
       if (!token || !user || user.role !== "coordinatrice") return;
       try {
-        const allUsers = await listUsers(token, { skip: 0, limit: 500 });
+        const allUsers = await listUsers(token, { skip: 0, limit: 100 });
         // API may return either an array or an object { users: [...] }
         const usersArray = Array.isArray(allUsers) ? allUsers : (allUsers.users || []);
         setApprentis(usersArray.filter((u) => u.role === "apprenti"));
-        setResponsables(usersArray.filter((u) => u.role !== "apprenti"));
+        // Restriction: seulement Maître d'apprentissage et Tuteur pédagogique comme responsables
+        setResponsables(usersArray.filter((u) => u.role === "maitre" || u.role === "tuteur"));
       } catch (err) {
         console.warn(err);
       }
     };
     load();
-  }, [token, user]);
+  }, [token, user, version]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,10 +42,11 @@ export default function AssignRelationForm() {
       setMessage("Relation créée");
       // refresh users lists to reflect any status change
       try {
-        const allUsers = await listUsers(token, { skip: 0, limit: 500 });
+        const allUsers = await listUsers(token, { skip: 0, limit: 100 });
         const usersArray = Array.isArray(allUsers) ? allUsers : (allUsers.users || []);
         setApprentis(usersArray.filter((u) => u.role === "apprenti"));
-        setResponsables(usersArray.filter((u) => u.role !== "apprenti"));
+        // Restriction: seulement Maître d'apprentissage et Tuteur pédagogique comme responsables
+        setResponsables(usersArray.filter((u) => u.role === "maitre" || u.role === "tuteur"));
       } catch (err) {
         console.warn("Could not refresh users after creating relation", err);
       }

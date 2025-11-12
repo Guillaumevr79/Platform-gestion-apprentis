@@ -65,6 +65,7 @@ class AuthService:
             last_name=last_name,
             role=UserRole(role),
             hashed_password=get_password_hash(temp_password),
+            is_temp_password=True,
         )
         
         return user, temp_password

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { listUsers, deleteUser, resetTempPassword } from "../../api/users";
 
@@ -61,18 +61,22 @@ export default function UserList({ version, onRefresh }) {
   };
 
   return (
-    <div className="card">
+    <div>
       <div className="card-header">
-        <h2>Liste des utilisateurs</h2>
+        <h2>Liste des utilisateurs ({users.length})</h2>
         <button className="btn" onClick={handleRefresh} disabled={loading}>
           {loading ? "Actualisation..." : "Actualiser"}
         </button>
       </div>
-      
+
       {error && <div className="alert alert-error">{error}</div>}
-      
+
       {loading ? (
         <div className="loading">Chargement...</div>
+      ) : users.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>
+          Aucun utilisateur trouvé
+        </div>
       ) : (
         <div className="table-responsive">
           <table className="user-table">
@@ -87,16 +91,24 @@ export default function UserList({ version, onRefresh }) {
             <tbody>
               {users.map((u) => (
                 <tr key={u.id || u._id}>
-                  <td>{u.first_name || u.full_name} {u.last_name || ""}</td>
-                  <td>{u.email}</td>
-                  <td>{u.role}</td>
                   <td>
-                    <button onClick={() => handleDelete(u.id || u._id)}>Supprimer</button>
-                    <button style={{marginLeft:8}} onClick={() => handleResetPassword(u.id || u._id)}>
-                      Réinitialiser mot de passe
-                    </button>
+                    <strong>{u.first_name || u.full_name} {u.last_name || ""}</strong>
+                  </td>
+                  <td>{u.email}</td>
+                  <td>
+                    <span className="chip">{u.role}</span>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <button onClick={() => handleDelete(u.id || u._id)} title="Supprimer l'utilisateur">
+                        Supprimer
+                      </button>
+                      <button onClick={() => handleResetPassword(u.id || u._id)} title="Réinitialiser le mot de passe">
+                        Réinitialiser MDP
+                      </button>
+                    </div>
                     {resetPasswordInfo[u.id || u._id] && (
-                      <div className="alert alert-success" style={{marginTop:4}}>
+                      <div className="alert alert-success" style={{marginTop: '0.5rem'}}>
                         <strong>Mot de passe temporaire :</strong>
                         <code className="temporary-password">{resetPasswordInfo[u.id || u._id]}</code>
                       </div>

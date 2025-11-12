@@ -63,6 +63,7 @@ class UserService:
             last_name=last_name,
             role=role,
             hashed_password=get_password_hash(temp_password),
+            is_temp_password=True,
         )
 
         return user, temp_password
@@ -94,7 +95,7 @@ class UserService:
         if not user:
             return None
 
-        if not user.first_login_done is False:
+        if not user.is_temp_password:
             raise ValueError("Ce n'est pas un mot de passe temporaire")
 
         if not verify_password(temp_password, user.hashed_password):

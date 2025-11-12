@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, and_
 from datetime import datetime
 from app.db.sql_models import User, RevokedToken, UserRole
+from app.core.security import get_password_hash
 import secrets
 import string
 
@@ -17,7 +18,7 @@ class UserRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def create(self, email: str, first_name: str, last_name: str, role: UserRole, hashed_password: str) -> User:
+    def create(self, email: str, first_name: str, last_name: str, role: UserRole, hashed_password: str, is_temp_password: bool = False) -> User:
         """Create a new user"""
         user = User(
             email=email,
@@ -25,6 +26,7 @@ class UserRepository:
             last_name=last_name,
             role=role,
             hashed_password=hashed_password,
+            is_temp_password=is_temp_password,
             created_at=datetime.utcnow(),
             is_active=True
         )
@@ -63,7 +65,7 @@ class UserRepository:
         if not user:
             return None
         user.hashed_password = hashed_password
-        user.first_login_done = True
+        user.is_temp_password = False
         self.db.commit()
         self.db.refresh(user)
         return user
@@ -73,8 +75,8 @@ class UserRepository:
         user = self.get_by_id(user_id)
         if not user:
             return None
-        user.temp_password = temp_password
-        user.temp_password_set_at = datetime.utcnow()
+        user.hashed_password = get_password_hash(temp_password)
+        user.is_temp_password = True
         self.db.commit()
         self.db.refresh(user)
         return user

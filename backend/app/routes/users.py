@@ -78,6 +78,12 @@ async def get_user(
         user_id=user_id,
         requesting_user_id=current_user.get("id")
     )
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Utilisateur non trouvé"
+        )
+    return UserResponse.from_orm(user)
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(

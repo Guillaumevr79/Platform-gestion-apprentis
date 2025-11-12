@@ -1,15 +1,28 @@
 from typing import Optional
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field, validator, ConfigDict
+from pydantic import BaseModel, validator, ConfigDict
 from app.models.role import UserRole
 
 class UserBase(BaseModel):
     """Schéma de base pour les utilisateurs"""
-    email: EmailStr
+    email: str
     first_name: str
     last_name: str
     role: UserRole
+
+    @validator("email")
+    def validate_email(cls, v):
+        """Validate email format, allowing .local domains for development"""
+        import re
+        if not v or not isinstance(v, str):
+            raise ValueError("Email must be a non-empty string")
+        v = v.strip().lower()
+        # Basic email validation that allows .local domains
+        pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z0-9]+$'
+        if not re.match(pattern, v):
+            raise ValueError("Invalid email format")
+        return v
 
     @validator("role")
     def validate_role(cls, v):
@@ -56,18 +69,24 @@ class UserResponse(UserPublic):
 
     @classmethod
     def from_orm(cls, obj):
+        # Handle SQLAlchemy models with integer IDs
+        if hasattr(obj, '__dict__'):
+            data = obj.__dict__.copy()
+            # Convert integer ID to string for Pydantic
+            if 'id' in data and isinstance(data['id'], int):
+                data['id'] = str(data['id'])
+            # Remove SQLAlchemy internal attributes
+            data.pop('_sa_instance_state', None)
+        elif isinstance(obj, dict):
+            data = obj.copy()
+            if 'id' in data and isinstance(data['id'], int):
+                data['id'] = str(data['id'])
+        else:
+            data = obj
+
         # Prioritize Pydantic v2 model_validate when available.
         try:
-            # model_validate accepte objets d'attributs si `from_attributes=True`
-            return cls.model_validate(obj)
+            return cls.model_validate(data)
         except Exception:
-            # Fallbacks: try to convert via to_dict or dict, then parse
-            try:
-                data = obj.to_dict() if hasattr(obj, "to_dict") else (obj if isinstance(obj, dict) else obj.__dict__)
-            except Exception:
-                data = obj
-            # Try model_validate then parse_obj for broader compatibility
-            try:
-                return cls.model_validate(data)
-            except Exception:
-                return cls.parse_obj(data)
+            # Fallback to parse_obj for broader compatibility
+            return cls.parse_obj(data)

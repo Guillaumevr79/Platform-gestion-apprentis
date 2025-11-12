@@ -55,10 +55,12 @@ export function RoleHome() {
 
   if (user.role === "coordinatrice") {
     return (
-      <section className="card role-card">
-        <p className="chip">Rôle : {user.role}</p>
-        <h2>{content.title}</h2>
-        <p className="lead">{content.intro}</p>
+      <section className="role-card">
+        <div className="card">
+          <p className="chip">Rôle : {user.role}</p>
+          <h2>{content.title}</h2>
+          <p className="lead">{content.intro}</p>
+        </div>
         <div className="dashboard-grid">
           <div className="panel">
             <h3>Créer un utilisateur</h3>
@@ -66,12 +68,12 @@ export function RoleHome() {
           </div>
           <div className="panel">
             <h3>Assigner un responsable</h3>
-            <AssignRelationForm />
+            <AssignRelationForm version={usersVersion} />
           </div>
-          <div className="panel">
-            <h3>Liste des utilisateurs</h3>
-            <UserList version={usersVersion} onRefresh={() => setUsersVersion(Date.now())} />
-          </div>
+        </div>
+        <div className="panel" style={{ marginTop: '1.5rem' }}>
+          <h3>Liste des utilisateurs</h3>
+          <UserList version={usersVersion} onRefresh={() => setUsersVersion(Date.now())} />
         </div>
       </section>
     );
