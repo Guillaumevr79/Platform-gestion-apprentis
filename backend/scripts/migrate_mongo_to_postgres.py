@@ -8,15 +8,16 @@ import os
 from datetime import datetime
 from motor.motor_asyncio import AsyncIOMotorClient
 from sqlalchemy.orm import Session
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 import sys
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from app.db.sql_models import Base, User, RevokedToken, UserRole
-from app.core.security import hash_password
+from app.db.sql_models import UserRole
+from app.core.security import get_password_hash
+from app.db.database import init_db, SessionLocal
+from app.repositories.sql_repositories import UserRepository, RevokedTokenRepository
+import secrets
 
 
 class MigrationRunner:
@@ -36,58 +37,91 @@ class MigrationRunner:
 
     def connect_postgres(self):
         """Connect to PostgreSQL and create tables"""
-        self.postgres_engine = create_engine(self.postgres_url, echo=False)
-        # Create all tables
-        Base.metadata.create_all(bind=self.postgres_engine)
-        self.SessionLocal = sessionmaker(bind=self.postgres_engine)
-        print("✓ Connected to PostgreSQL")
-        print("✓ Tables created")
+        # Ensure DB schema exists via application's init_db helper
+        init_db()
+        self.SessionLocal = SessionLocal
+        print("✓ Connected to PostgreSQL (init_db executed)")
 
     async def migrate_users(self):
         """Migrate users from MongoDB to PostgreSQL"""
         mongo_users_collection = self.mongo_db["users"]
+
+        # Ensure PostgreSQL tables exist and get a session
+        init_db()
         postgres_session = self.SessionLocal()
-        
+        user_repo = UserRepository(postgres_session)
+
         try:
-            # Get all users from MongoDB
             mongo_users = await mongo_users_collection.find().to_list(length=None)
-            
+
             if not mongo_users:
                 print("⚠ No users found in MongoDB")
                 return 0
-            
+
             print(f"\n📦 Found {len(mongo_users)} users in MongoDB")
-            
+
             migrated = 0
             for mongo_user in mongo_users:
                 try:
-                    # Map MongoDB user to PostgreSQL user
-                    user = User(
-                        id=str(mongo_user.get("_id", "")),
-                        email=mongo_user.get("email", ""),
-                        first_name=mongo_user.get("first_name", ""),
-                        last_name=mongo_user.get("last_name", ""),
-                        role=UserRole(mongo_user.get("role", "apprenti")),
-                        hashed_password=mongo_user.get("hashed_password", ""),
-                        temp_password=mongo_user.get("temp_password"),
-                        temp_password_set_at=mongo_user.get("temp_password_set_at"),
-                        is_active=mongo_user.get("is_active", True),
-                        first_login_done=mongo_user.get("first_login_done", False),
-                        created_at=mongo_user.get("created_at", datetime.utcnow()),
-                        updated_at=mongo_user.get("updated_at", datetime.utcnow()),
+                    email = mongo_user.get("email")
+                    if not email:
+                        print("⚠ Skipping user with no email")
+                        continue
+
+                    # Skip if already exists in Postgres
+                    if user_repo.get_by_email(email):
+                        print(f"→ user {email} already exists in Postgres, skipping")
+                        continue
+
+                    # Role mapping (handle legacy 'admin')
+                    role_str = mongo_user.get("role") or mongo_user.get("role_name") or "apprenti"
+                    try:
+                        role = UserRole(role_str)
+                    except ValueError:
+                        if role_str == "admin":
+                            role = UserRole.COORDINATRICE
+                        else:
+                            role = UserRole.APPRENTI
+
+                    # Name splitting: prefer explicit first/last, fallback to full_name
+                    first_name = mongo_user.get("first_name") or ""
+                    last_name = mongo_user.get("last_name") or ""
+                    if not first_name and not last_name:
+                        full = (mongo_user.get("full_name") or "").strip()
+                        if full:
+                            parts = full.split()
+                            first_name = parts[0]
+                            last_name = " ".join(parts[1:]) if len(parts) > 1 else ""
+
+                    # Password: prefer existing hashed_password, otherwise generate a temp password
+                    hashed_password = mongo_user.get("hashed_password")
+                    is_temp = False
+                    if not hashed_password:
+                        temp_pw = secrets.token_urlsafe(12)
+                        hashed_password = get_password_hash(temp_pw)
+                        is_temp = True
+
+                    # Create user via SQL repository
+                    user_repo.create(
+                        email=email,
+                        first_name=first_name,
+                        last_name=last_name,
+                        role=role,
+                        hashed_password=hashed_password,
+                        is_temp_password=is_temp,
                     )
-                    
-                    postgres_session.add(user)
+
                     migrated += 1
-                    
+
                 except Exception as e:
                     print(f"❌ Error migrating user {mongo_user.get('email')}: {e}")
+                    postgres_session.rollback()
                     continue
-            
+
             postgres_session.commit()
             print(f"✓ Migrated {migrated}/{len(mongo_users)} users")
             return migrated
-            
+
         except Exception as e:
             postgres_session.rollback()
             print(f"❌ Error during user migration: {e}")
@@ -99,38 +133,39 @@ class MigrationRunner:
         """Migrate revoked tokens from MongoDB to PostgreSQL"""
         mongo_tokens_collection = self.mongo_db["revoked_tokens"]
         postgres_session = self.SessionLocal()
-        
+        revoked_repo = RevokedTokenRepository(postgres_session)
+
         try:
             mongo_tokens = await mongo_tokens_collection.find().to_list(length=None)
-            
+
             if not mongo_tokens:
                 print("⚠ No revoked tokens found in MongoDB")
                 return 0
-            
+
             print(f"\n📦 Found {len(mongo_tokens)} revoked tokens in MongoDB")
-            
+
             migrated = 0
             for mongo_token in mongo_tokens:
                 try:
-                    token = RevokedToken(
-                        id=str(mongo_token.get("_id", "")),
-                        token=mongo_token.get("token", ""),
-                        user_id=mongo_token.get("user_id", ""),
-                        revoked_at=mongo_token.get("revoked_at", datetime.utcnow()),
-                        expires_at=mongo_token.get("expires_at", datetime.utcnow()),
-                    )
-                    
-                    postgres_session.add(token)
+                    token_jti = mongo_token.get("token") or mongo_token.get("token_jti")
+                    expires_at = mongo_token.get("expires_at", datetime.utcnow())
+
+                    if not token_jti:
+                        print("⚠ Skipping token without value")
+                        continue
+
+                    revoked_repo.add(token_jti, mongo_token.get("user_id"), expires_at)
                     migrated += 1
-                    
+
                 except Exception as e:
                     print(f"❌ Error migrating token: {e}")
+                    postgres_session.rollback()
                     continue
-            
+
             postgres_session.commit()
             print(f"✓ Migrated {migrated}/{len(mongo_tokens)} revoked tokens")
             return migrated
-            
+
         except Exception as e:
             postgres_session.rollback()
             print(f"❌ Error during token migration: {e}")

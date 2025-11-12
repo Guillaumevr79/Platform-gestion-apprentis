@@ -1,30 +1,17 @@
-from datetime import datetime
-import hashlib
+"""Deprecated Mongo-based RevokedTokenRepository shim.
 
-from motor.motor_asyncio import AsyncIOMotorDatabase
+Full implementation available at
+`backend/legacy_mongo/app/repositories/revoked_token_repository.py`.
+This file raises on import to avoid accidental runtime use when the
+project targets PostgreSQL.
+"""
+
+from typing import Any
 
 
-class RevokedTokenRepository:
-    def __init__(self, db: AsyncIOMotorDatabase):
-        self.collection = db["revoked_tokens"]
-
-    async def init_indexes(self) -> None:
-        # TTL index ensures revoked tokens disappear once expired
-        await self.collection.create_index("expires_at", expireAfterSeconds=0)
-
-    @staticmethod
-    def _hash_token(token: str) -> str:
-        return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-    async def add(self, token: str, expires_at: datetime) -> None:
-        hashed = self._hash_token(token)
-        await self.collection.update_one(
-            {"token": hashed},
-            {"$set": {"token": hashed, "expires_at": expires_at}},
-            upsert=True,
+class RevokedTokenRepository:  # pragma: no cover - shim
+    def __init__(self, *args: Any, **kwargs: Any):
+        raise RuntimeError(
+            "MongoDB RevokedTokenRepository is deprecated. If you need legacy behavior,"
+            " import from legacy_mongo.app.repositories.revoked_token_repository instead."
         )
-
-    async def exists(self, token: str) -> bool:
-        hashed = self._hash_token(token)
-        document = await self.collection.find_one({"token": hashed})
-        return document is not None

@@ -43,9 +43,10 @@ async def initialize_db_layer() -> Tuple[object, object, object, object]:
 async def _initialize_mongodb() -> Tuple:
     """Initialize MongoDB layer (legacy)"""
     from app.db.mongo import connect
-    from app.repositories.revoked_token_repository import RevokedTokenRepository
-    from app.repositories.user_repository import UserRepository
-    from app.repositories.relation_repository import UserRelationRepository
+    # Use legacy_mongo package for the original Motor-based repositories
+    from legacy_mongo.app.repositories.revoked_token_repository import RevokedTokenRepository
+    from legacy_mongo.app.repositories.user_repository import UserRepository
+    from legacy_mongo.app.repositories.relation_repository import UserRelationRepository
     from app.services.auth_service import AuthService
     from app.services.user_service import UserService
     from app.services.relation_service import RelationService
