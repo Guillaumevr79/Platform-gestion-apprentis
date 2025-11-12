@@ -24,7 +24,7 @@ export default function AssignRelationForm({ version }) {
         const usersArray = Array.isArray(allUsers) ? allUsers : (allUsers.users || []);
         setApprentis(usersArray.filter((u) => u.role === "apprenti"));
         // Restriction: seulement Maître d'apprentissage et Tuteur pédagogique comme responsables
-        setResponsables(usersArray.filter((u) => u.role === "maitre" || u.role === "tuteur"));
+        setResponsables(usersArray.filter((u) => u.role === "maitre_apprentissage" || u.role === "tuteur_pedagogique"));
       } catch (err) {
         console.warn(err);
       }
@@ -46,7 +46,7 @@ export default function AssignRelationForm({ version }) {
         const usersArray = Array.isArray(allUsers) ? allUsers : (allUsers.users || []);
         setApprentis(usersArray.filter((u) => u.role === "apprenti"));
         // Restriction: seulement Maître d'apprentissage et Tuteur pédagogique comme responsables
-        setResponsables(usersArray.filter((u) => u.role === "maitre" || u.role === "tuteur"));
+        setResponsables(usersArray.filter((u) => u.role === "maitre_apprentissage" || u.role === "tuteur_pedagogique"));
       } catch (err) {
         console.warn("Could not refresh users after creating relation", err);
       }
