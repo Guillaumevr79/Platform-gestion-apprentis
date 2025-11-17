@@ -140,8 +140,9 @@ class UserRepository:
         apprenti = self.get_by_id(apprenti_id)
         if not user or not apprenti:
             return None
-        if apprenti in user.apprenti_responsable:
-            user.apprenti_responsable.remove(apprenti)
+        # The ORM relationship on User is named 'apprentis_relations' (see sql_models)
+        if apprenti in user.apprentis_relations:
+            user.apprentis_relations.remove(apprenti)
             self.db.commit()
             self.db.refresh(user)
         return user

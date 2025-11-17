@@ -4,6 +4,7 @@ import { useAuth } from "../../hooks/useAuth.js";
 import CreateUserForm from "./CreateUserForm.jsx";
 import UserList from "./UserList.jsx";
 import AssignRelationForm from "./AssignRelationForm.jsx";
+import TutorApprentis from "./TutorApprentis.jsx";
 
 const ROLE_CONTENT = {
   admin: {
@@ -54,6 +55,50 @@ export function RoleHome() {
   const [usersVersion, setUsersVersion] = useState(Date.now());
 
   if (user.role === "coordinatrice") {
+    const [showTutorView, setShowTutorView] = useState(false);
+
+    return (
+      <section className="role-card">
+        <div className="card">
+          <p className="chip">Rôle : {user.role}</p>
+          <h2>{content.title}</h2>
+          <p className="lead">{content.intro}</p>
+        </div>
+        <div style={{ marginTop: '0.5rem' }}>
+          <button className="btn" onClick={() => setShowTutorView((s) => !s)}>
+            {showTutorView ? "Retour tableau de bord" : "Voir mes apprentis (vue tuteur)"}
+          </button>
+        </div>
+
+        {showTutorView ? (
+          <div className="dashboard-grid" style={{ marginTop: '1rem' }}>
+            <div className="panel">
+              <TutorApprentis />
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="dashboard-grid">
+              <div className="panel">
+                <h3>Créer un utilisateur</h3>
+                <CreateUserForm onUserCreated={() => setUsersVersion(Date.now())} />
+              </div>
+              <div className="panel">
+                <h3>Assigner un responsable</h3>
+                <AssignRelationForm version={usersVersion} />
+              </div>
+            </div>
+            <div className="panel" style={{ marginTop: '1.5rem' }}>
+              <h3>Liste des utilisateurs</h3>
+              <UserList version={usersVersion} onRefresh={() => setUsersVersion(Date.now())} />
+            </div>
+          </>
+        )}
+      </section>
+    );
+  }
+  // For manager-like roles show their apprentis list
+  if (["tuteur", "maitre_apprentissage", "rh"].includes(user.role)) {
     return (
       <section className="role-card">
         <div className="card">
@@ -63,17 +108,8 @@ export function RoleHome() {
         </div>
         <div className="dashboard-grid">
           <div className="panel">
-            <h3>Créer un utilisateur</h3>
-            <CreateUserForm onUserCreated={() => setUsersVersion(Date.now())} />
+            <TutorApprentis />
           </div>
-          <div className="panel">
-            <h3>Assigner un responsable</h3>
-            <AssignRelationForm version={usersVersion} />
-          </div>
-        </div>
-        <div className="panel" style={{ marginTop: '1.5rem' }}>
-          <h3>Liste des utilisateurs</h3>
-          <UserList version={usersVersion} onRefresh={() => setUsersVersion(Date.now())} />
         </div>
       </section>
     );

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { notifyUnauthorized } from "../../api/sessionManager.js";
@@ -8,6 +8,14 @@ export function AppLayout({ children }) {
   const { user, logout, autoLogoutMessage, clearAutoLogoutMessage } = useAuth();
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // If the user's account has a temporary password, force redirect to change-password
+  // This covers both first login and the case where admin created a user with a temp password
+  useEffect(() => {
+    if (user && user.is_temp_password) {
+      navigate("/change-password", { replace: true });
+    }
+  }, [user, navigate]);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;

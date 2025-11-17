@@ -114,4 +114,5 @@ class AuthService:
             "last_name": last_name,
             "full_name": full_name,
             "role": user.role.value if user.role else None,
+            "is_temp_password": bool(getattr(user, "is_temp_password", False)),
         }

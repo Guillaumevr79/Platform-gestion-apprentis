@@ -8,6 +8,7 @@ from app.core.security import get_password_hash, verify_password
 from app.db.sql_models import UserRole
 from app.db.sql_models import User
 from app.repositories.sql_repositories import UserRepository
+from app.utils.mailer import send_credentials_email
 
 
 class UserService:
@@ -66,6 +67,13 @@ class UserService:
             is_temp_password=True,
         )
 
+        # Try to send credentials by email; log failure but do not block creation
+        try:
+            send_credentials_email(user.email, f"{user.first_name} {user.last_name}", temp_password)
+        except Exception:
+            # mailer already prints errors; continue
+            pass
+
         return user, temp_password
 
     async def change_password(
@@ -120,6 +128,10 @@ class UserService:
             raise ValueError("Utilisateur introuvable")
         temp_password = self.generate_temp_password()
         updated_user = self.user_repository.update_temp_password(user_id, temp_password)
+        try:
+            send_credentials_email(updated_user.email, f"{updated_user.first_name} {updated_user.last_name}", temp_password)
+        except Exception:
+            pass
         return updated_user, temp_password
 
     async def get_user_details(
@@ -151,8 +163,13 @@ class UserService:
             UserRole.MAITRE_APPRENTISSAGE,
             UserRole.RH_ENTREPRISE,
         ]:
-            # Vérifier si l'utilisateur est dans les apprentis responsables
-            if target_user in requesting_user.apprenti_responsable:
+            # Vérifier si l'utilisateur est dans les apprentis du responsable.
+            # On utilise le repository pour récupérer explicitement la liste
+            # d'apprentis liée au responsable afin d'éviter de dépendre du
+            # nom d'attribut de relation sur le modèle ORM.
+            apprentis = self.user_repository.get_responsable_apprentis(requesting_user_id)
+            # comparer par id pour éviter les problèmes d'instances SQLAlchemy
+            if any(a.id == target_user.id for a in apprentis):
                 return target_user
 
         return None

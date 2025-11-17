@@ -10,6 +10,11 @@ export function ProtectedRoute({ allowedRole, allowedRoles }) {
     return <Navigate to="/login" replace />;
   }
 
+  // If no allowedRole or allowedRoles are provided, allow any authenticated user.
+  if (!allowedRole && !allowedRoles) {
+    return <Outlet />;
+  }
+
   const hasPermission = allowedRoles 
     ? allowedRoles.includes(user.role)
     : allowedRole === user.role;

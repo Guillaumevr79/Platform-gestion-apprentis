@@ -56,6 +56,9 @@ class UserInDB(UserBase):
 class UserPublic(UserBase):
     model_config = ConfigDict(populate_by_name=True)
     id: str
+    # Indique si l'utilisateur se connecte avec un mot de passe temporaire
+    # (doit forcer le changement au premier login)
+    is_temp_password: bool = False
 
 
 class UserResponse(UserPublic):

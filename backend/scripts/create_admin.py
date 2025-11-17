@@ -9,6 +9,8 @@ and stores the user in the configured PostgreSQL database.
 
 import argparse
 import sys
+import secrets
+import string
 from getpass import getpass
 
 # Add parent directory to path to import app modules
@@ -19,9 +21,15 @@ from app.core.security import get_password_hash
 from app.db.database import SessionLocal, init_db
 from app.repositories.sql_repositories import UserRepository
 from app.db.sql_models import UserRole
+from app.utils.mailer import send_credentials_email
 
 
-def create_admin(email: str, password: str, full_name: str | None, role: str) -> None:
+def _generate_temp_password(length: int = 12) -> str:
+    alphabet = string.ascii_letters + string.digits
+    return ''.join(secrets.choice(alphabet) for _ in range(length))
+
+
+def create_admin(email: str, password: str | None, full_name: str | None, role: str) -> None:
     """Create an admin user in PostgreSQL"""
     # Initialize database
     init_db()
@@ -45,6 +53,12 @@ def create_admin(email: str, password: str, full_name: str | None, role: str) ->
             print(f"Rôle invalide: {role}. Rôles valides: {[r.value for r in UserRole]}")
             return
 
+        # If no password provided, generate a temporary one and mark the user
+        temp_generated = False
+        if not password:
+            password = _generate_temp_password()
+            temp_generated = True
+
         # Create user
         new_user = user_repository.create(
             email=email,
@@ -52,12 +66,25 @@ def create_admin(email: str, password: str, full_name: str | None, role: str) ->
             last_name=" ".join(full_name.split()[1:]) if full_name and len(full_name.split()) > 1 else "",
             role=user_role,
             hashed_password=get_password_hash(password),
+            is_temp_password=temp_generated,
         )
 
         print(f"✅ Utilisateur {email} créé avec succès!")
         print(f"   ID: {new_user.id}")
         print(f"   Rôle: {new_user.role.value}")
         print(f"   Créé le: {new_user.created_at}")
+        if temp_generated:
+            print("")
+            # Try to send credentials by email; if SMTP is disabled we'll print the password
+            sent = send_credentials_email(new_user.email, f"{new_user.first_name} {new_user.last_name}", password)
+            if sent:
+                print("")
+                print("✉️ Email envoyé avec les informations de connexion.")
+            else:
+                print("")
+                print("⚠️ Mot de passe temporaire généré :")
+                print(f"   {password}")
+                print("Veuillez transmettre ce mot de passe à l'utilisateur et l'inviter à le changer lors de sa première connexion.")
         
     finally:
         db.close()
