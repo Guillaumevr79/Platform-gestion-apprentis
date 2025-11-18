@@ -14,11 +14,6 @@ pnpm-debug.log*
 *.swo
 
 # Dotenv
-.env
-backend/.env
-frontend/.env
-frontend/.env.local
-frontend/.env.*.local
 
 # Python build artifacts
 __pycache__/
