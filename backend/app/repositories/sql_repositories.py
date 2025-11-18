@@ -90,6 +90,16 @@ class UserRepository:
         self.db.commit()
         return True
 
+    def update_last_login(self, user_id: str) -> Optional[User]:
+        """Met à jour le champ last_login de l'utilisateur avec l'heure actuelle."""
+        user = self.get_by_id(user_id)
+        if not user:
+            return None
+        user.last_login = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(user)
+        return user
+
     def update_active_status(self, user_id: str, is_active: bool) -> Optional[User]:
         """Update user active status"""
         user = self.get_by_id(user_id)

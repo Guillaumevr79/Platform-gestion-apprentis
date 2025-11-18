@@ -21,6 +21,15 @@ class AuthService:
             return None
         if not verify_password(password, user.hashed_password):
             return None
+        # Mettre à jour la date/heure de dernière connexion
+        # Mettre à jour la date/heure de dernière connexion et récupérer l'objet mis à jour
+        try:
+            updated = self.user_repository.update_last_login(str(user.id))
+            if updated:
+                user = updated
+        except Exception:
+            # Ne pas empêcher l'authentification si la mise à jour échoue
+            pass
         return user
 
     async def get_user_by_id(self, user_id: str) -> Optional[User]:
@@ -115,4 +124,6 @@ class AuthService:
             "full_name": full_name,
             "role": user.role.value if user.role else None,
             "is_temp_password": bool(getattr(user, "is_temp_password", False)),
+            "is_active": bool(getattr(user, "is_active", False)),
+            "last_login": user.last_login.isoformat() if getattr(user, "last_login", None) else None,
         }

@@ -33,7 +33,7 @@ export default function TutorApprentis() {
   if (!user) return null;
 
   return (
-    <section className="panel">
+    <section className="panel" style={{ width: "100%" }}>
       <h3>Mes apprentis</h3>
       {loading && <p>Chargement…</p>}
       {error && <p className="error">{error}</p>}
@@ -55,15 +55,26 @@ export default function TutorApprentis() {
             )}
             {apprentis.map((a) => (
               <tr key={a.id}>
-                <td>{a.last_name || "-"}</td>
-                <td>{a.first_name || "-"}</td>
-                <td>{a.email}</td>
-                  <td>
-                    {/* Navigate to apprenti profile (SPA) */}
-                    <button className="btn small" onClick={() => navigate(`/apprenti/${a.id}`)}>
-                      Voir
+                <td data-label="Nom"><div className="row-inner">{a.last_name || "-"}</div></td>
+                <td data-label="Prénom"><div className="row-inner">{a.first_name || "-"}</div></td>
+                <td data-label="Email"><div className="row-inner">{a.email}</div></td>
+                <td data-label="Actions">
+                  <div className="row-inner">
+                    {/* Navigate to apprenti profile (SPA) with an eye icon */}
+                    <button
+                      className="btn small"
+                      onClick={() => navigate(`/apprenti/${a.id}`)}
+                      aria-label={`Voir le profil de ${a.first_name || ''} ${a.last_name || ''}`}
+                      title="Voir"
+                    >
+                      {/* simple eye icon */}
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
                     </button>
-                  </td>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

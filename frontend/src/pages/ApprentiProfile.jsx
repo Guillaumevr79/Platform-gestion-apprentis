@@ -49,25 +49,7 @@ export function ApprentiProfile() {
       <h2>Fiche apprenti</h2>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         <button className="ghost" onClick={() => navigate(-1)}>Retour</button>
-        {user && user.is_temp_password && (
-          <button
-            className="btn"
-            disabled={actionLoading}
-            onClick={async () => {
-              setActionLoading(true);
-              try {
-                await resetTempPassword(token, user.id);
-                alert("Mot de passe temporaire régénéré et envoyé par email (ou affiché en dev)");
-              } catch (err) {
-                alert(err.message || "Erreur lors de la réinitialisation");
-              } finally {
-                setActionLoading(false);
-              }
-            }}
-          >
-            Réinitialiser mot de passe
-          </button>
-        )}
+        {/* Reset password UI intentionally removed for tutors/maitres - only coordinatrice may reset via admin UI */}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div>

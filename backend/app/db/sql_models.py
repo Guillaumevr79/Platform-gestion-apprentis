@@ -44,6 +44,7 @@ class User(Base):
     role = Column(SQLEnum(UserRole), nullable=False)
     is_temp_password = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
+    last_login = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
