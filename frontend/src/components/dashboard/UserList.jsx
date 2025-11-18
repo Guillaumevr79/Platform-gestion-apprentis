@@ -133,6 +133,7 @@ export default function UserList({ version, onRefresh }) {
         title={confirmPayload && confirmPayload.type === 'delete' ? 'Confirmer la suppression' : 'Confirmer la réinitialisation'}
         message={confirmPayload && confirmPayload.type === 'delete' ? "Voulez-vous vraiment supprimer cet utilisateur ?" : "Régénérer un mot de passe temporaire pour cet utilisateur ?"}
         confirmLabel={confirmPayload && confirmPayload.type === 'delete' ? 'Supprimer' : 'Réinitialiser'}
+        confirmClass={confirmPayload && confirmPayload.type === 'delete' ? 'btn small danger' : undefined}
         onConfirm={async () => {
           setConfirmOpen(false);
           if (confirmAction) await confirmAction();
@@ -186,12 +187,7 @@ export default function UserList({ version, onRefresh }) {
                           </span>
                         </button>
                     </div>
-                    {resetPasswordInfo[u.id || u._id] && (
-                      <div className="alert alert-success" style={{marginTop: '0.5rem'}}>
-                        <strong>Mot de passe temporaire :</strong>
-                        <code className="temporary-password">{resetPasswordInfo[u.id || u._id]}</code>
-                      </div>
-                    )}
+                    {/* temporary password shown via toast; no inline display here */}
                   </td>
                 </tr>
               ))}
