@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { listUsers, deleteUser, resetTempPassword } from "../../api/users";
+import ConfirmModal from "../ui/ConfirmModal.jsx";
 
 export default function UserList({ version, onRefresh }) {
   const { token, user } = useAuth();
@@ -8,6 +9,10 @@ export default function UserList({ version, onRefresh }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [resetPasswordInfo, setResetPasswordInfo] = useState({});
+  const [toast, setToast] = useState(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmPayload, setConfirmPayload] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const loadUsers = async () => {
     if (!token || !user || user.role !== "coordinatrice") return;
@@ -28,17 +33,20 @@ export default function UserList({ version, onRefresh }) {
   }, [token, user, version]);
 
   const handleDelete = async (id) => {
-    if (!confirm("Confirmer la suppression de l'utilisateur ?")) return;
-    try {
-      await deleteUser(token, id);
-      if (onRefresh) {
-        onRefresh();
-      } else {
-        loadUsers();
+    setConfirmPayload({ id, type: 'delete' });
+    setConfirmAction(() => async () => {
+      try {
+        await deleteUser(token, id);
+        setToast({ message: 'Utilisateur supprimé.', type: 'success' });
+        setTimeout(() => setToast(null), 2500);
+        if (onRefresh) return onRefresh();
+        return loadUsers();
+      } catch (err) {
+        setToast({ message: err.message || 'Erreur lors de la suppression', type: 'error' });
+        setTimeout(() => setToast(null), 3500);
       }
-    } catch (err) {
-      alert(err.message || "Erreur lors de la suppression");
-    }
+    });
+    setConfirmOpen(true);
   };
 
   if (!user || user.role !== "coordinatrice") {
@@ -50,14 +58,19 @@ export default function UserList({ version, onRefresh }) {
   };
 
   const handleResetPassword = async (id) => {
-    if (!window.confirm("Régénérer un mot de passe temporaire pour cet utilisateur ?")) return;
-    try {
-      const result = await resetTempPassword(token, id);
-      setResetPasswordInfo((prev) => ({ ...prev, [id]: result.temporary_password }));
-      alert("Nouveau mot de passe temporaire : " + result.temporary_password);
-    } catch (err) {
-      alert(err.message || "Erreur lors de la réinitialisation du mot de passe");
-    }
+    setConfirmPayload({ id, type: 'reset' });
+    setConfirmAction(() => async () => {
+      try {
+        const result = await resetTempPassword(token, id);
+        setResetPasswordInfo((prev) => ({ ...prev, [id]: result.temporary_password }));
+        setToast({ message: "Nouveau mot de passe temporaire : " + result.temporary_password, type: 'success' });
+        setTimeout(() => setToast(null), 4500);
+      } catch (err) {
+        setToast({ message: err.message || "Erreur lors de la réinitialisation du mot de passe", type: 'error' });
+        setTimeout(() => setToast(null), 3500);
+      }
+    });
+    setConfirmOpen(true);
   };
 
   return (
@@ -70,6 +83,17 @@ export default function UserList({ version, onRefresh }) {
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
+      <ConfirmModal
+        open={confirmOpen}
+        title={confirmPayload && confirmPayload.type === 'delete' ? 'Confirmer la suppression' : 'Confirmer la réinitialisation'}
+        message={confirmPayload && confirmPayload.type === 'delete' ? "Voulez-vous vraiment supprimer cet utilisateur ?" : "Régénérer un mot de passe temporaire pour cet utilisateur ?"}
+        confirmLabel={confirmPayload && confirmPayload.type === 'delete' ? 'Supprimer' : 'Réinitialiser'}
+        onConfirm={async () => {
+          setConfirmOpen(false);
+          if (confirmAction) await confirmAction();
+        }}
+        onCancel={() => setConfirmOpen(false)}
+      />
 
       {loading ? (
         <div className="loading">Chargement...</div>
@@ -100,11 +124,22 @@ export default function UserList({ version, onRefresh }) {
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <button onClick={() => handleDelete(u.id || u._id)} title="Supprimer l'utilisateur">
-                        Supprimer
+                      <button className="btn small danger" onClick={() => handleDelete(u.id || u._id)} title="Supprimer l'utilisateur" aria-label={`Supprimer ${u.first_name || ''} ${u.last_name || ''}`}>
+                        {/* trash icon */}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                          <path d="M10 11v6"></path>
+                          <path d="M14 11v6"></path>
+                          <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path>
+                        </svg>
                       </button>
-                      <button onClick={() => handleResetPassword(u.id || u._id)} title="Réinitialiser le mot de passe">
-                        Réinitialiser MDP
+                      <button className="btn small reset" onClick={() => handleResetPassword(u.id || u._id)} title="Réinitialiser le mot de passe" aria-label={`Réinitialiser le mot de passe de ${u.first_name || ''} ${u.last_name || ''}`}>
+                        {/* reset icon */}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <polyline points="23 4 23 10 17 10"></polyline>
+                          <path d="M20.49 15a8 8 0 1 1-1.39-9.71"></path>
+                        </svg>
                       </button>
                     </div>
                     {resetPasswordInfo[u.id || u._id] && (
@@ -120,6 +155,25 @@ export default function UserList({ version, onRefresh }) {
           </table>
         </div>
       )}
+      {toast ? (
+        <div className={`action-toast ${toast.type}`}>
+          <span className="icon" aria-hidden>
+            {toast.type === 'success' ? (
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"></path>
+                <path d="M9 12l2 2 4-4"></path>
+              </svg>
+            ) : (
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <path d="M12 9v4"></path>
+                <path d="M12 17h.01"></path>
+              </svg>
+            )}
+          </span>
+          {toast.message}
+        </div>
+      ) : null}
     </div>
   );
 }

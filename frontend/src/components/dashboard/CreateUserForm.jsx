@@ -24,6 +24,8 @@ export default function CreateUserForm({ onUserCreated }) {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [tempPassword, setTempPassword] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [copyStatus, setCopyStatus] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -49,6 +51,9 @@ export default function CreateUserForm({ onUserCreated }) {
       if (response.temporary_password) {
         setTempPassword(response.temporary_password);
       }
+      // show a transient toast using the unified style
+      setToast({ message: "Utilisateur créé — identifiants envoyés par email.", type: 'success' });
+      setTimeout(() => setToast(null), 3000);
       setFormData({
         email: "",
         firstName: "",
@@ -60,6 +65,8 @@ export default function CreateUserForm({ onUserCreated }) {
       }
     } catch (err) {
       setError(err.message || "Erreur lors de la création de l'utilisateur.");
+      setToast({ message: err.message || "Erreur lors de la création", type: 'error' });
+      setTimeout(() => setToast(null), 3500);
     } finally {
       setLoading(false);
     }
@@ -142,14 +149,59 @@ export default function CreateUserForm({ onUserCreated }) {
           <div className="alert alert-success">
             {success}
             {tempPassword && (
-              <div>
+              <div style={{ marginTop: '0.5rem' }}>
                 <strong>Mot de passe temporaire :</strong>
-                <code className="temporary-password">{tempPassword}</code>
-                <p><small>Communiquez ce mot de passe à l'utilisateur de manière sécurisée.</small></p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem' }}>
+                  <code className="temporary-password">{tempPassword}</code>
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(tempPassword);
+                        setCopyStatus('Copié');
+                        setTimeout(() => setCopyStatus(null), 2000);
+                      } catch (e) {
+                        setCopyStatus('Erreur');
+                        setTimeout(() => setCopyStatus(null), 2000);
+                      }
+                    }}
+                    aria-label="Copier le mot de passe temporaire"
+                    title="Copier"
+                  >
+                    {/* copy icon */}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                  </button>
+                  {copyStatus && <span style={{ fontSize: '0.85rem', color: '#374151' }}>{copyStatus}</span>}
+                </div>
+                <p style={{ marginTop: '0.25rem' }}><small>Communiquez ce mot de passe à l'utilisateur de manière sécurisée.</small></p>
               </div>
             )}
           </div>
         )}
+
+        {toast ? (
+          <div className={`action-toast ${toast.type}`}>
+            <span className="icon" aria-hidden>
+              {toast.type === 'success' ? (
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"></path>
+                  <path d="M9 12l2 2 4-4"></path>
+                </svg>
+              ) : (
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <path d="M12 9v4"></path>
+                  <path d="M12 17h.01"></path>
+                </svg>
+              )}
+            </span>
+            {toast.message}
+          </div>
+        ) : null}
       </form>
     </div>
   );

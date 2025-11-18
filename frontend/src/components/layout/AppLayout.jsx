@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { notifyUnauthorized } from "../../api/sessionManager.js";
+// notifyUnauthorized not used here (removed simulate-expiration helper)
 import { useAuth } from "../../hooks/useAuth.js";
 
 export function AppLayout({ children }) {
@@ -36,9 +36,7 @@ export function AppLayout({ children }) {
     }
   };
 
-  const handleSimulateExpiration = async () => {
-    await notifyUnauthorized();
-  };
+  // simulate expiration removed — keep codebase clean; use backend/sessionManager tooling when needed
 
   const handleCopyEmail = async (e) => {
     e.stopPropagation();
@@ -144,20 +142,18 @@ export function AppLayout({ children }) {
                     </svg>
                   </button>
                   <button type="button" className="popover-logout-btn" onClick={(ev) => { ev.stopPropagation(); handleLogout(); }} aria-label={t('logout')}>
-                    {t('logout')}
+                    {/* logout svg icon (keeps accessible label) */}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                      <polyline points="16 17 21 12 16 7"></polyline>
+                      <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
                   </button>
                 </div>
                 {copyStatus ? <div className="copy-toast">{copyStatus === 'Copié' || copyStatus === 'Copied' ? t('copied') : t('copy_error')}</div> : null}
               </div>
             </div>
-            <div className="user-buttons">
-              {isDev ? (
-                <button className="ghost" type="button" onClick={handleSimulateExpiration}>
-                  Simuler expiration
-                </button>
-              ) : null}
-              {/* logout moved into popover actions; header shows only simulation button in dev */}
-            </div>
+            {/* logout moved into popover actions; no dev-only simulate button */}
           </div>
         ) : null}
       </header>
