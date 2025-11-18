@@ -1,52 +1,95 @@
-from typing import Literal, Optional
+from typing import Optional
+from datetime import datetime
 
-from bson import ObjectId
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer
-from pydantic_core import core_schema
-
-
-class PyObjectId(ObjectId):
-    @classmethod
-    def __get_pydantic_core_schema__(cls, _source, _handler):
-        return core_schema.no_info_after_validator_function(
-            cls.validate,
-            core_schema.union_schema(
-                [
-                    core_schema.is_instance_schema(ObjectId),
-                    core_schema.str_schema(),
-                ]
-            ),
-        )
-
-    @classmethod
-    def validate(cls, value):
-        if isinstance(value, ObjectId):
-            return value
-        if isinstance(value, str) and ObjectId.is_valid(value):
-            return ObjectId(value)
-        raise ValueError("Invalid object id")
-
+from pydantic import BaseModel, validator, ConfigDict
+from app.models.role import UserRole
 
 class UserBase(BaseModel):
-    email: EmailStr
-    full_name: Optional[str] = None
-    role: Literal["admin", "manager", "learner"] = "learner"
+    """Schéma de base pour les utilisateurs"""
+    email: str
+    first_name: str
+    last_name: str
+    role: UserRole
 
+    @validator("email")
+    def validate_email(cls, v):
+        """Validate email format, allowing .local domains for development"""
+        import re
+        if not v or not isinstance(v, str):
+            raise ValueError("Email must be a non-empty string")
+        v = v.strip().lower()
+        # Basic email validation that allows .local domains
+        pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z0-9]+$'
+        if not re.match(pattern, v):
+            raise ValueError("Invalid email format")
+        return v
+
+    @validator("role")
+    def validate_role(cls, v):
+        if not isinstance(v, UserRole):
+            try:
+                return UserRole(v)
+            except ValueError:
+                raise ValueError(f"Role invalide. Valeurs possibles : {[r.value for r in UserRole]}")
+        return v
 
 class UserCreate(UserBase):
-    password: str
+    """Schéma pour la création d'un utilisateur par la coordinatrice"""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "email": "jean.dupont@example.com",
+                "first_name": "Jean",
+                "last_name": "Dupont",
+                "role": "apprenti",
+            }
+        }
+    )
 
 
 class UserInDB(UserBase):
     model_config = ConfigDict(populate_by_name=True)
-    id: PyObjectId = Field(default_factory=PyObjectId, alias="_id")
+    id: str
     hashed_password: str
-
-    @field_serializer("id")
-    def serialize_id(self, value: PyObjectId) -> str:
-        return str(value)
 
 
 class UserPublic(UserBase):
     model_config = ConfigDict(populate_by_name=True)
-    id: str = Field(alias="_id")
+    id: str
+    # Indique si l'utilisateur se connecte avec un mot de passe temporaire
+    # (doit forcer le changement au premier login)
+    is_temp_password: bool = False
+
+
+class UserResponse(UserPublic):
+    """Schéma de réponse pour les routes utilisateurs.
+
+    Fournit un helper `from_orm` compatible Pydantic v1/v2 pour permettre aux
+    routes d'appeler `UserResponse.from_orm(...)` indépendamment de la
+    représentation (dict, modèle utilitaire ou objet ORM).
+    """
+    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+
+    @classmethod
+    def from_orm(cls, obj):
+        # Handle SQLAlchemy models with integer IDs
+        if hasattr(obj, '__dict__'):
+            data = obj.__dict__.copy()
+            # Convert integer ID to string for Pydantic
+            if 'id' in data and isinstance(data['id'], int):
+                data['id'] = str(data['id'])
+            # Remove SQLAlchemy internal attributes
+            data.pop('_sa_instance_state', None)
+        elif isinstance(obj, dict):
+            data = obj.copy()
+            if 'id' in data and isinstance(data['id'], int):
+                data['id'] = str(data['id'])
+        else:
+            data = obj
+
+        # Prioritize Pydantic v2 model_validate when available.
+        try:
+            return cls.model_validate(data)
+        except Exception:
+            # Fallback to parse_obj for broader compatibility
+            return cls.parse_obj(data)

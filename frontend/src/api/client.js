@@ -12,6 +12,11 @@ export async function apiFetch(path, { token, headers, skipAuthHandling = false,
     ...options,
   });
 
+  // Gérer les réponses 204 No Content (pas de corps de réponse)
+  if (response.status === 204) {
+    return null;
+  }
+
   const isJson = response.headers.get("content-type")?.includes("application/json");
   const data = isJson ? await response.json() : await response.text();
 
@@ -20,7 +25,7 @@ export async function apiFetch(path, { token, headers, skipAuthHandling = false,
       await notifyUnauthorized();
     }
     const detail = typeof data === "string" ? data : data?.detail;
-    throw new Error(detail || "Une erreur est survenue");
+    throw new Error(detail || JSON.stringify(data) || "Une erreur est survenue");
   }
 
   return data;

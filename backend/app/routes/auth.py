@@ -20,10 +20,11 @@ async def login(payload: LoginRequest, auth_service: AuthService = Depends(get_a
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identifiants invalides")
 
+    # Sérialiser l'utilisateur pour construire le token et la réponse
+    user_public = auth_service.serialize_user(user)
     token = create_access_token(
-        {"sub": str(user["_id"]), "email": user["email"], "role": user.get("role", "learner")}
+        {"sub": str(user_public.get("id")), "email": user_public.get("email"), "role": user_public.get("role", "learner")}
     )
-    user_public = await auth_service.serialize_user(user)
     return TokenResponse(access_token=token, user=user_public)
 
 
@@ -43,6 +44,7 @@ async def logout(
 
     try:
         payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+        user_id = payload.get("sub")
     except JWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invalide") from None
 
@@ -61,5 +63,6 @@ async def logout(
             detail="Impossible de déterminer l'expiration du token",
         ) from None
 
-    await auth_service.revoke_token(token, expires_at)
+    await auth_service.revoke_token(token, user_id, expires_at)
     return {"detail": "Déconnexion effectuée"}
+

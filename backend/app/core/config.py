@@ -15,6 +15,14 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=60, alias="JWT_EXPIRE_MIN")
     admin_email: Optional[str] = Field(default=None, alias="ADMIN_EMAIL")
     admin_password: Optional[str] = Field(default=None, alias="ADMIN_PASSWORD")
+    # SMTP configuration
+    smtp_host: Optional[str] = Field(default=None, alias="SMTP_HOST")
+    smtp_port: Optional[int] = Field(default=587, alias="SMTP_PORT")
+    smtp_user: Optional[str] = Field(default=None, alias="SMTP_USER")
+    smtp_password: Optional[str] = Field(default=None, alias="SMTP_PASSWORD")
+    smtp_from: Optional[str] = Field(default=None, alias="SMTP_FROM")
+    smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
+    smtp_disabled: bool = Field(default=False, alias="SMTP_DISABLED")
 
 @lru_cache()
 def get_settings() -> Settings:

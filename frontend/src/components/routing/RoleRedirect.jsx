@@ -10,5 +10,10 @@ export function RoleRedirect() {
     return <Navigate to="/login" replace />;
   }
 
+  // If the user must change a temporary password, redirect there first.
+  if (user.is_temp_password) {
+    return <Navigate to="/change-password" replace />;
+  }
+
   return <Navigate to={getRoleHomePath(user.role)} replace />;
 }
