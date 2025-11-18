@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     smtp_from: Optional[str] = Field(default=None, alias="SMTP_FROM")
     smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
     smtp_disabled: bool = Field(default=False, alias="SMTP_DISABLED")
+    # Static/media settings (allow configuration from .env)
+    media_root: Optional[str] = Field(default="storage/uploads", alias="MEDIA_ROOT")
+    media_url: Optional[str] = Field(default="/uploads", alias="MEDIA_URL")
+    public_base_url: Optional[str] = Field(default="http://localhost:8000", alias="PUBLIC_BASE_URL")
 
 @lru_cache()
 def get_settings() -> Settings:
