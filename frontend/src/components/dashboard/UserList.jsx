@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { listUsers, deleteUser, resetTempPassword } from "../../api/users";
 import ConfirmModal from "../ui/ConfirmModal.jsx";
+import passwordResetImg from "../../assets/password_14908806.png";
 
 export default function UserList({ version, onRefresh }) {
   const { token, user } = useAuth();
   const [users, setUsers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [displayCount, setDisplayCount] = useState(4);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [resetPasswordInfo, setResetPasswordInfo] = useState({});
@@ -31,6 +34,17 @@ export default function UserList({ version, onRefresh }) {
   useEffect(() => {
     loadUsers();
   }, [token, user, version]);
+
+  // derive filtered users based on search
+  const filteredUsers = users.filter((u) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const name = ((u.first_name || u.full_name || "") + " " + (u.last_name || "")).toLowerCase();
+    const email = (u.email || "").toLowerCase();
+    const role = (u.role || "").toLowerCase();
+    return name.includes(q) || email.includes(q) || role.includes(q);
+  });
+  const visibleUsers = filteredUsers.slice(0, displayCount);
 
   const handleDelete = async (id) => {
     setConfirmPayload({ id, type: 'delete' });
@@ -75,11 +89,42 @@ export default function UserList({ version, onRefresh }) {
 
   return (
     <div>
-      <div className="card-header">
-        <h2>Liste des utilisateurs ({users.length})</h2>
-        <button className="btn" onClick={handleRefresh} disabled={loading}>
-          {loading ? "Actualisation..." : "Actualiser"}
-        </button>
+      <div className="card-header" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          <h2 style={{ margin: 0 }}>Liste des utilisateurs ({users.length})</h2>
+        </div>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <button className="icon-btn refresh" onClick={handleRefresh} disabled={loading} title="Actualiser la liste" aria-label="Actualiser la liste">
+              {loading ? (
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M21 12a9 9 0 1 1-3.95-7.19"></path>
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                </svg>
+              ) : (
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M21 12a9 9 0 1 1-3.95-7.19"></path>
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                </svg>
+              )}
+            </button>
+
+            {/* expandable search icon -> expands to input on hover/focus */}
+            <div className="search-expand search-green" title="Rechercher">
+              <div className="search-toggle" tabIndex={0} aria-label="Ouvrir la recherche">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </div>
+              <input
+                className="form-control search-input"
+                placeholder="Rechercher par nom, email ou rôle..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setDisplayCount(4); }}
+                aria-label="Rechercher utilisateurs"
+              />
+            </div>
+          </div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -113,7 +158,7 @@ export default function UserList({ version, onRefresh }) {
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {visibleUsers.map((u) => (
                 <tr key={u.id || u._id}>
                   <td>
                     <strong>{u.first_name || u.full_name} {u.last_name || ""}</strong>
@@ -134,13 +179,12 @@ export default function UserList({ version, onRefresh }) {
                           <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path>
                         </svg>
                       </button>
-                      <button className="btn small reset" onClick={() => handleResetPassword(u.id || u._id)} title="Réinitialiser le mot de passe" aria-label={`Réinitialiser le mot de passe de ${u.first_name || ''} ${u.last_name || ''}`}>
-                        {/* reset icon */}
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                          <polyline points="23 4 23 10 17 10"></polyline>
-                          <path d="M20.49 15a8 8 0 1 1-1.39-9.71"></path>
-                        </svg>
-                      </button>
+                        <button className="btn small reset" onClick={() => handleResetPassword(u.id || u._id)} title="Réinitialiser le mot de passe" aria-label={`Réinitialiser le mot de passe de ${u.first_name || ''} ${u.last_name || ''}`}>
+                          {/* framed asset image for reset */}
+                          <span className="reset-badge" aria-hidden>
+                            <img src={passwordResetImg} alt="reset" className="reset-icon" />
+                          </span>
+                        </button>
                     </div>
                     {resetPasswordInfo[u.id || u._id] && (
                       <div className="alert alert-success" style={{marginTop: '0.5rem'}}>
@@ -153,6 +197,35 @@ export default function UserList({ version, onRefresh }) {
               ))}
             </tbody>
           </table>
+          {(filteredUsers.length > visibleUsers.length || displayCount > 4) && (
+            <div className="pager-actions">
+              {filteredUsers.length > visibleUsers.length && (
+                <button
+                  className="ghost"
+                  onClick={() => setDisplayCount((c) => c + 4)}
+                  aria-label="Afficher plus d'utilisateurs"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                  <span style={{ marginLeft: '0.5rem' }}>Afficher plus</span>
+                </button>
+              )}
+
+              {displayCount > 4 && (
+                <button
+                  className="ghost"
+                  onClick={() => setDisplayCount((c) => Math.max(4, c - 4))}
+                  aria-label="Voir moins d'utilisateurs"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <polyline points="6 15 12 9 18 15"></polyline>
+                  </svg>
+                  <span style={{ marginLeft: '0.5rem' }}>Voir moins</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
       {toast ? (

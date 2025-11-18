@@ -41,10 +41,140 @@
   justify-content: center;
   background: transparent;
   border: 1px solid transparent;
-  padding: 0.35rem;
-  border-radius: 0.5rem;
+  padding: 0; /* fixed size, center svg */
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
   cursor: pointer;
 }
+
+/* Search expandable: starts as icon, expands to input on hover or focus-within */
+.search-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 8px; /* rectangular with rounded corners */
+  padding: 0.08rem; /* reduce padding so collapsed shape is compact */
+  transition: width 160ms ease, background-color 160ms ease, transform 120ms ease;
+  width: 36px; /* collapsed width to match refresh button */
+  overflow: hidden;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+/* visible framed look for search + refresh */
+.icon-btn, .search-expand {
+  background: #ffffff;
+  border: 1px solid rgba(15,23,42,0.06);
+  box-shadow: 0 4px 12px rgba(2,6,23,0.04);
+}
+
+.icon-btn:hover, .search-expand:hover, .icon-btn:focus, .search-expand:focus-within {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(2,6,23,0.06);
+  border-color: rgba(15,23,42,0.09);
+}
+
+.search-expand:focus-within,
+.search-expand:hover {
+  width: 380px; /* expand to show input */
+  background: #f8fafc;
+  border: 1px solid rgba(15,23,42,0.08);
+  padding-left: 0.6rem;
+}
+
+.search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px; /* small rounding to match rectangular collapsed look */
+  color: #475569;
+  cursor: pointer;
+}
+
+/* ensure svgs are block-level and fit container */
+.icon-btn svg,
+.search-toggle svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+/* reset image icon sizing when using asset */
+.reset-icon {
+  display: block;
+  /* increased size per request */
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+/* slightly larger badge so the icon has room */
+.reset-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: #ffffff;
+  border-radius: 8px;
+  border: none;
+  box-shadow: none;
+}
+
+/* colored search icon background */
+.search-toggle {
+  background: transparent;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.search-expand:focus-within .search-toggle,
+.search-expand:hover .search-toggle {
+  background: #eef2ff; /* light indigo */
+  color: #3730a3; /* indigo-700 */
+}
+
+.search-input {
+  border: none;
+  outline: none;
+  padding: 0.5rem 0.4rem;
+  font-size: 0.95rem;
+  width: 100%;
+  background: transparent;
+}
+
+/* Hide the input text when collapsed; visible on hover/focus */
+.search-input { opacity: 0; pointer-events: none; }
+.search-expand:focus-within .search-input,
+.search-expand:hover .search-input { opacity: 1; pointer-events: auto; }
+
+/* small visual tweak for icon-btn disabled state */
+.icon-btn[disabled] { opacity: 0.6; cursor: default; }
+
+/* style refresh icon button */
+.icon-btn svg { color: #2563eb; /* blue-600 */ }
+
+/* explicit blue frame for refresh button */
+.icon-btn.refresh { background: #eff6ff; border-color: rgba(37,99,235,0.18); }
+.icon-btn.refresh:hover, .icon-btn.refresh:focus { background: #e0f2ff; border-color: rgba(37,99,235,0.28); }
+
+/* green search frame when focused/hover - add class to toggle green */
+.search-expand.search-green { border-color: rgba(16,185,129,0.12); background: #f0fdf4; }
+.search-expand.search-green:focus-within, .search-expand.search-green:hover { border-color: rgba(16,185,129,0.18); background: #ecfdf5; }
+
+/* reset (key) button visual style */
+.btn.reset {
+  background: #fff7ed; /* light orange */
+  border: 1px solid rgba(249, 115, 22, 0.08);
+  color: #92400e;
+}
+.btn.small.reset svg { color: #b45309; }
+
+/* small spacing for the pager action buttons */
+.pager-actions { display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-top: 0.75rem; }
+.pager-actions .ghost { padding: 0.5rem 1rem; }
 
 .user-summary {
   display: flex;
@@ -456,6 +586,34 @@ main {
   border: 1px solid rgba(185,28,28,0.08);
 }
 
+/* Ghost large action buttons used on admin RoleHome */
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: linear-gradient(90deg,#ffffff,#f8fafc);
+  border: 1px solid rgba(15,23,42,0.04);
+  padding: 0.85rem 1.1rem;
+  border-radius: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ghost svg { color: #4f46e5; }
+
+/* Form control styles used across dashboard forms */
+.form-control {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid rgba(15,23,42,0.06);
+  background: #ffffff;
+}
+.form-label { font-weight: 700; margin-bottom: 0.25rem; display: block; color: #374151; }
+
+/* Assign relation form specific tweaks */
+.assign-relation-form .info { background: #ecfdf5; color: #065f46; padding: 0.5rem; border-radius: 8px; margin-bottom: 0.5rem; }
+
+
 /* Action toast (bottom-right) */
 .action-toast {
   position: fixed;
@@ -543,10 +701,31 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.45rem;
-  width: 36px;
-  height: 36px;
+  padding: 0.35rem;
+  width: 44px; /* increased to match reset-badge */
+  height: 44px; /* increased to provide consistent spacing */
   border-radius: 0.6rem;
+}
+
+/* Ensure reset button inside user table does not show the blue/indigo framed style
+   so that only the inner .reset-badge (white) is visible. Use high-specificity
+   selectors and !important to override earlier .btn.reset rules. */
+.user-table .btn.reset,
+.user-table .btn.small.reset,
+.table td .btn.reset {
+  background: transparent !important;
+  color: inherit !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.user-table .btn.reset:hover,
+.user-table .btn.reset:focus,
+.table td .btn.reset:hover,
+.table td .btn.reset:focus {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 /* Responsive: convert table rows into cards on small screens */

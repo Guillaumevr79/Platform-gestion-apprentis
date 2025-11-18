@@ -60,11 +60,11 @@ export default function AssignRelationForm({ version }) {
   if (!user || user.role !== "coordinatrice") return <div>Accès réservé à la coordinatrice.</div>;
 
   return (
-    <form onSubmit={handleSubmit} className="assign-relation-form">
+    <form onSubmit={handleSubmit} className="assign-relation-form" style={{ display: 'grid', gap: '0.75rem' }}>
       {message && <div className="info">{message}</div>}
-      <div>
-        <label>Apprenti</label>
-        <select value={apprentiId} onChange={(e) => setApprentiId(e.target.value)} required>
+      <div className="form-row">
+        <label className="form-label">Apprenti</label>
+        <select className="form-control" value={apprentiId} onChange={(e) => setApprentiId(e.target.value)} required>
           <option value="">-- Choisir --</option>
           {apprentis.map((a) => (
             <option key={a.id || a._id} value={a.id || a._id}>
@@ -73,9 +73,9 @@ export default function AssignRelationForm({ version }) {
           ))}
         </select>
       </div>
-      <div>
-        <label>Responsable</label>
-        <select value={responsableId} onChange={(e) => setResponsableId(e.target.value)} required>
+      <div className="form-row">
+        <label className="form-label">Responsable</label>
+        <select className="form-control" value={responsableId} onChange={(e) => setResponsableId(e.target.value)} required>
           <option value="">-- Choisir --</option>
           {responsables.map((r) => (
             <option key={r.id || r._id} value={r.id || r._id}>
@@ -84,9 +84,9 @@ export default function AssignRelationForm({ version }) {
           ))}
         </select>
       </div>
-      <div>
-        <label>Type de relation</label>
-        <select value={relationType} onChange={(e) => setRelationType(e.target.value)}>
+      <div className="form-row">
+        <label className="form-label">Type de relation</label>
+        <select className="form-control" value={relationType} onChange={(e) => setRelationType(e.target.value)}>
           {RELATION_TYPES.map((t) => (
             <option key={t} value={t}>
               {t}
@@ -94,8 +94,8 @@ export default function AssignRelationForm({ version }) {
           ))}
         </select>
       </div>
-      <div>
-        <button type="submit" disabled={loading}>{loading ? "Création..." : "Assigner"}</button>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button className="btn" type="submit" disabled={loading}>{loading ? "Création..." : "Assigner"}</button>
       </div>
     </form>
   );
