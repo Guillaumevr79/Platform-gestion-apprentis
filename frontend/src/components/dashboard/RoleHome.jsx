@@ -6,6 +6,7 @@ import UserList from "./UserList.jsx";
 import AssignRelationForm from "./AssignRelationForm.jsx";
 import TutorApprentis from "./TutorApprentis.jsx";
 import Modal from "../ui/Modal.jsx";
+import { TemplateManager } from "../Coordinatrice";
 
 const ROLE_CONTENT = {
   admin: {
@@ -54,20 +55,14 @@ export function RoleHome() {
 
   // Special dashboard for coordinatrice: show creation form + user list
   const [usersVersion, setUsersVersion] = useState(Date.now());
+  const [viewMode, setViewMode] = useState('users'); // 'users' | 'assign' | 'tutor' | 'templates'
+  const [createModalOpen, setCreateModalOpen] = useState(false);
 
   if (user.role === "coordinatrice") {
-  const [viewMode, setViewMode] = useState('users'); // 'users' | 'assign' | 'tutor'
-  const [createModalOpen, setCreateModalOpen] = useState(false);
 
     return (
       <section className="role-card">
-        <div className="card">
-          <p className="chip">Rôle : {user.role}</p>
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>{content.title}</h2>
-          <p className="lead">{content.intro}</p>
-        </div>
-
-        <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem', alignItems: 'center', justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', alignItems: 'center', justifyContent: 'flex-start', flexWrap: 'wrap' }}>
           <button className="ghost" onClick={() => setCreateModalOpen(true)} aria-label="Créer un utilisateur">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M12 5v14"></path>
@@ -101,13 +96,18 @@ export function RoleHome() {
             </svg>
             <span style={{ marginLeft: '0.5rem' }}>Assigner responsable</span>
           </button>
+
+          <button className="ghost" onClick={() => setViewMode('templates')}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span style={{ marginLeft: '0.5rem' }}>Gérer compétences</span>
+          </button>
         </div>
-        <div style={{ marginTop: '1rem' }}>
+        <div style={{ marginTop: '1rem', width: '100%' }}>
           {viewMode === 'tutor' && (
-            <div className="dashboard-grid">
-              <div className="panel">
-                <TutorApprentis />
-              </div>
+            <div style={{ width: '100%' }}>
+              <TutorApprentis />
             </div>
           )}
 
@@ -127,6 +127,10 @@ export function RoleHome() {
               <h3>Assigner un responsable</h3>
               <AssignRelationForm version={usersVersion} />
             </div>
+          )}
+
+          {viewMode === 'templates' && (
+            <TemplateManager />
           )}
 
           <Modal open={createModalOpen} onClose={() => setCreateModalOpen(false)} title="Créer un utilisateur">

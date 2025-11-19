@@ -1,6 +1,5 @@
 import { RoleHome } from "../components/dashboard/RoleHome.jsx";
 import TutorApprentis from "../components/dashboard/TutorApprentis.jsx";
-import { ResourceList } from "../components/resources/ResourceList.jsx";
 import { MADashboard } from "../components/MA";
 import { useAuth } from "../hooks/useAuth";
 
@@ -19,9 +18,6 @@ export function ManagerPage() {
       <section className="dashboard-grid">
         <div className="panel">
           <TutorApprentis />
-        </div>
-        <div className="panel">
-          <ResourceList />
         </div>
       </section>
     </>

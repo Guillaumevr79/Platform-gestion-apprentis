@@ -211,7 +211,7 @@ class Comment(Base):
 
 
 class CompetenceGrid(Base):
-    """Modèle pour la grille de compétences (MA4: Remplir la grille de compétences)."""
+    """Modèle ANCIEN pour la grille de compétences - DEPRECATED, conservé pour migration."""
     __tablename__ = 'competence_grids'
 
     id = Column(Integer, primary_key=True, index=True)
@@ -227,6 +227,47 @@ class CompetenceGrid(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
+    evaluator = relationship("User", foreign_keys=[evaluator_id])
+
+
+class CompetenceTemplate(Base):
+    """Modèle pour les templates de compétences (grille standard partagée)."""
+    __tablename__ = 'competence_templates'
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(500), nullable=False)  # Ex: "Piloter un projet"
+    category = Column(String(255), nullable=False)  # Ex: "Gestion de projet", "Technique"
+    description = Column(String(2000), nullable=True)
+    display_order = Column(Integer, default=0)  # Ordre d'affichage
+    semester = Column(String(10), nullable=True)  # Ex: "S1", "S2", "S3" (optionnel)
+    is_active = Column(Boolean, default=True)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    creator = relationship("User", foreign_keys=[created_by])
+    evaluations = relationship("CompetenceEvaluation", back_populates="template", cascade="all, delete")
+
+
+class CompetenceEvaluation(Base):
+    """Modèle pour les évaluations individuelles de compétences."""
+    __tablename__ = 'competence_evaluations'
+
+    id = Column(Integer, primary_key=True, index=True)
+    competence_template_id = Column(Integer, ForeignKey('competence_templates.id', ondelete='CASCADE'), nullable=False)
+    apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    evaluator_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    rating = Column(Integer, nullable=False)  # 1-5 étoiles
+    semester = Column(String(10), nullable=False)  # "S1", "S2", "S3", etc.
+    comments = Column(String(2000), nullable=True)
+    evaluation_date = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    template = relationship("CompetenceTemplate", back_populates="evaluations")
     apprenti = relationship("User", foreign_keys=[apprenti_id])
     evaluator = relationship("User", foreign_keys=[evaluator_id])
 

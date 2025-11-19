@@ -9,9 +9,13 @@ from app.db.database import init_db, SessionLocal
 from app.repositories.sql_repositories import (
     UserRepository, RevokedTokenRepository, JournalRepository,
     DeliverableRepository, CommentRepository, CompetenceRepository,
-    SchoolCalendarRepository
+    SchoolCalendarRepository, CompetenceTemplateRepository,
+    CompetenceEvaluationRepository
 )
-from app.routes import auth, health, resources, users, relations, journals, deliverables, comments, competences, calendar
+from app.routes import (
+    auth, health, resources, users, relations, journals, deliverables, 
+    comments, competences, calendar, competence_evaluations, competence_templates
+)
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
 from app.services.relation_service import RelationService
@@ -20,6 +24,8 @@ from app.services.deliverable_service import DeliverableService
 from app.services.comment_service import CommentService
 from app.services.competence_service import CompetenceService
 from app.services.calendar_service import CalendarService
+from app.services.competence_evaluation_service import CompetenceEvaluationService
+from app.services.competence_template_service import CompetenceTemplateService
 
 
 @asynccontextmanager
@@ -39,6 +45,8 @@ async def lifespan(app: FastAPI):
         comment_repository = CommentRepository(db)
         competence_repository = CompetenceRepository(db)
         calendar_repository = SchoolCalendarRepository(db)
+        competence_template_repository = CompetenceTemplateRepository(db)
+        competence_evaluation_repository = CompetenceEvaluationRepository(db)
         
         # Configuration des services
         auth_service = AuthService(user_repository, revoked_token_repository)
@@ -49,6 +57,15 @@ async def lifespan(app: FastAPI):
         comment_service = CommentService(comment_repository, journal_repository, deliverable_repository, user_repository)
         competence_service = CompetenceService(competence_repository, user_repository)
         calendar_service = CalendarService(calendar_repository, user_repository)
+        competence_evaluation_service = CompetenceEvaluationService(
+            competence_evaluation_repository,
+            competence_template_repository,
+            user_repository
+        )
+        competence_template_service = CompetenceTemplateService(
+            competence_template_repository,
+            user_repository
+        )
         
         # State management
         app.state.db = db
@@ -62,6 +79,8 @@ async def lifespan(app: FastAPI):
         app.state.comment_service = comment_service
         app.state.competence_service = competence_service
         app.state.calendar_service = calendar_service
+        app.state.competence_evaluation_service = competence_evaluation_service
+        app.state.competence_template_service = competence_template_service
 
         # Create admin user if configured
         if settings.admin_email and settings.admin_password:
@@ -104,5 +123,9 @@ app.include_router(relations.router, prefix=settings.api_prefix)
 app.include_router(journals.router, prefix=settings.api_prefix)
 app.include_router(deliverables.router, prefix=settings.api_prefix)
 app.include_router(comments.router, prefix=settings.api_prefix)
+# Nouveau système de compétences (grille partagée) - AVANT l'ancien router
+app.include_router(competence_templates.router, prefix=settings.api_prefix)
+app.include_router(competence_evaluations.router, prefix=settings.api_prefix)
+# Ancien système de compétences (deprecated) - APRÈS pour éviter les conflits
 app.include_router(competences.router, prefix=settings.api_prefix)
 app.include_router(calendar.router, prefix=settings.api_prefix)

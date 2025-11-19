@@ -3,6 +3,8 @@ import { useEffect } from "react";
 
 import { useAuth } from "../hooks/useAuth.js";
 import { getRoleHomePath } from "../components/routing/roleRouting.js";
+import loginImage from "../assets/login.png";
+import "./HomePage.css";
 
 export function HomePage() {
   const { user } = useAuth();
@@ -15,50 +17,73 @@ export function HomePage() {
   }, [user, navigate]);
 
   return (
-    <section className="card" style={{ maxWidth: 980, margin: "2rem auto" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 360px", gap: "1.5rem", alignItems: "center" }}>
-        <div>
-          <p className="eyebrow">SIGL — Sprint 1</p>
-          <h2 style={{ marginTop: 6, marginBottom: 8 }}>Plateforme de gestion des apprentis ingénieurs</h2>
-          <p className="lead">Inscrivez-vous, tenez votre journal de formation, déposez vos rapports et préparez vos soutenances. Accès et vues personnalisées selon votre rôle.</p>
+    <div className="homepage-wrapper">
+      <div className="homepage-content">
+        <div className="homepage-hero">
+          <div className="hero-text">
+            <div className="logo-section">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="24" height="24" rx="6" fill="url(#heroGradient)" />
+                <path d="M7 12h10M7 8h10M7 16h6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <defs>
+                  <linearGradient id="heroGradient" x1="0" y1="0" x2="24" y2="24">
+                    <stop offset="0%" stopColor="#667eea" />
+                    <stop offset="100%" stopColor="#764ba2" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span className="logo-text">SIGL</span>
+            </div>
+            
+            <h1>Plateforme de gestion des apprentis ingénieurs</h1>
+            <p className="hero-description">
+              Gérez votre parcours de formation, tenez votre journal, déposez vos rapports 
+              et préparez vos soutenances. Un espace personnalisé selon votre rôle.
+            </p>
 
-          <ul className="highlights" style={{ marginTop: 18 }}>
-            <li>Connexion sécurisée (JWT)</li>
-            <li>Gestion des ressources et documents</li>
-            <li>Tableau de bord par rôle (admin / manager / apprenti)</li>
-          </ul>
+            <div className="features-grid">
+              <div className="feature-item">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                  <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+                <span>Connexion sécurisée</span>
+              </div>
+              <div className="feature-item">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <span>Gestion des documents</span>
+              </div>
+              <div className="feature-item">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <span>Suivi personnalisé</span>
+              </div>
+            </div>
 
-          <div style={{ marginTop: 20, display: "flex", gap: 12 }}>
-            <Link to="/login" className="ghost" style={{ textDecoration: "none" }}>
-              Se connecter
-            </Link>
-            <a className="ghost" href="#" onClick={(e) => e.preventDefault()}>
-              Découvrir
-            </a>
+            <div className="cta-buttons">
+              <Link to="/login" className="primary-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                  <polyline points="10 17 15 12 10 7"/>
+                  <line x1="15" y1="12" x2="3" y2="12"/>
+                </svg>
+                Se connecter
+              </Link>
+            </div>
           </div>
-        </div>
 
-        <div>
-          <div className="card role-card">
-            <h3 style={{ marginTop: 0 }}>Accès rapide</h3>
-            <p style={{ marginBottom: 8 }}>Pages par rôle — tableau de bord et ressources.</p>
-            <ul className="resource-list">
-              <li>
-                <strong>Apprenti</strong>
-                <div className="chip">Journal & Dépôts</div>
-              </li>
-              <li>
-                <strong>Maître</strong>
-                <div className="chip">Suivi & Entretiens</div>
-              </li>
-              <li>
-                <strong>Admin</strong>
-                <div className="chip">Gestion utilisateurs</div>
-              </li>
-            </ul>
+          <div className="hero-image">
+            <img src={loginImage} alt="SIGL Platform" />
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

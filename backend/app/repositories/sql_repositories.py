@@ -597,3 +597,190 @@ class SchoolCalendarRepository:
             self.db.commit()
             return True
         return False
+
+
+class CompetenceTemplateRepository:
+    """Repository pour les templates de compétences"""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def create(self, name: str, category: str, created_by: int, description: str = None,
+               display_order: int = 0, semester: str = None, is_active: bool = True):
+        """Créer un template de compétence"""
+        from app.db.sql_models import CompetenceTemplate
+        template = CompetenceTemplate(
+            name=name,
+            category=category,
+            description=description,
+            display_order=display_order,
+            semester=semester,
+            is_active=is_active,
+            created_by=created_by,
+            created_at=datetime.utcnow()
+        )
+        self.db.add(template)
+        self.db.commit()
+        self.db.refresh(template)
+        return template
+
+    def get_by_id(self, template_id: int):
+        """Récupérer un template par ID"""
+        from app.db.sql_models import CompetenceTemplate
+        stmt = select(CompetenceTemplate).where(CompetenceTemplate.id == template_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def list_all(self, active_only: bool = True, skip: int = 0, limit: int = 100):
+        """Lister tous les templates"""
+        from app.db.sql_models import CompetenceTemplate
+        stmt = select(CompetenceTemplate)
+        if active_only:
+            stmt = stmt.where(CompetenceTemplate.is_active == True)
+        stmt = stmt.order_by(CompetenceTemplate.display_order, CompetenceTemplate.name).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def list_by_category(self, category: str, active_only: bool = True):
+        """Lister les templates par catégorie"""
+        from app.db.sql_models import CompetenceTemplate
+        stmt = select(CompetenceTemplate).where(CompetenceTemplate.category == category)
+        if active_only:
+            stmt = stmt.where(CompetenceTemplate.is_active == True)
+        stmt = stmt.order_by(CompetenceTemplate.display_order, CompetenceTemplate.name)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def list_by_semester(self, semester: str, active_only: bool = True):
+        """Lister les templates par semestre"""
+        from app.db.sql_models import CompetenceTemplate
+        stmt = select(CompetenceTemplate).where(CompetenceTemplate.semester == semester)
+        if active_only:
+            stmt = stmt.where(CompetenceTemplate.is_active == True)
+        stmt = stmt.order_by(CompetenceTemplate.display_order, CompetenceTemplate.name)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def update(self, template_id: int, **kwargs):
+        """Mettre à jour un template"""
+        template = self.get_by_id(template_id)
+        if not template:
+            return None
+        
+        for key, value in kwargs.items():
+            if hasattr(template, key) and value is not None:
+                setattr(template, key, value)
+        
+        template.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(template)
+        return template
+
+    def delete(self, template_id: int) -> bool:
+        """Désactiver un template (soft delete)"""
+        template = self.get_by_id(template_id)
+        if template:
+            template.is_active = False
+            template.updated_at = datetime.utcnow()
+            self.db.commit()
+            return True
+        return False
+
+
+class CompetenceEvaluationRepository:
+    """Repository pour les évaluations de compétences"""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def create(self, competence_template_id: int, apprenti_id: int, evaluator_id: int,
+               rating: int, semester: str, comments: str = None):
+        """Créer une évaluation"""
+        from app.db.sql_models import CompetenceEvaluation
+        evaluation = CompetenceEvaluation(
+            competence_template_id=competence_template_id,
+            apprenti_id=apprenti_id,
+            evaluator_id=evaluator_id,
+            rating=rating,
+            semester=semester,
+            comments=comments,
+            evaluation_date=datetime.utcnow(),
+            created_at=datetime.utcnow()
+        )
+        self.db.add(evaluation)
+        self.db.commit()
+        self.db.refresh(evaluation)
+        return evaluation
+
+    def get_by_id(self, evaluation_id: int):
+        """Récupérer une évaluation par ID"""
+        from app.db.sql_models import CompetenceEvaluation
+        stmt = select(CompetenceEvaluation).where(CompetenceEvaluation.id == evaluation_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def get_existing(self, competence_template_id: int, apprenti_id: int, semester: str, evaluator_id: int):
+        """Vérifier si une évaluation existe déjà"""
+        from app.db.sql_models import CompetenceEvaluation
+        stmt = select(CompetenceEvaluation).where(
+            and_(
+                CompetenceEvaluation.competence_template_id == competence_template_id,
+                CompetenceEvaluation.apprenti_id == apprenti_id,
+                CompetenceEvaluation.semester == semester,
+                CompetenceEvaluation.evaluator_id == evaluator_id
+            )
+        )
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def list_by_apprenti(self, apprenti_id: int, semester: str = None):
+        """Lister les évaluations d'un apprenti"""
+        from app.db.sql_models import CompetenceEvaluation
+        stmt = select(CompetenceEvaluation).where(CompetenceEvaluation.apprenti_id == apprenti_id)
+        if semester:
+            stmt = stmt.where(CompetenceEvaluation.semester == semester)
+        stmt = stmt.order_by(CompetenceEvaluation.evaluation_date.desc())
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def list_by_evaluator(self, evaluator_id: int):
+        """Lister les évaluations d'un évaluateur"""
+        from app.db.sql_models import CompetenceEvaluation
+        stmt = select(CompetenceEvaluation).where(CompetenceEvaluation.evaluator_id == evaluator_id)
+        stmt = stmt.order_by(CompetenceEvaluation.evaluation_date.desc())
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def list_by_template(self, template_id: int, apprenti_id: int = None):
+        """Lister les évaluations pour un template"""
+        from app.db.sql_models import CompetenceEvaluation
+        stmt = select(CompetenceEvaluation).where(CompetenceEvaluation.competence_template_id == template_id)
+        if apprenti_id:
+            stmt = stmt.where(CompetenceEvaluation.apprenti_id == apprenti_id)
+        stmt = stmt.order_by(CompetenceEvaluation.evaluation_date.desc())
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def update(self, evaluation_id: int, **kwargs):
+        """Mettre à jour une évaluation"""
+        evaluation = self.get_by_id(evaluation_id)
+        if not evaluation:
+            return None
+        
+        for key, value in kwargs.items():
+            if hasattr(evaluation, key) and value is not None:
+                setattr(evaluation, key, value)
+        
+        evaluation.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(evaluation)
+        return evaluation
+
+    def delete(self, evaluation_id: int) -> bool:
+        """Supprimer une évaluation"""
+        evaluation = self.get_by_id(evaluation_id)
+        if evaluation:
+            self.db.delete(evaluation)
+            self.db.commit()
+            return True
+        return False

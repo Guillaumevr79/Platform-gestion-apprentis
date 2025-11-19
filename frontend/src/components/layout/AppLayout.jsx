@@ -1,15 +1,19 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Outlet } from "react-router-dom";
 
 // notifyUnauthorized not used here (removed simulate-expiration helper)
 import { useAuth } from "../../hooks/useAuth.js";
+import { Footer } from "./Footer.jsx";
+import { WelcomeModal } from "../common/WelcomeModal.jsx";
+import { Navbar } from "./Navbar.jsx";
 
-export function AppLayout({ children }) {
+export function AppLayout() {
   const { user, logout, autoLogoutMessage, clearAutoLogoutMessage } = useAuth();
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState(null);
+  const [showWelcome, setShowWelcome] = useState(false);
 
   // If the user's account has a temporary password, force redirect to change-password
   // This covers both first login and the case where admin created a user with a temp password
@@ -18,6 +22,18 @@ export function AppLayout({ children }) {
       navigate("/change-password", { replace: true });
     }
   }, [user, navigate]);
+
+  // Show welcome modal on first load
+  useEffect(() => {
+    if (user && !user.is_temp_password) {
+      // Vérifier si on doit afficher la modal (seulement à la première visite de la session)
+      const hasSeenWelcome = sessionStorage.getItem('hasSeenWelcome');
+      if (!hasSeenWelcome) {
+        setShowWelcome(true);
+        sessionStorage.setItem('hasSeenWelcome', 'true');
+      }
+    }
+  }, [user]);
 
   // Close popover on route change
   useEffect(() => {
@@ -49,6 +65,33 @@ export function AppLayout({ children }) {
       setTimeout(() => setCopyStatus(null), 1500);
     }
   };
+
+  // Gestion du survol pour le popover avec délai
+  const [closeTimeout, setCloseTimeout] = useState(null);
+
+  const handleMouseEnter = () => {
+    // Annuler le timeout de fermeture si on revient
+    if (closeTimeout) {
+      clearTimeout(closeTimeout);
+      setCloseTimeout(null);
+    }
+    setPopoverOpen(true);
+  };
+
+  const handleMouseLeave = () => {
+    // Ajouter un petit délai avant de fermer pour laisser le temps d'atteindre le popover
+    const timeout = setTimeout(() => {
+      setPopoverOpen(false);
+    }, 150); // 150ms de délai
+    setCloseTimeout(timeout);
+  };
+
+  // Nettoyer le timeout au démontage
+  useEffect(() => {
+    return () => {
+      if (closeTimeout) clearTimeout(closeTimeout);
+    };
+  }, [closeTimeout]);
 
   const isDev = import.meta.env?.DEV;
 
@@ -85,6 +128,7 @@ export function AppLayout({ children }) {
 
   return (
     <div className="app-shell">
+      {showWelcome && user && <WelcomeModal user={user} onClose={() => setShowWelcome(false)} />}
       {autoLogoutMessage ? (
         <div className="toast" role="status">
           <span>{autoLogoutMessage}</span>
@@ -93,15 +137,16 @@ export function AppLayout({ children }) {
           </button>
         </div>
       ) : null}
-      <header className="app-header">
-        <div>
-          <p className="eyebrow">Plateforme SIGL</p>
-          <h1>Accès aux ressources</h1>
-          <p>Authentification centralisée et visibilité par rôle.</p>
-        </div>
-        {user ? (
+      <Navbar renderUserProfile={() => (
+        user ? (
           <div className="user-actions">
-            <div className={`user-summary ${popoverOpen ? 'open' : ''}`} title="Infos utilisateur" onClick={() => setPopoverOpen((s) => !s)}>
+            <div 
+              className={`user-summary ${popoverOpen ? 'open' : ''}`} 
+              title="Infos utilisateur"
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+            >
+              <div className="user-email">{user.first_name}</div>
               <button className="icon-btn user-icon" type="button" aria-label="Informations utilisateur">
                 {/* user svg */}
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -109,17 +154,13 @@ export function AppLayout({ children }) {
                   <circle cx="12" cy="7" r="4"></circle>
                 </svg>
               </button>
-              <div className="user-email">{user.first_name + " " + user.last_name}</div>
               {/* Floating popover moved inside user-summary so it only opens when hovering or toggled */}
               <div className="user-popover" role="dialog" aria-label="Informations utilisateur" aria-hidden={!popoverOpen}>
-                <div className="user-popover-row">
-                  <div className="popover-label">Statut</div>
-                  <div className="popover-value">
-                    <span className={`status-pill ${user.is_active ? 'active' : 'inactive'}`}>
-                      {user.is_active ? (locale === 'en' ? 'Active' : 'Actif') : (locale === 'en' ? 'Inactive' : 'Inactif')}
-                    </span>
-                    <span className="status-date">{formattedLastLogin !== '—' ? `${formattedLastLogin}` : ''}</span>
-                  </div>
+                <div className="user-popover-status-row">
+                  <span className={`status-pill ${user.is_active ? 'active' : 'inactive'}`}>
+                    {user.is_active ? (locale === 'en' ? 'Active' : 'Actif') : (locale === 'en' ? 'Inactive' : 'Inactif')}
+                  </span>
+                  <span className="status-date">{formattedLastLogin !== '—' ? `${formattedLastLogin}` : ''}</span>
                 </div>
                 <div className="user-popover-row">
                   <div className="popover-label">Prénom</div>
@@ -134,20 +175,20 @@ export function AppLayout({ children }) {
                   <div className="popover-value" title={user.email} style={{ wordBreak: 'normal' }}>{user.email}</div>
                 </div>
                 <div className="user-popover-actions">
-                  <button type="button" className="popover-copy-btn icon" onClick={handleCopyEmail} aria-label={t('copy_email')}>
-                    {/* copy svg */}
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <button type="button" className="popover-copy-btn" onClick={handleCopyEmail} aria-label={t('copy_email')}>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                     </svg>
+                    <span>Copier email</span>
                   </button>
                   <button type="button" className="popover-logout-btn" onClick={(ev) => { ev.stopPropagation(); handleLogout(); }} aria-label={t('logout')}>
-                    {/* logout svg icon (keeps accessible label) */}
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                       <polyline points="16 17 21 12 16 7"></polyline>
                       <line x1="21" y1="12" x2="9" y2="12"></line>
                     </svg>
+                    <span>Déconnexion</span>
                   </button>
                 </div>
                 {copyStatus ? <div className="copy-toast">{copyStatus === 'Copié' || copyStatus === 'Copied' ? t('copied') : t('copy_error')}</div> : null}
@@ -155,9 +196,10 @@ export function AppLayout({ children }) {
             </div>
             {/* logout moved into popover actions; no dev-only simulate button */}
           </div>
-        ) : null}
-      </header>
-      <main>{children}</main>
+        ) : null
+      )} />
+      <main><Outlet /></main>
+      <Footer />
     </div>
   );
 }
