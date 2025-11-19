@@ -2,6 +2,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.dependencies.auth import get_current_user
 from app.models.role import UserRole
+from app.db.sql_models import User
 from app.schemas.user import UserCreate, UserResponse
 from app.schemas.password import ChangePasswordRequest, FirstLoginChangePasswordRequest
 from app.services.user_service import UserService
@@ -12,7 +13,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 @router.post("/", status_code=status.HTTP_201_CREATED)
 async def create_user(
     user_data: UserCreate,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     user_service: UserService = Depends(get_user_service)
 ) -> UserResponse:
     """
@@ -25,7 +26,7 @@ async def create_user(
             first_name=user_data.first_name,
             last_name=user_data.last_name,
             role=user_data.role,
-            created_by=current_user.get("id")
+            created_by=str(current_user.id)
         )
         user_response = UserResponse.from_orm(user)
         # Ajouter le mot de passe temporaire à la réponse
@@ -49,7 +50,7 @@ async def list_users(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=100),
     role: Optional[UserRole] = None,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     user_service: UserService = Depends(get_user_service)
 ) -> List[UserResponse]:
     """
@@ -57,7 +58,7 @@ async def list_users(
     Peut être filtré par rôle et paginé.
     """
     users = await user_service.list_users(
-        requesting_user_id=current_user.get("id"),
+        requesting_user_id=str(current_user.id),
         skip=skip,
         limit=limit,
         role=role
@@ -67,7 +68,7 @@ async def list_users(
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user(
     user_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     user_service: UserService = Depends(get_user_service)
 ) -> UserResponse:
     """
@@ -76,7 +77,7 @@ async def get_user(
     """
     user = await user_service.get_user_details(
         user_id=user_id,
-        requesting_user_id=current_user.get("id")
+        requesting_user_id=str(current_user.id)
     )
     if not user:
         raise HTTPException(
@@ -88,7 +89,7 @@ async def get_user(
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
     user_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     user_service: UserService = Depends(get_user_service)
 ) -> None:
     """
@@ -97,7 +98,7 @@ async def delete_user(
     try:
         success = await user_service.delete_user(
             user_id=user_id,
-            requesting_user_id=current_user.get("id")
+            requesting_user_id=str(current_user.id)
         )
         if not success:
             raise HTTPException(
@@ -113,7 +114,7 @@ async def delete_user(
 @router.post("/{user_id}/reset-password")
 async def reset_temp_password(
     user_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     user_service: UserService = Depends(get_user_service)
 ):
     """
@@ -121,7 +122,7 @@ async def reset_temp_password(
     Retourne le mot de passe temporaire généré.
     """
     try:
-        user, temp_password = await user_service.reset_temp_password(user_id, current_user.get("id"))
+        user, temp_password = await user_service.reset_temp_password(user_id, str(current_user.id))
         user_response = UserResponse.from_orm(user)
         return {
             **user_response.dict(),
@@ -141,7 +142,7 @@ async def reset_temp_password(
 @router.post("/change-password", response_model=UserResponse)
 async def change_password(
     password_data: ChangePasswordRequest,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     user_service: UserService = Depends(get_user_service)
 ) -> UserResponse:
     """
@@ -149,7 +150,7 @@ async def change_password(
     """
     try:
         updated_user = await user_service.change_password(
-            user_id=current_user.get("id"),
+            user_id=str(current_user.id),
             current_password=password_data.current_password,
             new_password=password_data.new_password
         )
@@ -168,7 +169,7 @@ async def change_password(
 @router.post("/first-login", response_model=UserResponse)
 async def first_login_change_password(
     password_data: FirstLoginChangePasswordRequest,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     user_service: UserService = Depends(get_user_service)
 ) -> UserResponse:
     """
@@ -176,7 +177,7 @@ async def first_login_change_password(
     """
     try:
         updated_user = await user_service.change_temp_password(
-            user_id=current_user.get("id"),
+            user_id=str(current_user.id),
             temp_password=password_data.temp_password,
             new_password=password_data.new_password
         )

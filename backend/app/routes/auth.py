@@ -29,8 +29,11 @@ async def login(payload: LoginRequest, auth_service: AuthService = Depends(get_a
 
 
 @router.get("/me")
-async def read_profile(current_user=Depends(get_current_user)):
-    return current_user
+async def read_profile(
+    current_user=Depends(get_current_user),
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    return auth_service.serialize_user(current_user)
 
 
 @router.post("/logout")

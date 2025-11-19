@@ -6,11 +6,20 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.db.database import init_db, SessionLocal
-from app.repositories.sql_repositories import UserRepository, RevokedTokenRepository
-from app.routes import auth, health, resources, users, relations
+from app.repositories.sql_repositories import (
+    UserRepository, RevokedTokenRepository, JournalRepository,
+    DeliverableRepository, CommentRepository, CompetenceRepository,
+    SchoolCalendarRepository
+)
+from app.routes import auth, health, resources, users, relations, journals, deliverables, comments, competences, calendar
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
 from app.services.relation_service import RelationService
+from app.services.journal_service import JournalService
+from app.services.deliverable_service import DeliverableService
+from app.services.comment_service import CommentService
+from app.services.competence_service import CompetenceService
+from app.services.calendar_service import CalendarService
 
 
 @asynccontextmanager
@@ -22,20 +31,37 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     
     try:
+        # Repositories
         user_repository = UserRepository(db)
         revoked_token_repository = RevokedTokenRepository(db)
+        journal_repository = JournalRepository(db)
+        deliverable_repository = DeliverableRepository(db)
+        comment_repository = CommentRepository(db)
+        competence_repository = CompetenceRepository(db)
+        calendar_repository = SchoolCalendarRepository(db)
         
         # Configuration des services
         auth_service = AuthService(user_repository, revoked_token_repository)
         user_service = UserService(user_repository)
         relation_service = RelationService(user_repository)
+        journal_service = JournalService(journal_repository, user_repository)
+        deliverable_service = DeliverableService(deliverable_repository, user_repository)
+        comment_service = CommentService(comment_repository, journal_repository, deliverable_repository, user_repository)
+        competence_service = CompetenceService(competence_repository, user_repository)
+        calendar_service = CalendarService(calendar_repository, user_repository)
         
+        # State management
         app.state.db = db
         app.state.user_repository = user_repository
         app.state.revoked_token_repository = revoked_token_repository
         app.state.auth_service = auth_service
         app.state.user_service = user_service
         app.state.relation_service = relation_service
+        app.state.journal_service = journal_service
+        app.state.deliverable_service = deliverable_service
+        app.state.comment_service = comment_service
+        app.state.competence_service = competence_service
+        app.state.calendar_service = calendar_service
 
         # Create admin user if configured
         if settings.admin_email and settings.admin_password:
@@ -74,3 +100,9 @@ app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(resources.router, prefix=settings.api_prefix)
 app.include_router(users.router, prefix=settings.api_prefix)
 app.include_router(relations.router, prefix=settings.api_prefix)
+# Nouvelles routes pour user stories MA1-MA5
+app.include_router(journals.router, prefix=settings.api_prefix)
+app.include_router(deliverables.router, prefix=settings.api_prefix)
+app.include_router(comments.router, prefix=settings.api_prefix)
+app.include_router(competences.router, prefix=settings.api_prefix)
+app.include_router(calendar.router, prefix=settings.api_prefix)

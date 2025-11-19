@@ -5,7 +5,7 @@ export const ROLE_HOME_PATHS = {
   // tuteur variants
   tuteur: "/manager",
   tuteur_pedagogique: "/manager",
-  // maitre
+  // maitre - utilise aussi /manager avec un dashboard spécifique
   maitre_apprentissage: "/manager",
   // rh variants
   rh: "/manager",

@@ -16,7 +16,7 @@ router = APIRouter(prefix="/relations", tags=["relations"])
 @router.post("/", response_model=UserRelationResponse)
 async def create_relation(
     relation_data: UserRelationCreate,
-    current_user: dict = Depends(get_current_user),
+    current_user = Depends(get_current_user),
     relation_service: RelationService = Depends(get_relation_service)
 ) -> UserRelationResponse:
     """
@@ -26,7 +26,7 @@ async def create_relation(
         apprenti_id=relation_data.apprenti_id,
         responsable_id=relation_data.responsable_id,
         relation_type=relation_data.relation_type,
-        assigned_by=current_user.get("id")
+        assigned_by=str(current_user.id)
     )
 
     if not relation:
@@ -39,7 +39,7 @@ async def create_relation(
 @router.get("/apprenti/{apprenti_id}/responsables", response_model=List[UserWithRelationType])
 async def get_apprenti_responsables(
     apprenti_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user = Depends(get_current_user),
     relation_service: RelationService = Depends(get_relation_service)
  ) -> List[UserWithRelationType]:
     """
@@ -51,7 +51,7 @@ async def get_apprenti_responsables(
     """
     responsables = await relation_service.get_apprenti_responsables(
         apprenti_id=apprenti_id,
-        requesting_user_id=current_user.get("id")
+        requesting_user_id=str(current_user.id)
     )
     if not responsables:
         raise HTTPException(
@@ -67,7 +67,7 @@ async def get_apprenti_responsables(
 @router.get("/responsable/{responsable_id}/apprentis", response_model=List[UserResponse])
 async def get_responsable_apprentis(
     responsable_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user = Depends(get_current_user),
     relation_service: RelationService = Depends(get_relation_service)
 ) -> List[UserResponse]:
     """
@@ -78,14 +78,14 @@ async def get_responsable_apprentis(
     """
     apprentis = await relation_service.get_responsable_apprentis(
         responsable_id=responsable_id,
-        requesting_user_id=current_user.get("id")
+        requesting_user_id=str(current_user.id)
     )
     return [UserResponse.from_orm(apprenti) for apprenti in apprentis]
 
 @router.delete("/{relation_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_relation(
     relation_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user = Depends(get_current_user),
     relation_service: RelationService = Depends(get_relation_service)
 ) -> None:
     """
@@ -93,7 +93,7 @@ async def delete_relation(
     """
     success, message = await relation_service.remove_relation(
         relation_id=relation_id,
-        requesting_user_id=current_user.get("id")
+        requesting_user_id=str(current_user.id)
     )
     if not success:
         raise HTTPException(

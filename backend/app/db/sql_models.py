@@ -110,7 +110,7 @@ class Entreprise(Base):
 
 
 class JournalDeFormation(Base):
-    """Modèle pour le journal de formation."""
+    """Modèle pour le journal de formation (MA1: Consulter les journaux de mes apprentis)."""
     __tablename__ = 'journals_formation'
 
     id = Column(Integer, primary_key=True, index=True)
@@ -121,6 +121,10 @@ class JournalDeFormation(Base):
     status = Column(String(50), default='draft')  # draft, submitted, validated
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
+    comments = relationship("Comment", back_populates="journal", cascade="all, delete")
 
 
 class Rapport(Base):
@@ -136,6 +140,9 @@ class Rapport(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    # Relations
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
+
 
 class NoteMensuelle(Base):
     """Modèle pour les notes mensuelles."""
@@ -150,3 +157,97 @@ class NoteMensuelle(Base):
     comments = Column(String(2000), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
+    tutor = relationship("User", foreign_keys=[tutor_id])
+
+
+# ============================================================================
+# NOUVEAUX MODÈLES POUR USER STORIES MA1-MA5
+# ============================================================================
+
+class Deliverable(Base):
+    """Modèle pour les livrables (MA2: Consulter leurs livrables)."""
+    __tablename__ = 'deliverables'
+
+    id = Column(Integer, primary_key=True, index=True)
+    apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    title = Column(String(500), nullable=False)
+    description = Column(String(2000), nullable=True)
+    file_url = Column(String(1000), nullable=True)  # Lien vers fichier (S3, local, etc.)
+    file_name = Column(String(255), nullable=True)
+    file_type = Column(String(50), nullable=True)  # pdf, docx, etc.
+    status = Column(String(50), default='submitted')  # submitted, reviewed, approved, rejected
+    submitted_date = Column(DateTime, default=datetime.utcnow)
+    reviewed_date = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
+    comments = relationship("Comment", back_populates="deliverable", cascade="all, delete")
+
+
+class Comment(Base):
+    """Modèle pour les commentaires (MA3: Commenter les documents)."""
+    __tablename__ = 'comments'
+
+    id = Column(Integer, primary_key=True, index=True)
+    author_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    content = Column(String(2000), nullable=False)
+    
+    # Commentaire peut être sur un journal OU un livrable
+    journal_id = Column(Integer, ForeignKey('journals_formation.id', ondelete='CASCADE'), nullable=True)
+    deliverable_id = Column(Integer, ForeignKey('deliverables.id', ondelete='CASCADE'), nullable=True)
+    
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    author = relationship("User", foreign_keys=[author_id])
+    journal = relationship("JournalDeFormation", back_populates="comments")
+    deliverable = relationship("Deliverable", back_populates="comments")
+
+
+class CompetenceGrid(Base):
+    """Modèle pour la grille de compétences (MA4: Remplir la grille de compétences)."""
+    __tablename__ = 'competence_grids'
+
+    id = Column(Integer, primary_key=True, index=True)
+    apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    evaluator_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    competence_name = Column(String(500), nullable=False)  # Ex: "Développement Backend"
+    competence_category = Column(String(255), nullable=True)  # Ex: "Technique", "Comportemental"
+    level = Column(Integer, nullable=False)  # 1-5 ou 1-10
+    max_level = Column(Integer, default=5)  # Échelle max
+    comments = Column(String(2000), nullable=True)
+    evaluation_date = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
+    evaluator = relationship("User", foreign_keys=[evaluator_id])
+
+
+class SchoolCalendar(Base):
+    """Modèle pour le calendrier école (MA5: Consulter le calendrier école)."""
+    __tablename__ = 'school_calendar'
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(500), nullable=False)
+    description = Column(String(2000), nullable=True)
+    event_type = Column(String(100), nullable=False)  # course, exam, absence, holiday
+    start_date = Column(DateTime, nullable=False)
+    end_date = Column(DateTime, nullable=False)
+    apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=True)  # Null = tous
+    promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=True)
+    is_all_day = Column(Boolean, default=False)
+    location = Column(String(500), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
+    promotion = relationship("Promotion", foreign_keys=[promotion_id])

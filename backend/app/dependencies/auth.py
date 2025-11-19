@@ -55,4 +55,4 @@ async def get_current_user(
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Utilisateur non trouvé")
 
-    return auth_service.serialize_user(user)
+    return user
