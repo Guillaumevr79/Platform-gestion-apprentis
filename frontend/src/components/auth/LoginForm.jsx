@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth.js";
 import { getRoleHomePath } from "../routing/roleRouting.js";
-import Illustration from "../../assets/illustration.svg";
+import loginImage from "../../assets/login.png";
+import "./LoginForm.css";
 
 const DEMO_ACCOUNTS = [
   { label: "Administrateur (valeurs .env)", email: "admin@example.com", password: "Admin2025sigl!" },
@@ -39,81 +40,91 @@ export function LoginForm() {
   };
 
   return (
-    <div className="login-shell">
-      <section className="card login-card">
-        <div className="split">
-          <div className="form-col">
-            <div className="logo">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="24" height="24" rx="6" fill="#4f46e5" />
+    <div className="modern-login-container">
+      <div className="modern-login-card">
+        <div className="login-left">
+          <div className="login-header">
+            <div className="logo-badge">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="24" height="24" rx="6" fill="url(#logoGradient)" />
                 <path d="M7 12h10M7 8h10M7 16h6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <defs>
+                  <linearGradient id="logoGradient" x1="0" y1="0" x2="24" y2="24">
+                    <stop offset="0%" stopColor="#667eea" />
+                    <stop offset="100%" stopColor="#764ba2" />
+                  </linearGradient>
+                </defs>
               </svg>
-              <div style={{ marginLeft: 12 }}>
-                <strong>SIGL</strong>
-                <div style={{ fontSize: 12, color: "#6b7280" }}>Plateforme apprentis</div>
-              </div>
             </div>
-
-            <h2 style={{ marginTop: 6 }}>Connexion</h2>
-            <p className="lead">Identifiez-vous pour accéder à vos ressources personnalisées.</p>
-
-            <form className="stack" onSubmit={handleSubmit}>
-              <label>
-                Email
-                <input
-                  type="email"
-                  name="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="prenom.nom@entreprise.com"
-                  required
-                />
-              </label>
-              <label>
-                Mot de passe
-                <input
-                  type="password"
-                  name="password"
-                  value={form.password}
-                  onChange={handleChange}
-                  placeholder="********"
-                  required
-                />
-              </label>
-
-              {(localError || error) && <p className="error">{localError || error}</p>}
-
-              <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6 }}>
-                <button type="submit" disabled={disableSubmit}>
-                  {loading ? "Connexion..." : "Se connecter"}
-                </button>
-                <Link to="/register" className="ghost" style={{ textDecoration: "none" }}>
-                  Créer un compte
-                </Link>
-              </div>
-            </form>
-
-            <details>
-              <summary>Comptes de démonstration</summary>
-              <ul className="demo-list">
-                {DEMO_ACCOUNTS.map((account) => (
-                  <li key={account.email}>
-                    <span>{account.label}</span>
-                    <button type="button" onClick={() => quickFill(account)}>
-                      Remplir
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            <h1>Bienvenue</h1>
+            <p className="subtitle">Connectez-vous à votre espace SIGL</p>
           </div>
 
-          <aside className="illus-col">
-            <img src={Illustration} alt="Illustration" className="login-illustration" />
-            <p style={{ marginTop: 12 }} className="lead">Accédez à votre tableau de bord, gérez vos rapports et planifiez vos soutenances.</p>
-          </aside>
+          <form className="modern-form" onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label htmlFor="email">Adresse email</label>
+              <input
+                id="email"
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={handleChange}
+                placeholder="prenom.nom@entreprise.com"
+                required
+                autoComplete="email"
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="password">Mot de passe</label>
+              <input
+                id="password"
+                type="password"
+                name="password"
+                value={form.password}
+                onChange={handleChange}
+                placeholder="Entrez votre mot de passe"
+                required
+                autoComplete="current-password"
+              />
+            </div>
+
+            {(localError || error) && <div className="error-message">{localError || error}</div>}
+
+            <button type="submit" disabled={disableSubmit} className="submit-button">
+              {loading ? "Connexion en cours..." : "Se connecter"}
+            </button>
+
+            <Link to="/forgot-password" className="forgot-link">
+              Mot de passe oublié ?
+            </Link>
+          </form>
+
+          <details className="demo-details">
+            <summary>Comptes de démonstration</summary>
+            <ul className="demo-list">
+              {DEMO_ACCOUNTS.map((account) => (
+                <li key={account.email}>
+                  <span>{account.label}</span>
+                  <button type="button" onClick={() => quickFill(account)} className="quick-fill-btn">
+                    Remplir
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>
-      </section>
+
+        <div className="login-right">
+          <div className="image-container">
+            <img src={loginImage} alt="SIGL Platform" className="login-image" />
+            <div className="image-overlay">
+              <h3>Plateforme de gestion des apprentis</h3>
+              <p>Suivez votre parcours de formation, déposez vos rapports et préparez vos soutenances en toute simplicité.</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

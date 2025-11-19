@@ -32,8 +32,27 @@
 
 .card-header {
   margin-bottom: 1.5rem;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 1rem;
+  border-bottom: 2px solid #f1f3f5;
+  padding-bottom: 1.2rem;
+  position: relative;
+}
+
+.card-header::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 80px;
+  height: 2px;
+  background: linear-gradient(90deg, #667eea, #764ba2);
+  border-radius: 2px;
+}
+
+.card-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
 }
 
 .form-group {
@@ -205,74 +224,143 @@
   border-spacing: 0;
   margin-top: 1rem;
   background: white;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .user-table thead {
-  background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
 .user-table th {
-  padding: 1rem 0.75rem;
+  padding: 1.2rem 1rem;
   text-align: left;
-  font-weight: 600;
-  color: #1f2937;
+  font-weight: 700;
+  color: white;
   text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  border-bottom: 2px solid #e5e7eb;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  border: none;
+}
+
+.user-table th:first-child {
+  padding-left: 1.5rem;
+}
+
+.user-table th:last-child {
+  padding-right: 1.5rem;
 }
 
 .user-table td {
-  padding: 1rem 0.75rem;
-  border-bottom: 1px solid #f3f4f6;
+  padding: 1.2rem 1rem;
+  border-bottom: 1px solid #f1f3f5;
   color: #374151;
+  font-size: 0.95rem;
+}
+
+.user-table td:first-child {
+  padding-left: 1.5rem;
+}
+
+.user-table td:last-child {
+  padding-right: 1.5rem;
 }
 
 .user-table tbody tr {
-  transition: background-color 0.15s;
+  transition: all 0.2s ease;
+  background: white;
 }
 
 .user-table tbody tr:hover {
-  background-color: #fafbfc;
+  background: linear-gradient(to right, #f8f9ff, #ffffff);
+  transform: scale(1.005);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
 }
 
 .user-table tbody tr:last-child td {
   border-bottom: none;
 }
 
+.user-table td strong {
+  color: #1f2937;
+  font-weight: 600;
+}
+
 /* Amélioration des boutons dans le tableau */
 .user-table button {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
-.user-table button:first-child {
+.user-table button.danger {
+  background: transparent;
+  color: #ef4444;
+  border-color: #fee;
+}
+
+.user-table button.danger:hover {
   background: #ef4444;
   color: white;
+  border-color: #ef4444;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 
-.user-table button:first-child:hover {
-  background: #dc2626;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+.user-table button.reset {
+  background: transparent;
+  color: #3b82f6;
+  border-color: #dbeafe;
 }
 
-.user-table button:last-child {
+.user-table button.reset:hover {
   background: #3b82f6;
   color: white;
+  border-color: #3b82f6;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-.user-table button:last-child:hover {
-  background: #2563eb;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+/* Style pour les boutons de pagination */
+.pager-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  padding: 1.5rem;
+  border-top: 1px solid #f1f3f5;
+  margin-top: 1rem;
+}
+
+.pager-actions button {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 2px 4px rgba(102, 126, 234, 0.2);
+}
+
+.pager-actions button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.pager-actions button:active {
+  transform: translateY(0);
 }
 
 /* Affichage responsive du tableau */

@@ -31,13 +31,6 @@ export function ResourceList() {
 
   return (
     <section className="card">
-      <header className="card-header">
-        <div>
-          <p className="eyebrow">Connecté en tant que</p>
-          <h2>{user?.full_name || user?.email}</h2>
-          <p className="chip">Rôle : {user?.role}</p>
-        </div>
-      </header>
       {loading && <p>Chargement des ressources...</p>}
       {error && <p className="error">{error}</p>}
       {!loading && !error && (

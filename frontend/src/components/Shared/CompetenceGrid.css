@@ -1,0 +1,306 @@
+.competence-grid {
+  background: white;
+  border-radius: 10px;
+  padding: 25px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.grid-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  padding-bottom: 15px;
+  border-bottom: 2px solid #3498db;
+}
+
+.grid-header h3 {
+  margin: 0;
+  color: #2c3e50;
+  font-size: 24px;
+}
+
+.grid-controls {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.semester-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.semester-filter label {
+  font-weight: 600;
+  color: #555;
+}
+
+.semester-filter select {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.grid-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.stat-label {
+  font-size: 13px;
+  opacity: 0.9;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.categories-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.category-block {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 20px;
+  border: 1px solid #e9ecef;
+}
+
+.category-header {
+  margin: 0 0 15px 0;
+  color: #2c3e50;
+  font-size: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #3498db;
+}
+
+.competences-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.competence-row {
+  background: white;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 15px;
+  transition: all 0.2s;
+}
+
+.competence-row:hover {
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  border-color: #3498db;
+}
+
+.competence-info {
+  margin-bottom: 12px;
+}
+
+.competence-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #2c3e50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.semester-tag {
+  background: #3498db;
+  color: white;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.competence-description {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.4;
+  margin-top: 5px;
+}
+
+.evaluations-section {
+  padding-top: 12px;
+  border-top: 1px dashed #dee2e6;
+}
+
+.no-evaluation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #95a5a6;
+  font-style: italic;
+  padding: 10px;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.no-eval-icon {
+  font-size: 18px;
+}
+
+.evaluations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.evaluation-item {
+  background: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.evaluator-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.evaluator-name {
+  font-weight: 600;
+  color: #495057;
+  font-size: 14px;
+}
+
+.eval-semester {
+  background: #6c757d;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rating-display {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.stars-display {
+  display: flex;
+  gap: 2px;
+}
+
+.star {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.star.filled {
+  color: #f39c12;
+}
+
+.star.empty {
+  color: #ddd;
+}
+
+.no-rating {
+  color: #95a5a6;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.eval-comments {
+  font-size: 13px;
+  color: #666;
+  background: white;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border-left: 3px solid #3498db;
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+.empty-grid {
+  text-align: center;
+  padding: 60px 20px;
+  color: #95a5a6;
+  font-size: 16px;
+}
+
+.loading,
+.error,
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 16px;
+  border-radius: 10px;
+  background: white;
+}
+
+.loading {
+  color: #3498db;
+}
+
+.error {
+  color: #e74c3c;
+  background: #fee;
+  border: 1px solid #fcc;
+}
+
+.empty {
+  color: #95a5a6;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .grid-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+  }
+
+  .grid-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .semester-filter {
+    justify-content: space-between;
+  }
+
+  .grid-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .competence-name {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .evaluator-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+}

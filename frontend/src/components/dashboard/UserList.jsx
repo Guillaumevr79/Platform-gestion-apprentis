@@ -4,6 +4,30 @@ import { listUsers, deleteUser, resetTempPassword } from "../../api/users";
 import ConfirmModal from "../ui/ConfirmModal.jsx";
 import passwordResetImg from "../../assets/password_14908806.png";
 
+// Fonction pour formater les rôles en français
+const formatRole = (role) => {
+  const roleMap = {
+    'coordinatrice': 'Coordinatrice',
+    'tuteur': 'Tuteur',
+    'rh': 'Ressources Humaines',
+    'apprenti': 'Apprenti',
+    'ma': 'Maître d\'Apprentissage'
+  };
+  return roleMap[role] || role;
+};
+
+// Fonction pour obtenir la couleur du badge selon le rôle
+const getRoleColor = (role) => {
+  const colorMap = {
+    'coordinatrice': '#8b5cf6', // violet
+    'tuteur': '#3b82f6', // bleu
+    'rh': '#10b981', // vert
+    'apprenti': '#f59e0b', // orange
+    'ma': '#ef4444' // rouge
+  };
+  return colorMap[role] || '#6b7280';
+};
+
 export default function UserList({ version, onRefresh }) {
   const { token, user } = useAuth();
   const [users, setUsers] = useState([]);
@@ -166,7 +190,21 @@ export default function UserList({ version, onRefresh }) {
                   </td>
                   <td>{u.email}</td>
                   <td>
-                    <span className="chip">{u.role}</span>
+                    <span 
+                      className="role-badge" 
+                      style={{ 
+                        backgroundColor: getRoleColor(u.role),
+                        color: 'white',
+                        padding: '6px 14px',
+                        borderRadius: '20px',
+                        fontSize: '13px',
+                        fontWeight: '600',
+                        display: 'inline-block',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {formatRole(u.role)}
+                    </span>
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>

@@ -11,14 +11,20 @@ import { ProtectedRoute } from "./components/routing/ProtectedRoute.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { AppLayout } from "./components/layout/AppLayout.jsx";
 import { ChangePasswordPage } from "./pages/ChangePassword.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 
 export default function App() {
   return (
-    <AppLayout>
-      <Routes>
-  <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
+    <Routes>
+      {/* Routes publiques SANS AppLayout (pas de header/footer) */}
+      <Route path="/" element={<HomePage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
+      {/* Routes authentifiées AVEC AppLayout (header + footer) */}
+      <Route element={<AppLayout />}>
         <Route element={<ProtectedRoute allowedRole="coordinatrice" />}>
           <Route path="/admin" element={<CoordinatricePage />} />
         </Route>
@@ -38,9 +44,9 @@ export default function App() {
         <Route element={<ProtectedRoute />}> 
           <Route path="/apprenti/:id" element={<ApprentiProfile />} />
         </Route>
+      </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AppLayout>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

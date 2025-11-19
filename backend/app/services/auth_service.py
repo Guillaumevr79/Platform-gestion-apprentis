@@ -4,9 +4,10 @@ from typing import Any, Dict, Optional
 import secrets
 import string
 
-from app.core.security import get_password_hash, verify_password
+from app.core.security import create_access_token, get_password_hash, verify_password
 from app.repositories.sql_repositories import UserRepository, RevokedTokenRepository
 from app.db.sql_models import User, UserRole
+from app.utils.mailer import send_password_reset_email
 
 
 class AuthService:
@@ -127,3 +128,29 @@ class AuthService:
             "is_active": bool(getattr(user, "is_active", False)),
             "last_login": user.last_login.isoformat() if getattr(user, "last_login", None) else None,
         }
+
+    async def send_password_reset_email(self, email: str) -> None:
+        """Envoie un email de réinitialisation de mot de passe."""
+        user = self.user_repository.get_by_email(email)
+        if not user:
+            # Pour des raisons de sécurité, ne pas révéler que l'utilisateur n'existe pas
+            return
+        
+        # Créer un token avec expiration de 1 heure
+        reset_token = create_access_token(
+            {"sub": str(user.id), "email": user.email, "type": "password_reset"},
+            expires_delta=timedelta(hours=1)
+        )
+        
+        full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "Utilisateur"
+        send_password_reset_email(user.email, full_name, reset_token)
+
+    async def reset_user_password(self, user_id: str, new_password: str) -> None:
+        """Réinitialise le mot de passe d'un utilisateur."""
+        user = self.user_repository.get_by_id(user_id)
+        if not user:
+            raise ValueError("Utilisateur introuvable")
+        
+        # Mettre à jour le mot de passe (la méthode met déjà is_temp_password à False)
+        hashed_password = get_password_hash(new_password)
+        self.user_repository.update_password(user_id, hashed_password)

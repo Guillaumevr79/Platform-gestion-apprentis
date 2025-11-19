@@ -1,9 +1,3 @@
-export function resetTempPassword(token, userId) {
-  return apiFetch(`/users/${userId}/reset-password`, {
-    method: "POST",
-    token,
-  });
-}
 import { apiFetch } from "./client";
 
 export function createUser(token, payload) {
@@ -11,6 +5,13 @@ export function createUser(token, payload) {
     method: "POST",
     token,
     body: JSON.stringify(payload),
+  });
+}
+
+export function resetTempPassword(token, userId) {
+  return apiFetch(`/users/${userId}/reset-password`, {
+    method: "POST",
+    token,
   });
 }
 

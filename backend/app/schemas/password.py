@@ -35,3 +35,15 @@ class FirstLoginChangePasswordRequest(BaseModel):
         if not any(c.isdigit() for c in v):
             raise ValueError("Le mot de passe doit contenir au moins un chiffre")
         return v
+
+
+class ResetPasswordRequest(BaseModel):
+    """Schéma pour la réinitialisation de mot de passe via token"""
+    token: str
+    new_password: str
+
+    @validator("new_password")
+    def validate_new_password(cls, v):
+        if len(v) < 6:
+            raise ValueError("Le mot de passe doit contenir au moins 6 caractères")
+        return v
