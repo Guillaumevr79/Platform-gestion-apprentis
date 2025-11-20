@@ -201,3 +201,28 @@ class UserService:
             raise PermissionError("Seule une coordinatrice peut supprimer des utilisateurs")
 
         return self.user_repository.delete(user_id)
+
+    async def update_profile(
+        self,
+        user_id: str,
+        full_name: Optional[str] = None,
+        phone: Optional[str] = None,
+    ) -> Optional[User]:
+        """
+        Met à jour le profil d'un utilisateur.
+        L'utilisateur ne peut mettre à jour que son propre profil.
+        """
+        user = self.user_repository.get_by_id(user_id)
+        if not user:
+            return None
+
+        # Mettre à jour les champs fournis
+        if full_name is not None:
+            user.full_name = full_name
+        if phone is not None:
+            user.phone = phone
+
+        # Sauvegarder les changements
+        self.user_repository.db.commit()
+        self.user_repository.db.refresh(user)
+        return user

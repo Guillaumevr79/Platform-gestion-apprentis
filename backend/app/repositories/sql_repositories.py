@@ -95,7 +95,7 @@ class UserRepository:
         user = self.get_by_id(user_id)
         if not user:
             return None
-        user.last_login = datetime.utcnow()
+        user.last_login_at = datetime.utcnow()
         self.db.commit()
         self.db.refresh(user)
         return user

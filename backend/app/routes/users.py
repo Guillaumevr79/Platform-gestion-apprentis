@@ -7,8 +7,22 @@ from app.schemas.user import UserCreate, UserResponse
 from app.schemas.password import ChangePasswordRequest, FirstLoginChangePasswordRequest
 from app.services.user_service import UserService
 from app.dependencies.auth import get_user_service
+from pydantic import BaseModel
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+class UserProfileUpdate(BaseModel):
+    """Schema pour la mise à jour du profil utilisateur"""
+    full_name: Optional[str] = None
+    phone: Optional[str] = None
+
+    class Config:
+        schema_extra = {
+            "example": {
+                "full_name": "Jean Dupont",
+                "phone": "+33612345678"
+            }
+        }
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
 async def create_user(
@@ -133,6 +147,43 @@ async def reset_temp_password(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=str(e)
         )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
+@router.get("/me", response_model=UserResponse)
+async def get_current_profile(
+    current_user: User = Depends(get_current_user)
+) -> UserResponse:
+    """
+    Récupère le profil de l'utilisateur actuel.
+    """
+    return UserResponse.from_orm(current_user)
+
+@router.patch("/me", response_model=UserResponse)
+async def update_current_profile(
+    profile_data: UserProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    user_service: UserService = Depends(get_user_service)
+) -> UserResponse:
+    """
+    Met à jour le profil de l'utilisateur actuel.
+    Les champs null ne sont pas mis à jour.
+    """
+    try:
+        updated_user = await user_service.update_profile(
+            user_id=str(current_user.id),
+            full_name=profile_data.full_name,
+            phone=profile_data.phone
+        )
+        if not updated_user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Utilisateur non trouvé"
+            )
+        return UserResponse.from_orm(updated_user)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

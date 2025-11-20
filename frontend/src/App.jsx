@@ -7,6 +7,7 @@ import { ManagerPage } from "./pages/ManagerPage.jsx";
 import { LearnerPage } from "./pages/LearnerPage.jsx";
 import { CoordinatricePage } from "./pages/CoordinatricePage.jsx";
 import { ApprentiProfile } from "./pages/ApprentiProfile.jsx";
+import { ProfilePage } from "./pages/ProfilePage.jsx";
 import { ProtectedRoute } from "./components/routing/ProtectedRoute.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { AppLayout } from "./components/layout/AppLayout.jsx";
@@ -40,6 +41,9 @@ export default function App() {
         {/* Allow any authenticated user to access the change-password page (no role restriction) */}
         <Route element={<ProtectedRoute />}> 
           <Route path="/change-password" element={<ChangePasswordPage />} />
+        </Route>
+        <Route element={<ProtectedRoute />}> 
+          <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route element={<ProtectedRoute />}> 
           <Route path="/apprenti/:id" element={<ApprentiProfile />} />

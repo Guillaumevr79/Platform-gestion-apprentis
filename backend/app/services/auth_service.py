@@ -126,7 +126,7 @@ class AuthService:
             "role": user.role.value if user.role else None,
             "is_temp_password": bool(getattr(user, "is_temp_password", False)),
             "is_active": bool(getattr(user, "is_active", False)),
-            "last_login": user.last_login.isoformat() if getattr(user, "last_login", None) else None,
+            "last_login": user.last_login_at.isoformat() if getattr(user, "last_login_at", None) else None,
         }
 
     async def send_password_reset_email(self, email: str) -> None:
