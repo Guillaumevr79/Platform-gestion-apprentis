@@ -93,8 +93,8 @@ class AuthService:
         if existing:
             return
 
-        # Déterminer le rôle : par défaut, la coordinatrice
-        user_role = UserRole.COORDINATRICE if role is None else UserRole(role)
+        # Déterminer le rôle : par défaut, l'admin plateforme
+        user_role = UserRole.ADMIN if role is None else UserRole(role)
 
         # Tenter de séparer un full_name en prénom/nom si fourni
         first_name = None
@@ -123,6 +123,7 @@ class AuthService:
             "first_name": first_name,
             "last_name": last_name,
             "full_name": full_name,
+            # Keep enum value to satisfy API schema; frontend normalizes case client-side
             "role": user.role.value if user.role else None,
             "is_temp_password": bool(getattr(user, "is_temp_password", False)),
             "is_active": bool(getattr(user, "is_active", False)),

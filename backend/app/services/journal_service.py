@@ -7,6 +7,8 @@ from app.repositories.sql_repositories import JournalRepository, UserRepository
 from app.schemas.journal import JournalCreate, JournalUpdate, JournalResponse
 from app.db.sql_models import User, UserRole
 
+ADMIN_ROLES = {UserRole.ADMIN, UserRole.COORDINATRICE}
+
 
 class JournalService:
     """Service pour gérer les journaux de formation"""
@@ -121,8 +123,8 @@ class JournalService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return journal.apprenti_id in [a.id for a in current_user.apprentis_relations]
         
-        # Coordinatrice: tous les journaux
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: tous les journaux
+        if current_user.role in ADMIN_ROLES:
             return True
         
         return False
@@ -137,8 +139,8 @@ class JournalService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return apprenti_id in [a.id for a in current_user.apprentis_relations]
         
-        # Coordinatrice: tous les apprentis
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: tous les apprentis
+        if current_user.role in ADMIN_ROLES:
             return True
         
         return False
@@ -149,8 +151,8 @@ class JournalService:
         if current_user.role == UserRole.APPRENTI:
             return journal.apprenti_id == current_user.id
         
-        # Coordinatrice: tous les journaux
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: tous les journaux
+        if current_user.role in ADMIN_ROLES:
             return True
         
         return False

@@ -7,7 +7,8 @@ import loginImage from "../../assets/login.png";
 import "./LoginForm.css";
 
 const DEMO_ACCOUNTS = [
-  { label: "Administrateur (valeurs .env)", email: "admin@example.com", password: "Admin2025sigl!" },
+  // Align with backend ADMIN_PASSWORD from backend/.env (1 instead of l)
+  { label: "Administrateur (valeurs .env)", email: "admin@example.com", password: "Admin2025sig1!" },
 ];
 
 export function LoginForm() {

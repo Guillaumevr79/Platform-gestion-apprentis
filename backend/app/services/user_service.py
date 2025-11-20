@@ -51,8 +51,9 @@ class UserService:
         """
         # Vérifier si l'utilisateur créateur est une coordinatrice
         creator = self.user_repository.get_by_id(created_by)
-        if not creator or creator.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule une coordinatrice peut créer des utilisateurs")
+        allowed_admin_roles = {UserRole.ADMIN, UserRole.COORDINATRICE}
+        if not creator or creator.role not in allowed_admin_roles:
+            raise PermissionError("Seul un administrateur ou une coordinatrice peut créer des utilisateurs")
 
         # Générer un mot de passe temporaire
         temp_password = self.generate_temp_password()
@@ -121,8 +122,9 @@ class UserService:
         """Régénère un mot de passe temporaire pour un utilisateur (coordinatrice uniquement)."""
         # Vérifier que le demandeur est une coordinatrice
         creator = self.user_repository.get_by_id(requesting_user_id)
-        if not creator or creator.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule une coordinatrice peut réinitialiser le mot de passe d'un utilisateur")
+        allowed_admin_roles = {UserRole.ADMIN, UserRole.COORDINATRICE}
+        if not creator or creator.role not in allowed_admin_roles:
+            raise PermissionError("Seul un administrateur ou une coordinatrice peut réinitialiser le mot de passe d'un utilisateur")
         user = self.user_repository.get_by_id(user_id)
         if not user:
             raise ValueError("Utilisateur introuvable")
@@ -150,7 +152,7 @@ class UserService:
             return None
 
         # La coordinatrice peut voir tous les utilisateurs
-        if requesting_user.role == UserRole.COORDINATRICE:
+        if requesting_user.role in {UserRole.ADMIN, UserRole.COORDINATRICE}:
             return target_user
 
         # Un utilisateur peut voir ses propres informations
@@ -187,7 +189,7 @@ class UserService:
             return []
 
         # Seule la coordinatrice peut lister tous les utilisateurs
-        if requesting_user.role != UserRole.COORDINATRICE:
+        if requesting_user.role not in {UserRole.ADMIN, UserRole.COORDINATRICE}:
             return []
 
         if role:
@@ -197,7 +199,7 @@ class UserService:
     async def delete_user(self, user_id: str, requesting_user_id: str) -> bool:
         """Supprime un utilisateur après vérification des permissions."""
         requesting_user = self.user_repository.get_by_id(requesting_user_id)
-        if not requesting_user or requesting_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule une coordinatrice peut supprimer des utilisateurs")
+        if not requesting_user or requesting_user.role not in {UserRole.ADMIN, UserRole.COORDINATRICE}:
+            raise PermissionError("Seul un administrateur ou une coordinatrice peut supprimer des utilisateurs")
 
         return self.user_repository.delete(user_id)

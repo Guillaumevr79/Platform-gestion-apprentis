@@ -7,6 +7,8 @@ from app.repositories.sql_repositories import DeliverableRepository, UserReposit
 from app.schemas.deliverable import DeliverableCreate, DeliverableUpdate, DeliverableResponse
 from app.db.sql_models import User, UserRole
 
+ADMIN_ROLES = {UserRole.ADMIN, UserRole.COORDINATRICE}
+
 
 class DeliverableService:
     """Service pour gérer les livrables"""
@@ -18,12 +20,12 @@ class DeliverableService:
     async def create_deliverable(self, deliverable_data: DeliverableCreate, current_user: User) -> DeliverableResponse:
         """
         Créer un livrable (upload de PDF).
-        Seuls l'apprenti et la coordinatrice peuvent créer des livrables.
+        Seuls l'apprenti, la coordinatrice ou l'admin peuvent créer des livrables.
         Les tuteurs/MA peuvent seulement approuver/rejeter/commenter.
         """
-        # Vérification: seuls apprenti et coordinatrice peuvent créer
-        if current_user.role not in [UserRole.APPRENTI, UserRole.COORDINATRICE]:
-            raise PermissionError("Seuls les apprentis et la coordinatrice peuvent créer des livrables")
+        # Vérification: seuls apprenti et rôles admin/coordinatrice peuvent créer
+        if current_user.role not in [UserRole.APPRENTI, *ADMIN_ROLES]:
+            raise PermissionError("Seuls les apprentis et l'équipe admin peuvent créer des livrables")
         
         # Vérification: apprenti ne peut créer que son propre livrable
         if current_user.role == UserRole.APPRENTI and deliverable_data.apprenti_id != current_user.id:
@@ -147,7 +149,7 @@ class DeliverableService:
             return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
         
         # Coordinatrice: tous les livrables
-        if current_user.role == UserRole.COORDINATRICE:
+        if current_user.role in ADMIN_ROLES:
             return True
         
         return False
@@ -163,7 +165,7 @@ class DeliverableService:
             return apprenti_id in [a.id for a in current_user.apprentis_relations]
         
         # Coordinatrice: tous les apprentis
-        if current_user.role == UserRole.COORDINATRICE:
+        if current_user.role in ADMIN_ROLES:
             return True
         
         return False
@@ -192,7 +194,7 @@ class DeliverableService:
             return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
         
         # Coordinatrice: peut tout modifier
-        if current_user.role == UserRole.COORDINATRICE:
+        if current_user.role in ADMIN_ROLES:
             return True
         
         return False
