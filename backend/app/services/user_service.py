@@ -207,6 +207,13 @@ class UserService:
         user_id: str,
         full_name: Optional[str] = None,
         phone: Optional[str] = None,
+        civility: Optional[str] = None,
+        birthDate: Optional[str] = None,
+        nationality: Optional[str] = None,
+        address: Optional[str] = None,
+        city: Optional[str] = None,
+        postalCode: Optional[str] = None,
+        socialSecurityNumber: Optional[str] = None,
     ) -> Optional[User]:
         """
         Met à jour le profil d'un utilisateur.
@@ -221,6 +228,20 @@ class UserService:
             user.full_name = full_name
         if phone is not None:
             user.phone = phone
+        if civility is not None:
+            user.civility = civility
+        if birthDate is not None:
+            user.birthDate = birthDate
+        if nationality is not None:
+            user.nationality = nationality
+        if address is not None:
+            user.address = address
+        if city is not None:
+            user.city = city
+        if postalCode is not None:
+            user.postalCode = postalCode
+        if socialSecurityNumber is not None:
+            user.socialSecurityNumber = socialSecurityNumber
 
         # Sauvegarder les changements
         self.user_repository.db.commit()

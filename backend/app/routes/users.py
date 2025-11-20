@@ -15,12 +15,26 @@ class UserProfileUpdate(BaseModel):
     """Schema pour la mise à jour du profil utilisateur"""
     full_name: Optional[str] = None
     phone: Optional[str] = None
+    civility: Optional[str] = None
+    birthDate: Optional[str] = None
+    nationality: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    postalCode: Optional[str] = None
+    socialSecurityNumber: Optional[str] = None
 
     class Config:
         schema_extra = {
             "example": {
                 "full_name": "Jean Dupont",
-                "phone": "+33612345678"
+                "phone": "+33612345678",
+                "civility": "M",
+                "birthDate": "1990-01-15",
+                "nationality": "Française",
+                "address": "123 Rue de la Paix",
+                "city": "Paris",
+                "postalCode": "75001",
+                "socialSecurityNumber": "1 23 45 678 901 234"
             }
         }
 
@@ -176,7 +190,14 @@ async def update_current_profile(
         updated_user = await user_service.update_profile(
             user_id=str(current_user.id),
             full_name=profile_data.full_name,
-            phone=profile_data.phone
+            phone=profile_data.phone,
+            civility=profile_data.civility,
+            birthDate=profile_data.birthDate,
+            nationality=profile_data.nationality,
+            address=profile_data.address,
+            city=profile_data.city,
+            postalCode=profile_data.postalCode,
+            socialSecurityNumber=profile_data.socialSecurityNumber
         )
         if not updated_user:
             raise HTTPException(

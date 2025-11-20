@@ -73,6 +73,35 @@ export function AuthProvider({ children }) {
 
   const clearAutoLogoutMessage = useCallback(() => setAutoLogoutMessage(null), []);
 
+  const updateProfile = useCallback(
+    async (profileData) => {
+      if (!state.token) throw new Error("Authentification requise");
+      
+      try {
+        const response = await fetch(`http://localhost:8000/api/users/me`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${state.token}`,
+          },
+          body: JSON.stringify(profileData),
+        });
+
+        if (!response.ok) {
+          throw new Error("Erreur lors de la mise à jour du profil");
+        }
+
+        const updatedUser = await response.json();
+        setState((prev) => ({ ...prev, user: updatedUser }));
+        return updatedUser;
+      } catch (error) {
+        console.error("Erreur updateProfile:", error);
+        throw error;
+      }
+    },
+    [state.token]
+  );
+
   const handleUnauthorized = useCallback(async () => {
     await logout({
       reason: "Votre session a expiré. Veuillez vous reconnecter.",
@@ -84,7 +113,7 @@ export function AuthProvider({ children }) {
     return () => clearUnauthorizedHandler(handleUnauthorized);
   }, [handleUnauthorized]);
 
-  const contextValue = { ...state, login, logout, autoLogoutMessage, clearAutoLogoutMessage };
+  const contextValue = { ...state, login, logout, autoLogoutMessage, clearAutoLogoutMessage, updateProfile };
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }

@@ -42,6 +42,13 @@ class User(Base):
     last_name = Column(String(255), nullable=True)
     full_name = Column(String(500), nullable=True)
     phone = Column(String(20), nullable=True)
+    civility = Column(String(10), nullable=True)  # M, Mme, Mlle
+    birthDate = Column(String(50), nullable=True)  # YYYY-MM-DD format
+    nationality = Column(String(100), nullable=True)
+    address = Column(String(500), nullable=True)
+    city = Column(String(100), nullable=True)
+    postalCode = Column(String(10), nullable=True)
+    socialSecurityNumber = Column(String(50), nullable=True)
     hashed_password = Column(String(255), nullable=False)
     role = Column(SQLEnum(UserRole), nullable=False)
     is_temp_password = Column(Boolean, default=False)
