@@ -6,13 +6,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
     app_name: str = Field(default="SIGL API", alias="APP_NAME")
     api_prefix: str = Field(default="/api", alias="API_PREFIX")
     mongo_uri: str = Field(default="mongodb://mongo:27017/sigl", alias="MONGO_URI")
+    database_url: Optional[str] = Field(default=None, alias="DATABASE_URL")
     jwt_secret_key: str = Field(default="change-me", alias="JWT_SECRET")
     jwt_algorithm: str = Field(default="HS256", alias="JWT_ALGORITHM")
-    access_token_expire_minutes: int = Field(default=60, alias="JWT_EXPIRE_MIN")
+    access_token_expire_minutes: int = Field(default=60, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
+    frontend_url: str = Field(default="http://localhost:5173", alias="FRONTEND_URL")
     admin_email: Optional[str] = Field(default=None, alias="ADMIN_EMAIL")
     admin_password: Optional[str] = Field(default=None, alias="ADMIN_PASSWORD")
     # SMTP configuration
