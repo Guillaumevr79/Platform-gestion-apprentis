@@ -1,5 +1,5 @@
-import { ApprentiDashboard } from "./ApprentiDashboard.jsx";
+import { ProfilePage } from "./ProfilePage.jsx";
 
 export function LearnerPage() {
-  return <ApprentiDashboard />;
+  return <ProfilePage />;
 }
