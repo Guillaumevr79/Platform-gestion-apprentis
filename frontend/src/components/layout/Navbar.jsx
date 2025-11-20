@@ -7,7 +7,6 @@ export function Navbar({ renderUserProfile }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const safeRole = typeof user?.role === "string" ? user.role.toLowerCase() : user?.role;
 
   // Navigation links based on user role
   const getNavLinks = () => {
@@ -94,7 +93,7 @@ export function Navbar({ renderUserProfile }) {
       ],
     };
 
-    return roleBasedLinks[safeRole] || [];
+    return roleBasedLinks[user.role] || [];
   };
 
   const navLinks = getNavLinks();
@@ -107,7 +106,7 @@ export function Navbar({ renderUserProfile }) {
       manager: "/manager",
       learner: "/learner",
     };
-    navigate(dashboardPaths[safeRole] || "/");
+    navigate(dashboardPaths[user.role] || "/");
   };
 
   const toggleMobileMenu = () => {
@@ -125,7 +124,7 @@ export function Navbar({ renderUserProfile }) {
       coordinatrice: "/coordinatrice/learners",
       manager: "/manager/learners",
     };
-    const path = learnersPaths[safeRole];
+    const path = learnersPaths[user.role];
     if (path) {
       navigate(path);
       closeMobileMenu();
@@ -138,7 +137,7 @@ export function Navbar({ renderUserProfile }) {
       admin: "/admin/relations",
       coordinatrice: "/coordinatrice/relations",
     };
-    const path = relationsPaths[safeRole];
+    const path = relationsPaths[user.role];
     if (path) {
       navigate(path);
       closeMobileMenu();

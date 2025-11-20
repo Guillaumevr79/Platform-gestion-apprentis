@@ -6,8 +6,6 @@ from app.repositories.sql_repositories import CompetenceRepository, UserReposito
 from app.schemas.competence import CompetenceCreate, CompetenceUpdate, CompetenceResponse, CompetenceGridSummary
 from app.db.sql_models import User, UserRole
 
-ADMIN_ROLES = {UserRole.ADMIN, UserRole.COORDINATRICE}
-
 
 class CompetenceService:
     """Service pour gérer la grille de compétences"""
@@ -18,9 +16,9 @@ class CompetenceService:
 
     async def create_competence(self, competence_data: CompetenceCreate, current_user: User) -> CompetenceResponse:
         """Créer une évaluation de compétence (MA4)"""
-        # Vérification: seul MA ou admin/coordinatrice peut évaluer
-        if current_user.role not in [UserRole.MAITRE_APPRENTISSAGE, *ADMIN_ROLES]:
-            raise PermissionError("Seul un maître d'apprentissage ou l'équipe admin peut évaluer des compétences")
+        # Vérification: seul MA ou coordinatrice peut évaluer
+        if current_user.role not in [UserRole.MAITRE_APPRENTISSAGE, UserRole.COORDINATRICE]:
+            raise PermissionError("Seul un maître d'apprentissage ou coordinatrice peut évaluer des compétences")
         
         # Vérification: MA ne peut évaluer que ses apprentis
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
@@ -99,8 +97,8 @@ class CompetenceService:
         if not competence:
             return None
         
-        # Vérification: seul l'évaluateur ou admin/coordinatrice peut modifier
-        if competence.evaluator_id != current_user.id and current_user.role not in ADMIN_ROLES:
+        # Vérification: seul l'évaluateur ou coordinatrice peut modifier
+        if competence.evaluator_id != current_user.id and current_user.role != UserRole.COORDINATRICE:
             raise PermissionError("Accès refusé pour modifier cette évaluation")
 
         updated = self.competence_repository.update(
@@ -116,8 +114,8 @@ class CompetenceService:
         if not competence:
             return False
         
-        # Vérification: seul l'évaluateur ou admin/coordinatrice peut supprimer
-        if competence.evaluator_id != current_user.id and current_user.role not in ADMIN_ROLES:
+        # Vérification: seul l'évaluateur ou coordinatrice peut supprimer
+        if competence.evaluator_id != current_user.id and current_user.role != UserRole.COORDINATRICE:
             raise PermissionError("Accès refusé pour supprimer cette évaluation")
 
         return self.competence_repository.delete(competence_id)
@@ -132,8 +130,8 @@ class CompetenceService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return competence.apprenti_id in [a.id for a in current_user.apprentis_relations]
         
-        # Coordinatrice/Admin: toutes les évaluations
-        if current_user.role in ADMIN_ROLES:
+        # Coordinatrice: toutes les évaluations
+        if current_user.role == UserRole.COORDINATRICE:
             return True
         
         return False
@@ -148,8 +146,8 @@ class CompetenceService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return apprenti_id in [a.id for a in current_user.apprentis_relations]
         
-        # Coordinatrice/Admin: tous les apprentis
-        if current_user.role in ADMIN_ROLES:
+        # Coordinatrice: tous les apprentis
+        if current_user.role == UserRole.COORDINATRICE:
             return True
         
         return False

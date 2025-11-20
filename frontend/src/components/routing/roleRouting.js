@@ -1,7 +1,6 @@
 // Map known backend role names to the frontend home paths.
 // We include common variants used in backend scripts (e.g. tuteur_pedagogique, rh_entreprise)
 export const ROLE_HOME_PATHS = {
-  admin: "/admin",
   coordinatrice: "/admin",
   // tuteur variants
   tuteur: "/manager",
@@ -17,7 +16,6 @@ export const ROLE_HOME_PATHS = {
 };
 
 export function getRoleHomePath(role) {
-  const normalizedRole = typeof role === "string" ? role.toLowerCase() : role;
   // Return the mapped path for the role, default to apprenti home if unknown.
-  return ROLE_HOME_PATHS[normalizedRole] ?? ROLE_HOME_PATHS.apprenti;
+  return ROLE_HOME_PATHS[role] ?? ROLE_HOME_PATHS.apprenti;
 }

@@ -28,8 +28,7 @@ class UserBase(BaseModel):
     def validate_role(cls, v):
         if not isinstance(v, UserRole):
             try:
-                normalized = str(v).upper()
-                return UserRole(normalized)
+                return UserRole(v)
             except ValueError:
                 raise ValueError(f"Role invalide. Valeurs possibles : {[r.value for r in UserRole]}")
         return v
@@ -60,8 +59,6 @@ class UserPublic(UserBase):
     # Indique si l'utilisateur se connecte avec un mot de passe temporaire
     # (doit forcer le changement au premier login)
     is_temp_password: bool = False
-    # État du compte pour l'UI
-    is_active: bool = True
 
 
 class UserResponse(UserPublic):
