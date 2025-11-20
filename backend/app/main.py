@@ -129,3 +129,16 @@ app.include_router(competence_evaluations.router, prefix=settings.api_prefix)
 # Ancien système de compétences (deprecated) - APRÈS pour éviter les conflits
 app.include_router(competences.router, prefix=settings.api_prefix)
 app.include_router(calendar.router, prefix=settings.api_prefix)
+
+
+@app.middleware("http")
+async def reset_db_session(request, call_next):
+    """Rollback any failed transaction from previous request on the shared session."""
+    db = getattr(app.state, "db", None)
+    if db:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+    response = await call_next(request)
+    return response
