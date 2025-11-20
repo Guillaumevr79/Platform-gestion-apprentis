@@ -113,42 +113,41 @@ export default function UserList({ version, onRefresh }) {
 
   return (
     <div>
-      <div className="card-header" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-          <h2 style={{ margin: 0 }}>Liste des utilisateurs ({users.length})</h2>
-        </div>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <button className="icon-btn refresh" onClick={handleRefresh} disabled={loading} title="Actualiser la liste" aria-label="Actualiser la liste">
-              {loading ? (
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M21 12a9 9 0 1 1-3.95-7.19"></path>
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                </svg>
-              ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M21 12a9 9 0 1 1-3.95-7.19"></path>
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                </svg>
-              )}
-            </button>
+      <div className="card-header" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+        <h2 style={{ margin: 0 }}>Liste des utilisateurs ({users.length})</h2>
+        
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <button className="icon-btn refresh" onClick={handleRefresh} disabled={loading} title="Actualiser la liste" aria-label="Actualiser la liste">
+            {loading ? (
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 12a9 9 0 1 1-3.95-7.19"></path>
+                <polyline points="23 4 23 10 17 10"></polyline>
+              </svg>
+            ) : (
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 12a9 9 0 1 1-3.95-7.19"></path>
+                <polyline points="23 4 23 10 17 10"></polyline>
+              </svg>
+            )}
+          </button>
 
-            {/* expandable search icon -> expands to input on hover/focus */}
-            <div className="search-expand search-green" title="Rechercher">
-              <div className="search-toggle" tabIndex={0} aria-label="Ouvrir la recherche">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <circle cx="11" cy="11" r="7"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-              </div>
-              <input
-                className="form-control search-input"
-                placeholder="Rechercher par nom, email ou rôle..."
-                value={search}
-                onChange={(e) => { setSearch(e.target.value); setDisplayCount(4); }}
-                aria-label="Rechercher utilisateurs"
-              />
+          {/* expandable search icon -> expands to input on hover/focus */}
+          <div className="search-expand search-green" title="Rechercher">
+            <div className="search-toggle" tabIndex={0} aria-label="Ouvrir la recherche">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
             </div>
+            <input
+              className="form-control search-input"
+              placeholder="Rechercher par nom, email ou rôle..."
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setDisplayCount(4); }}
+              aria-label="Rechercher utilisateurs"
+            />
           </div>
+        </div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}

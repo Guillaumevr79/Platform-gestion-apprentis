@@ -1,7 +1,8 @@
 // Map known backend role names to the frontend home paths.
 // We include common variants used in backend scripts (e.g. tuteur_pedagogique, rh_entreprise)
 export const ROLE_HOME_PATHS = {
-  coordinatrice: "/admin",
+  coordinatrice: "/coordinatrice",
+  admin: "/coordinatrice",
   // tuteur variants
   tuteur: "/manager",
   tuteur_pedagogique: "/manager",

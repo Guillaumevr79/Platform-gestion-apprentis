@@ -1,12 +1,20 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getMyJournals, createJournal, updateJournal, deleteJournal } from '../api/journals';
 import { getMyDeliverables } from '../api/deliverables';
+import { 
+  ChartIcon, DocumentIcon, PackageIcon, UserIcon, CalendarIcon, 
+  ClockIcon, CheckIcon, ListIcon, LoadingIcon, SaveIcon, AlertIcon, StarIcon 
+} from '../components/icons/Icons';
+import '../components/icons/icons.css';
 import '../styles/apprenti-dashboard.css';
 
 // Helper function to format date
 const formatDate = (dateString) => {
+  if (!dateString) return 'Date non définie';
   const date = new Date(dateString);
+  if (isNaN(date.getTime())) return 'Date invalide';
   return new Intl.DateTimeFormat('fr-FR', {
     year: 'numeric',
     month: 'long',
@@ -15,7 +23,9 @@ const formatDate = (dateString) => {
 };
 
 const formatDateTime = (dateString) => {
+  if (!dateString) return 'Non disponible';
   const date = new Date(dateString);
+  if (isNaN(date.getTime())) return 'Date invalide';
   return new Intl.DateTimeFormat('fr-FR', {
     year: 'numeric',
     month: 'long',
@@ -27,7 +37,10 @@ const formatDateTime = (dateString) => {
 
 export function ApprentiDashboard() {
   const { user, token } = useAuth();
-  const [activeSection, setActiveSection] = useState('overview');
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Lire la section depuis l'URL, par défaut 'overview'
+  const activeSection = searchParams.get('section') || 'overview';
   const [journals, setJournals] = useState([]);
   const [deliverables, setDeliverables] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,11 +69,12 @@ export function ApprentiDashboard() {
         getMyJournals(token),
         getMyDeliverables(token),
       ]);
+      console.log('Livrables chargés:', deliverablesData);
       setJournals(journalsData || []);
       setDeliverables(deliverablesData || []);
     } catch (err) {
       setError('Erreur de chargement des données');
-      console.error(err);
+      console.error('Erreur loadData:', err);
     } finally {
       setLoading(false);
     }
@@ -129,44 +143,16 @@ export function ApprentiDashboard() {
     draftJournals: journals.filter(j => j.status === 'draft').length,
     approvedJournals: journals.filter(j => j.status === 'approved').length,
     deliverables: deliverables.length,
-    deliverablesDone: deliverables.filter(d => d.status === 'approved').length,
+    deliverablesDone: deliverables.filter(d => d.status === 'approved' || d.status === 'reviewed').length,
   };
 
   if (loading) {
-    return <div className="loading">⏳ Chargement de votre tableau de bord...</div>;
+    return <div className="loading"><LoadingIcon className="icon icon-loading" /> Chargement de votre tableau de bord...</div>;
   }
 
   return (
     <div className="apprenti-dashboard-full">
       {error && <div className="alert alert-error">{error}</div>}
-
-      {/* Navigation Sections */}
-      <div className="section-nav">
-        <button 
-          className={`nav-item ${activeSection === 'overview' ? 'active' : ''}`}
-          onClick={() => setActiveSection('overview')}
-        >
-          📊 Aperçu
-        </button>
-        <button 
-          className={`nav-item ${activeSection === 'journals' ? 'active' : ''}`}
-          onClick={() => setActiveSection('journals')}
-        >
-          📝 Journaux ({journals.length})
-        </button>
-        <button 
-          className={`nav-item ${activeSection === 'deliverables' ? 'active' : ''}`}
-          onClick={() => setActiveSection('deliverables')}
-        >
-          📦 Livrables ({deliverables.length})
-        </button>
-        <button 
-          className={`nav-item ${activeSection === 'profile' ? 'active' : ''}`}
-          onClick={() => setActiveSection('profile')}
-        >
-          👤 Profil
-        </button>
-      </div>
 
       {/* Content Sections */}
       <div className="section-content">
@@ -176,11 +162,11 @@ export function ApprentiDashboard() {
           <div className="section-view overview">
             <div className="welcome-section">
               <div className="welcome-content">
-                <h1>Bienvenue, {user?.first_name}! 👋</h1>
+                <h1>Bienvenue, {user?.first_name}!</h1>
                 <p>Gérez votre parcours de formation et suivez votre progression</p>
               </div>
               <div className="welcome-meta">
-                <span className="meta-item">📅 {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                <span className="meta-item"><CalendarIcon /> {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
               </div>
             </div>
 
@@ -188,7 +174,7 @@ export function ApprentiDashboard() {
             <div className="stats-grid-main">
               <div className="stat-card primary">
                 <div className="stat-header">
-                  <div className="stat-icon">📝</div>
+                  <div className="stat-icon"><DocumentIcon /></div>
                   <span className="stat-label">Journaux</span>
                 </div>
                 <div className="stat-content">
@@ -202,7 +188,7 @@ export function ApprentiDashboard() {
 
               <div className="stat-card primary">
                 <div className="stat-header">
-                  <div className="stat-icon">⏱️</div>
+                  <div className="stat-icon"><ClockIcon /></div>
                   <span className="stat-label">Heures travaillées</span>
                 </div>
                 <div className="stat-content">
@@ -213,7 +199,7 @@ export function ApprentiDashboard() {
 
               <div className="stat-card primary">
                 <div className="stat-header">
-                  <div className="stat-icon">📦</div>
+                  <div className="stat-icon"><PackageIcon /></div>
                   <span className="stat-label">Livrables</span>
                 </div>
                 <div className="stat-content">
@@ -227,7 +213,7 @@ export function ApprentiDashboard() {
 
               <div className="stat-card primary">
                 <div className="stat-header">
-                  <div className="stat-icon">✅</div>
+                  <div className="stat-icon"><CheckIcon /></div>
                   <span className="stat-label">Taux de réussite</span>
                 </div>
                 <div className="stat-content">
@@ -242,10 +228,10 @@ export function ApprentiDashboard() {
               <div className="activity-container">
                 <div className="activity-section">
                   <div className="section-title">
-                    <h2>📋 Derniers journaux</h2>
+                    <h2><ListIcon /> Derniers journaux</h2>
                     <button 
                       className="view-all-btn"
-                      onClick={() => setActiveSection('journals')}
+                      onClick={() => navigate('/learner?section=journals')}
                     >
                       Voir tous →
                     </button>
@@ -258,7 +244,7 @@ export function ApprentiDashboard() {
                           <div className="recent-desc">{journal.description.substring(0, 100)}{journal.description.length > 100 ? '...' : ''}</div>
                         </div>
                         <div className="recent-right">
-                          <div className="recent-hours">⏱️ {journal.hours}h</div>
+                          <div className="recent-hours"><ClockIcon /> {journal.hours}h</div>
                           <span className={`badge badge-${journal.status}`}>{journal.status === 'draft' ? 'Brouillon' : 'Approuvé'}</span>
                         </div>
                       </div>
@@ -269,29 +255,48 @@ export function ApprentiDashboard() {
                 {deliverables.length > 0 && (
                   <div className="activity-section">
                     <div className="section-title">
-                      <h2>📦 Livrables en cours</h2>
+                      <h2><PackageIcon /> Livrables en cours</h2>
                       <button 
                         className="view-all-btn"
-                        onClick={() => setActiveSection('deliverables')}
+                        onClick={() => navigate('/learner?section=deliverables')}
                       >
                         Voir tous →
                       </button>
                     </div>
                     <div className="deliverables-mini">
-                      {deliverables.slice(0, 2).map(deliverable => (
-                        <div key={deliverable.id} className="deliverable-mini-card">
-                          <div className="deliverable-title">{deliverable.name}</div>
-                          <div className="deliverable-progress">
-                            <div className="progress-bar mini">
-                              <div className="progress-fill" style={{width: `${deliverable.completion_percentage || 0}%`}}></div>
+                      {deliverables.slice(0, 2).map(deliverable => {
+                        // Calcul du pourcentage de complétion basé sur le statut
+                        const getCompletionPercentage = (status) => {
+                          const statusMap = {
+                            'draft': 0,
+                            'pending': 25,
+                            'submitted': 50,
+                            'reviewed': 75,
+                            'approved': 100,
+                            'rejected': 0
+                          };
+                          return statusMap[status] || 0;
+                        };
+                        
+                        const completion = deliverable.completion_percentage || getCompletionPercentage(deliverable.status);
+                        
+                        return (
+                          <div key={deliverable.id} className="deliverable-mini-card">
+                            <div className="deliverable-title">{deliverable.title || deliverable.name}</div>
+                            <div className="deliverable-progress">
+                              <div className="progress-bar mini">
+                                <div className="progress-fill" style={{width: `${completion}%`}}></div>
+                              </div>
+                              <span className="progress-percent">{completion}%</span>
                             </div>
-                            <span className="progress-percent">{deliverable.completion_percentage || 0}%</span>
+                            <span className={`badge badge-${deliverable.status}`}>
+                              {deliverable.status === 'approved' ? '✓ Complété' : 
+                               deliverable.status === 'reviewed' ? 'Révisé' :
+                               deliverable.status === 'submitted' ? 'Soumis' : 'En cours'}
+                            </span>
                           </div>
-                          <span className={`badge badge-${deliverable.status}`}>
-                            {deliverable.status === 'approved' ? '✓ Complété' : 'En cours'}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -306,7 +311,7 @@ export function ApprentiDashboard() {
                 <p>Vous n'avez pas encore créé de journal. Ajoutez votre première entrée pour commencer à suivre votre progression.</p>
                 <button 
                   className="btn-primary"
-                  onClick={() => setActiveSection('journals')}
+                  onClick={() => navigate('/learner?section=journals')}
                 >
                   ➕ Créer mon premier journal
                 </button>
@@ -373,7 +378,7 @@ export function ApprentiDashboard() {
                 </div>
                 <div className="form-actions">
                   <button type="submit" disabled={submitting} className="btn-primary">
-                    {submitting ? '⏳ Enregistrement...' : '💾 Enregistrer'}
+                    {submitting ? <><LoadingIcon className="icon-loading" /> Enregistrement...</> : <><SaveIcon /> Enregistrer</>}
                   </button>
                   <button type="button" onClick={() => { setShowForm(false); setEditingJournal(null); }} className="btn-secondary">
                     Annuler
@@ -401,13 +406,13 @@ export function ApprentiDashboard() {
                       <div className="journal-card-date">{formatDate(journal.date)}</div>
                       <span className={`badge badge-${journal.status}`}>{journal.status}</span>
                     </div>
-                    <div className="journal-card-hours">⏱️ {journal.hours}h</div>
+                    <div className="journal-card-hours"><ClockIcon /> {journal.hours}h</div>
                     <p className="journal-card-desc">{journal.description}</p>
                     
                     {selectedJournal?.id === journal.id && (
                       <div className="journal-actions">
-                        <button onClick={(e) => { e.stopPropagation(); handleEditJournal(journal); }} className="btn-small">✏️ Modifier</button>
-                        <button onClick={(e) => { e.stopPropagation(); handleDeleteJournal(journal.id); }} className="btn-small btn-danger">🗑️ Supprimer</button>
+                        <button onClick={(e) => { e.stopPropagation(); handleEditJournal(journal); }} className="btn-small">Modifier</button>
+                        <button onClick={(e) => { e.stopPropagation(); handleDeleteJournal(journal.id); }} className="btn-small btn-danger">Supprimer</button>
                       </div>
                     )}
                   </div>
@@ -425,7 +430,7 @@ export function ApprentiDashboard() {
 
             {deliverables.length === 0 ? (
               <div className="empty-state">
-                <p className="empty-icon">📦</p>
+                <p className="empty-icon"><PackageIcon className="icon-xl" /></p>
                 <p>Aucun livrable assigné</p>
                 <p className="empty-detail">Vos livrables apparaîtront ici une fois assignés</p>
               </div>
@@ -443,19 +448,35 @@ export function ApprentiDashboard() {
                 </div>
 
                 <div className="deliverables-grid">
-                  {deliverables.map(d => (
-                    <div key={d.id} className="deliverable-card">
-                      <div className="deliverable-header">
-                        <h3>{d.title}</h3>
-                        <span className={`badge badge-${d.status}`}>{d.status}</span>
+                  {deliverables.map(d => {
+                    // Traduction des statuts
+                    const getStatusLabel = (status) => {
+                      const labels = {
+                        'draft': 'Brouillon',
+                        'pending': 'En attente',
+                        'submitted': 'Soumis',
+                        'reviewed': 'Révisé',
+                        'approved': '✓ Approuvé',
+                        'rejected': '✗ Rejeté'
+                      };
+                      return labels[status] || status;
+                    };
+                    
+                    return (
+                      <div key={d.id} className="deliverable-card">
+                        <div className="deliverable-header">
+                          <h3>{d.title}</h3>
+                          <span className={`badge badge-${d.status}`}>{getStatusLabel(d.status)}</span>
+                        </div>
+                        <p className="deliverable-desc">{d.description || 'Aucune description'}</p>
+                        <div className="deliverable-meta">
+                          {d.submitted_date && <span><CalendarIcon /> Soumis: {formatDate(d.submitted_date)}</span>}
+                          {d.reviewed_date && <span><CheckIcon /> Révisé: {formatDate(d.reviewed_date)}</span>}
+                          {d.file_name && <span><DocumentIcon /> {d.file_name}</span>}
+                        </div>
                       </div>
-                      <p className="deliverable-desc">{d.description}</p>
-                      <div className="deliverable-meta">
-                        <span>📅 Échéance: {formatDate(d.due_date)}</span>
-                        <span>⭐ Priorité: {d.priority}</span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -497,7 +518,7 @@ export function ApprentiDashboard() {
                 </div>
                 <div className="profile-item">
                   <label>Statut du compte</label>
-                  <p>{user?.is_temp_password ? '⚠️ Mot de passe temporaire' : '✅ Compte actif'}</p>
+                  <p>{user?.is_temp_password ? <><AlertIcon /> Mot de passe temporaire</> : <><CheckIcon /> Compte actif</>}</p>
                 </div>
                 <div className="profile-item">
                   <label>Dernier accès</label>

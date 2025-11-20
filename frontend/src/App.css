@@ -54,45 +54,52 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 8px; /* rectangular with rounded corners */
-  padding: 0.08rem; /* reduce padding so collapsed shape is compact */
-  transition: width 160ms ease, background-color 160ms ease, transform 120ms ease;
-  width: 36px; /* collapsed width to match refresh button */
+  border-radius: 8px;
+  padding: 0.08rem;
+  transition: width 180ms ease-out, background-color 180ms ease, transform 120ms ease, box-shadow 180ms ease;
+  width: 40px;
+  height: 40px;
   overflow: hidden;
   background: transparent;
   border: 1px solid transparent;
+  position: relative;
 }
 
 /* visible framed look for search + refresh */
 .icon-btn, .search-expand {
   background: #ffffff;
-  border: 1px solid rgba(15,23,42,0.06);
-  box-shadow: 0 4px 12px rgba(2,6,23,0.04);
+  border: 1px solid rgba(15,23,42,0.08);
+  box-shadow: 0 2px 8px rgba(2,6,23,0.04);
 }
 
 .icon-btn:hover, .search-expand:hover, .icon-btn:focus, .search-expand:focus-within {
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(2,6,23,0.06);
-  border-color: rgba(15,23,42,0.09);
+  box-shadow: 0 4px 16px rgba(2,6,23,0.08);
+  border-color: rgba(15,23,42,0.12);
 }
 
 .search-expand:focus-within,
 .search-expand:hover {
-  width: 380px; /* expand to show input */
+  width: 320px;
+  height: 40px;
   background: #f8fafc;
-  border: 1px solid rgba(15,23,42,0.08);
-  padding-left: 0.6rem;
+  border: 1px solid rgba(15,23,42,0.12);
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
 }
 
 .search-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 6px; /* small rounding to match rectangular collapsed look */
-  color: #475569;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 6px;
+  color: #64748b;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+  flex-shrink: 0;
 }
 
 /* ensure svgs are block-level and fit container */
@@ -101,6 +108,7 @@
   display: block;
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
 }
 
 /* reset image icon sizing when using asset */
@@ -126,44 +134,101 @@
   box-shadow: none;
 }
 
-/* colored search icon background */
-.search-toggle {
-  background: transparent;
-  transition: background-color 160ms ease, color 160ms ease;
-}
+/* colored search icon background on hover/focus */
 .search-expand:focus-within .search-toggle,
 .search-expand:hover .search-toggle {
-  background: #eef2ff; /* light indigo */
-  color: #3730a3; /* indigo-700 */
+  background: #f0fdf4;
+  color: #059669;
 }
 
 .search-input {
   border: none;
   outline: none;
-  padding: 0.5rem 0.4rem;
-  font-size: 0.95rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
   width: 100%;
   background: transparent;
+  color: #1e293b;
+  flex: 1;
+  transition: opacity 180ms ease;
+}
+
+.search-input::placeholder {
+  color: #94a3b8;
 }
 
 /* Hide the input text when collapsed; visible on hover/focus */
-.search-input { opacity: 0; pointer-events: none; }
+.search-input { 
+  opacity: 0; 
+  pointer-events: none;
+  width: 0;
+}
+
 .search-expand:focus-within .search-input,
-.search-expand:hover .search-input { opacity: 1; pointer-events: auto; }
+.search-expand:hover .search-input { 
+  opacity: 1; 
+  pointer-events: auto;
+  width: 100%;
+}
 
 /* small visual tweak for icon-btn disabled state */
 .icon-btn[disabled] { opacity: 0.6; cursor: default; }
 
+/* Card header styling for user lists and similar panels */
+.panel .card-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.panel .card-header h2 {
+  color: #1e293b;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* icon-btn base styling */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 160ms ease;
+  flex-shrink: 0;
+}
+
 /* style refresh icon button */
-.icon-btn svg { color: #2563eb; /* blue-600 */ }
+.icon-btn svg { color: #2563eb; }
 
 /* explicit blue frame for refresh button */
-.icon-btn.refresh { background: #eff6ff; border-color: rgba(37,99,235,0.18); }
-.icon-btn.refresh:hover, .icon-btn.refresh:focus { background: #e0f2ff; border-color: rgba(37,99,235,0.28); }
+.icon-btn.refresh { 
+  background: #eff6ff; 
+  border-color: rgba(37,99,235,0.2); 
+}
 
-/* green search frame when focused/hover - add class to toggle green */
-.search-expand.search-green { border-color: rgba(16,185,129,0.12); background: #f0fdf4; }
-.search-expand.search-green:focus-within, .search-expand.search-green:hover { border-color: rgba(16,185,129,0.18); background: #ecfdf5; }
+.icon-btn.refresh:hover, 
+.icon-btn.refresh:focus { 
+  background: #dbeafe; 
+  border-color: rgba(37,99,235,0.3);
+  transform: translateY(-1px);
+}
+
+/* green search frame when focused/hover */
+.search-expand.search-green { 
+  border-color: rgba(16,185,129,0.2); 
+  background: #f0fdf4; 
+}
+
+.search-expand.search-green:focus-within, 
+.search-expand.search-green:hover { 
+  border-color: rgba(16,185,129,0.3); 
+  background: #ecfdf5; 
+}
 
 /* reset (key) button visual style */
 .btn.reset {
@@ -700,13 +765,15 @@ main {
 .confirm-modal {
   background: white;
   border-radius: 12px;
-  padding: 1.25rem;
+  padding: 1.5rem;
   width: 92%;
-  max-width: 520px;
+  max-width: 540px;
+  max-height: 85vh;
+  overflow-y: auto;
   box-shadow: 0 20px 40px rgba(2,6,23,0.18);
-  text-align: center;
+  text-align: left;
 }
-.confirm-modal h3 { margin: 0 0 0.5rem 0; }
+.confirm-modal h3 { margin: 0 0 1rem 0; font-size: 1.25rem; }
 .confirm-message { color: #475569; margin-bottom: 1rem; }
 .confirm-actions { display: flex; gap: 0.75rem; justify-content: center; }
 

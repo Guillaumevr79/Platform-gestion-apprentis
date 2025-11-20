@@ -7,8 +7,8 @@ export default function Modal({ open, title, children, onClose }) {
       <div className="confirm-modal">
         {title && <h3>{title}</h3>}
         <div style={{ marginTop: '0.5rem' }}>{children}</div>
-        <div style={{ marginTop: '1rem', textAlign: 'right' }}>
-          <button className="btn" onClick={onClose}>Fermer</button>
+        <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
+          <button className="btn danger" onClick={onClose}>Fermer</button>
         </div>
       </div>
     </div>

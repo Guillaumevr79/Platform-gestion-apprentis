@@ -1,0 +1,45 @@
+/* Styles pour les icônes SVG */
+.icon {
+  width: 1.2em;
+  height: 1.2em;
+  display: inline-block;
+  vertical-align: middle;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-sm {
+  width: 1em;
+  height: 1em;
+}
+
+.icon-lg {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.icon-xl {
+  width: 2em;
+  height: 2em;
+}
+
+/* Animation de rotation pour l'icône de chargement */
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.icon-loading {
+  animation: rotate 1s linear infinite;
+}
+
+/* Couleurs des icônes selon le contexte */
+.stat-icon .icon {
+  width: 2.5em;
+  height: 2.5em;
+  stroke-width: 1.5;
+}

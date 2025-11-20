@@ -1,5 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth.js";
 import { getRoleHomePath } from "../components/routing/roleRouting.js";
@@ -8,13 +7,12 @@ import "./HomePage.css";
 
 export function HomePage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
 
-  useEffect(() => {
-    if (!user) return;
+  // If user is authenticated, redirect immediately
+  if (user) {
     const target = getRoleHomePath(user.role);
-    navigate(target, { replace: true });
-  }, [user, navigate]);
+    return <Navigate to={target} replace />;
+  }
 
   return (
     <div className="homepage-wrapper">

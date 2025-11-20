@@ -27,7 +27,7 @@ export default function App() {
       {/* Routes authentifiées AVEC AppLayout (header + footer) */}
       <Route element={<AppLayout />}>
         <Route element={<ProtectedRoute allowedRole="coordinatrice" />}>
-          <Route path="/admin" element={<CoordinatricePage />} />
+          <Route path="/coordinatrice" element={<CoordinatricePage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={["tuteur", "maitre_apprentissage", "rh", "tuteur_pedagogique", "rh_entreprise"]} />}>

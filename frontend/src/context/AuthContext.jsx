@@ -68,7 +68,7 @@ export function AuthProvider({ children }) {
       setState(INITIAL_STATE);
       setAutoLogoutMessage(reason);
     },
-    [state.token]
+    [] // Remove state.token dependency to prevent infinite loops
   );
 
   const clearAutoLogoutMessage = useCallback(() => setAutoLogoutMessage(null), []);

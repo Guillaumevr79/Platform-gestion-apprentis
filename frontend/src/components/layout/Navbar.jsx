@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth.js";
+import { ChartIcon, DocumentIcon, PackageIcon, UserIcon } from "../icons/Icons.jsx";
 import "./Navbar.css";
 
 export function Navbar({ renderUserProfile }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Navigation links based on user role
@@ -13,29 +15,29 @@ export function Navbar({ renderUserProfile }) {
     if (!user) return [];
 
     const roleBasedLinks = {
-      admin: [
+      coordinatrice: [
         { 
-          path: "/admin", 
+          path: "/coordinatrice", 
           label: "Tableau de bord", 
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
         },
         { 
-          path: "/admin/users", 
+          path: "/coordinatrice/users", 
           label: "Utilisateurs", 
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
         },
         { 
-          path: "/admin/stats", 
+          path: "/coordinatrice/stats", 
           label: "Statistiques", 
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
         },
         { 
-          path: "/admin/relations", 
+          path: "/coordinatrice/relations", 
           label: "Relations", 
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
         },
       ],
-      coordinatrice: [
+      admin: [
         { 
           path: "/coordinatrice", 
           label: "Tableau de bord", 
@@ -76,19 +78,46 @@ export function Navbar({ renderUserProfile }) {
       ],
       learner: [
         { 
-          path: "/learner", 
-          label: "Mon parcours", 
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          path: "/learner?section=overview", 
+          label: "Aperçu", 
+          icon: <ChartIcon />
         },
         { 
-          path: "/learner/resources", 
-          label: "Ressources", 
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          path: "/learner?section=journals", 
+          label: "Journaux", 
+          icon: <DocumentIcon />
         },
         { 
-          path: "/learner/progress", 
-          label: "Ma progression", 
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          path: "/learner?section=deliverables", 
+          label: "Livrables", 
+          icon: <PackageIcon />
+        },
+        { 
+          path: "/learner?section=profile", 
+          label: "Profil", 
+          icon: <UserIcon />
+        },
+      ],
+      apprenti: [
+        { 
+          path: "/learner?section=overview", 
+          label: "Aperçu", 
+          icon: <ChartIcon />
+        },
+        { 
+          path: "/learner?section=journals", 
+          label: "Journaux", 
+          icon: <DocumentIcon />
+        },
+        { 
+          path: "/learner?section=deliverables", 
+          label: "Livrables", 
+          icon: <PackageIcon />
+        },
+        { 
+          path: "/learner?section=profile", 
+          label: "Profil", 
+          icon: <UserIcon />
         },
       ],
     };
@@ -101,10 +130,11 @@ export function Navbar({ renderUserProfile }) {
   const handleLogoClick = () => {
     // Redirect to role-specific dashboard
     const dashboardPaths = {
-      admin: "/admin",
       coordinatrice: "/coordinatrice",
+      admin: "/coordinatrice",
       manager: "/manager",
       learner: "/learner",
+      apprenti: "/learner",
     };
     navigate(dashboardPaths[user.role] || "/");
   };
@@ -120,8 +150,8 @@ export function Navbar({ renderUserProfile }) {
   // Handler for Learners/Apprenants button
   const handleLearnersClick = () => {
     const learnersPaths = {
-      admin: "/admin/users?role=learner",
       coordinatrice: "/coordinatrice/learners",
+      admin: "/coordinatrice/users?role=learner",
       manager: "/manager/learners",
     };
     const path = learnersPaths[user.role];
@@ -134,8 +164,8 @@ export function Navbar({ renderUserProfile }) {
   // Handler for Relations button
   const handleRelationsClick = () => {
     const relationsPaths = {
-      admin: "/admin/relations",
       coordinatrice: "/coordinatrice/relations",
+      admin: "/coordinatrice/relations",
     };
     const path = relationsPaths[user.role];
     if (path) {
@@ -175,17 +205,37 @@ export function Navbar({ renderUserProfile }) {
         {/* Center: Navigation Links */}
         <div className={`navbar-center ${mobileMenuOpen ? 'mobile-open' : ''}`}>
           <div className="navbar-links">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.path}
-                to={link.path}
-                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-                onClick={closeMobileMenu}
-              >
-                <span className="nav-icon">{link.icon}</span>
-                <span className="nav-label">{link.label}</span>
-              </NavLink>
-            ))}
+            {navLinks.map((link) => {
+              // Déterminer si le lien est actif en vérifiant le pathname et les query params
+              const isLinkActive = () => {
+                const [linkPath, linkQuery] = link.path.split('?');
+                const currentPath = location.pathname;
+                const currentSearch = location.search;
+                
+                // Si le lien n'a pas de query params, vérifier seulement le path
+                if (!linkQuery) {
+                  return currentPath === linkPath;
+                }
+                
+                // Si le lien a des query params, vérifier le path et les params
+                const linkParams = new URLSearchParams(linkQuery);
+                const currentParams = new URLSearchParams(currentSearch);
+                
+                return currentPath === linkPath && linkParams.get('section') === currentParams.get('section');
+              };
+              
+              return (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  className={`nav-link ${isLinkActive() ? 'active' : ''}`}
+                  onClick={closeMobileMenu}
+                >
+                  <span className="nav-icon">{link.icon}</span>
+                  <span className="nav-label">{link.label}</span>
+                </NavLink>
+              );
+            })}
           </div>
         </div>
 

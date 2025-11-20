@@ -81,13 +81,9 @@ export default function CreateUserForm({ onUserCreated }) {
   };
 
   return (
-    <div className="card">
-      <div className="card-header">
-        <h2>Créer un nouvel utilisateur</h2>
-      </div>
-      
-      <form onSubmit={handleSubmit}>
-        <div className="form-group">
+    <div style={{ padding: 0 }}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="form-group" style={{ marginBottom: 0 }}>
           <label htmlFor="email">Email</label>
           <input
             className="form-control"
@@ -99,7 +95,7 @@ export default function CreateUserForm({ onUserCreated }) {
           />
         </div>
         
-        <div className="form-group">
+        <div className="form-group" style={{ marginBottom: 0 }}>
           <label htmlFor="firstName">Prénom</label>
           <input
             className="form-control"
@@ -111,7 +107,7 @@ export default function CreateUserForm({ onUserCreated }) {
           />
         </div>
         
-        <div className="form-group">
+        <div className="form-group" style={{ marginBottom: 0 }}>
           <label htmlFor="lastName">Nom</label>
           <input
             className="form-control"
@@ -123,7 +119,7 @@ export default function CreateUserForm({ onUserCreated }) {
           />
         </div>
         
-        <div className="form-group">
+        <div className="form-group" style={{ marginBottom: 0 }}>
           <label htmlFor="role">Rôle</label>
           <select
             className="form-control"
@@ -140,9 +136,11 @@ export default function CreateUserForm({ onUserCreated }) {
           </select>
         </div>
         
-        <button className="btn" type="submit" disabled={loading}>
-          {loading ? "Création en cours..." : "Créer l'utilisateur"}
-        </button>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem' }}>
+          <button className="btn" type="submit" disabled={loading} style={{ width: 'auto' }}>
+            {loading ? "Création en cours..." : "Créer l'utilisateur"}
+          </button>
+        </div>
 
         {error && <div className="alert alert-error">{error}</div>}
         {success && (
@@ -206,3 +204,4 @@ export default function CreateUserForm({ onUserCreated }) {
     </div>
   );
 }
+

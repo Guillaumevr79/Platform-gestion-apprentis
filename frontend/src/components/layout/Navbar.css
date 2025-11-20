@@ -126,9 +126,20 @@
 }
 
 .nav-icon {
-  font-size: 1.125rem;
+  font-size: 18px;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nav-icon .icon,
+.nav-icon svg {
+  width: 18px !important;
+  height: 18px !important;
+  display: block !important;
+  flex-shrink: 0;
 }
 
 .nav-label {
@@ -238,10 +249,16 @@
   }
 
   .nav-icon {
-    font-size: 1rem;
+    font-size: 16px;
   }
 
-  .navbar-brand {
+  .nav-icon .icon,
+  .nav-icon svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  .nav-label {
     font-size: 1rem;
   }
 }
@@ -288,7 +305,13 @@
   }
 
   .nav-icon {
-    font-size: 1.25rem;
+    font-size: 20px;
+  }
+
+  .nav-icon .icon,
+  .nav-icon svg {
+    width: 20px !important;
+    height: 20px !important;
   }
 
   /* Mobile Overlay */
