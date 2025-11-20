@@ -27,6 +27,16 @@ coverage/
 # Virtual environments
 .venv/
 backend/.venv/
+venv/
+env/
+ENV/
+backend/venv/
+backend/env/
+backend/bin/
+backend/lib/
+backend/include/
+backend/pyvenv.cfg
+backend/share/
 
 # Frontend
 node_modules/

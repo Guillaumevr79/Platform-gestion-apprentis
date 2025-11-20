@@ -1,0 +1,198 @@
+"""
+Service métier pour les livrables (MA2).
+"""
+from typing import List, Optional
+from datetime import datetime
+from app.repositories.sql_repositories import DeliverableRepository, UserRepository
+from app.schemas.deliverable import DeliverableCreate, DeliverableUpdate, DeliverableResponse
+from app.db.sql_models import User, UserRole
+
+
+class DeliverableService:
+    """Service pour gérer les livrables"""
+
+    def __init__(self, deliverable_repository: DeliverableRepository, user_repository: UserRepository):
+        self.deliverable_repository = deliverable_repository
+        self.user_repository = user_repository
+
+    async def create_deliverable(self, deliverable_data: DeliverableCreate, current_user: User) -> DeliverableResponse:
+        """
+        Créer un livrable (upload de PDF).
+        Seuls l'apprenti et la coordinatrice peuvent créer des livrables.
+        Les tuteurs/MA peuvent seulement approuver/rejeter/commenter.
+        """
+        # Vérification: seuls apprenti et coordinatrice peuvent créer
+        if current_user.role not in [UserRole.APPRENTI, UserRole.COORDINATRICE]:
+            raise PermissionError("Seuls les apprentis et la coordinatrice peuvent créer des livrables")
+        
+        # Vérification: apprenti ne peut créer que son propre livrable
+        if current_user.role == UserRole.APPRENTI and deliverable_data.apprenti_id != current_user.id:
+            raise PermissionError("Un apprenti ne peut créer que son propre livrable")
+        
+        # Vérification: l'apprenti existe
+        apprenti = self.user_repository.get_by_id(str(deliverable_data.apprenti_id))
+        if not apprenti or apprenti.role != UserRole.APPRENTI:
+            raise ValueError("Apprenti introuvable")
+
+        deliverable = self.deliverable_repository.create(
+            apprenti_id=deliverable_data.apprenti_id,
+            title=deliverable_data.title,
+            description=deliverable_data.description,
+            file_url=deliverable_data.file_url,
+            file_name=deliverable_data.file_name,
+            file_type=deliverable_data.file_type,
+            status=deliverable_data.status or "submitted"
+        )
+        return DeliverableResponse.model_validate(deliverable)
+
+    async def get_deliverable(self, deliverable_id: int, current_user: User) -> Optional[DeliverableResponse]:
+        """Récupérer un livrable par ID"""
+        deliverable = self.deliverable_repository.get_by_id(deliverable_id)
+        if not deliverable:
+            return None
+        
+        # Vérification des permissions
+        if not self._can_access_deliverable(deliverable, current_user):
+            raise PermissionError("Accès refusé à ce livrable")
+        
+        return DeliverableResponse.model_validate(deliverable)
+
+    async def list_deliverables_by_apprenti(self, apprenti_id: int, current_user: User, 
+                                           skip: int = 0, limit: int = 100) -> List[DeliverableResponse]:
+        """Lister les livrables d'un apprenti (MA2)"""
+        # Vérification des permissions
+        if not self._can_access_apprenti(apprenti_id, current_user):
+            raise PermissionError("Accès refusé aux livrables de cet apprenti")
+
+        deliverables = self.deliverable_repository.list_by_apprenti(apprenti_id, skip, limit)
+        return [DeliverableResponse.model_validate(d) for d in deliverables]
+
+    async def list_my_apprentis_deliverables(self, current_user: User, 
+                                            skip: int = 0, limit: int = 100) -> List[DeliverableResponse]:
+        """Lister les livrables de tous mes apprentis (pour MA)"""
+        if current_user.role != UserRole.MAITRE_APPRENTISSAGE:
+            raise PermissionError("Seul un maître d'apprentissage peut accéder à cette ressource")
+
+        # Récupérer les IDs des apprentis assignés
+        apprenti_ids = [apprenti.id for apprenti in current_user.apprentis_relations]
+        
+        if not apprenti_ids:
+            return []
+
+        deliverables = self.deliverable_repository.list_by_apprentis(apprenti_ids, skip, limit)
+        return [DeliverableResponse.model_validate(d) for d in deliverables]
+
+    async def update_deliverable(self, deliverable_id: int, deliverable_data: DeliverableUpdate, 
+                                current_user: User) -> Optional[DeliverableResponse]:
+        """Mettre à jour un livrable"""
+        deliverable = self.deliverable_repository.get_by_id(deliverable_id)
+        if not deliverable:
+            return None
+        
+        # Vérification des permissions
+        if not self._can_edit_deliverable(deliverable, current_user):
+            raise PermissionError("Accès refusé pour modifier ce livrable")
+
+        # Mise à jour des champs
+        if deliverable_data.title is not None:
+            deliverable.title = deliverable_data.title
+        if deliverable_data.description is not None:
+            deliverable.description = deliverable_data.description
+        if deliverable_data.file_url is not None:
+            deliverable.file_url = deliverable_data.file_url
+        if deliverable_data.file_name is not None:
+            deliverable.file_name = deliverable_data.file_name
+        if deliverable_data.file_type is not None:
+            deliverable.file_type = deliverable_data.file_type
+        if deliverable_data.status is not None:
+            deliverable.status = deliverable_data.status
+            # Si review, mettre à jour la date
+            if deliverable_data.status in ['reviewed', 'approved', 'rejected']:
+                deliverable.reviewed_date = datetime.utcnow()
+
+        deliverable.updated_at = datetime.utcnow()
+        self.deliverable_repository.db.commit()
+        self.deliverable_repository.db.refresh(deliverable)
+
+        return DeliverableResponse.model_validate(deliverable)
+
+    async def delete_deliverable(self, deliverable_id: int, current_user: User) -> bool:
+        """Supprimer un livrable"""
+        deliverable = self.deliverable_repository.get_by_id(deliverable_id)
+        if not deliverable:
+            return False
+        
+        # Vérification des permissions
+        if not self._can_edit_deliverable(deliverable, current_user):
+            raise PermissionError("Accès refusé pour supprimer ce livrable")
+
+        return self.deliverable_repository.delete(deliverable_id)
+
+    def _can_access_deliverable(self, deliverable, current_user: User) -> bool:
+        """Vérifier si l'utilisateur peut accéder au livrable"""
+        # Apprenti: son propre livrable
+        if current_user.role == UserRole.APPRENTI:
+            return deliverable.apprenti_id == current_user.id
+        
+        # Tuteur: livrables de ses apprentis
+        if current_user.role == UserRole.TUTEUR_PEDAGOGIQUE:
+            return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
+        
+        # MA: livrables de ses apprentis
+        if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
+            return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
+        
+        # RH: livrables de ses apprentis
+        if current_user.role == UserRole.RH_ENTREPRISE:
+            return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
+        
+        # Coordinatrice: tous les livrables
+        if current_user.role == UserRole.COORDINATRICE:
+            return True
+        
+        return False
+
+    def _can_access_apprenti(self, apprenti_id: int, current_user: User) -> bool:
+        """Vérifier si l'utilisateur peut accéder aux données d'un apprenti"""
+        # Apprenti: ses propres données
+        if current_user.role == UserRole.APPRENTI:
+            return apprenti_id == current_user.id
+        
+        # Tuteur, MA, RH: ses apprentis assignés
+        if current_user.role in [UserRole.TUTEUR_PEDAGOGIQUE, UserRole.MAITRE_APPRENTISSAGE, UserRole.RH_ENTREPRISE]:
+            return apprenti_id in [a.id for a in current_user.apprentis_relations]
+        
+        # Coordinatrice: tous les apprentis
+        if current_user.role == UserRole.COORDINATRICE:
+            return True
+        
+        return False
+
+    def _can_edit_deliverable(self, deliverable, current_user: User) -> bool:
+        """
+        Vérifier si l'utilisateur peut éditer le livrable.
+        - Apprenti: NE PEUT PAS éditer après soumission
+        - Tuteur/MA: peuvent changer le status (reviewed, approved, rejected)
+        - Coordinatrice: peut tout modifier
+        """
+        # Apprenti: NE PEUT PAS éditer les livrables (upload seulement à la création)
+        if current_user.role == UserRole.APPRENTI:
+            return False
+        
+        # Tuteur: peut changer le status de ses apprentis
+        if current_user.role == UserRole.TUTEUR_PEDAGOGIQUE:
+            return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
+        
+        # MA: peut changer le status (review, approve, reject)
+        if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
+            return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
+        
+        # RH: peut changer le status de ses apprentis
+        if current_user.role == UserRole.RH_ENTREPRISE:
+            return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
+        
+        # Coordinatrice: peut tout modifier
+        if current_user.role == UserRole.COORDINATRICE:
+            return True
+        
+        return False
