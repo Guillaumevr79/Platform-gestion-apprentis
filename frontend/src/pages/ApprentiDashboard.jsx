@@ -1,0 +1,513 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '../hooks/useAuth';
+import { getMyJournals, createJournal, updateJournal, deleteJournal } from '../api/journals';
+import { getMyDeliverables } from '../api/deliverables';
+import '../styles/apprenti-dashboard.css';
+
+// Helper function to format date
+const formatDate = (dateString) => {
+  const date = new Date(dateString);
+  return new Intl.DateTimeFormat('fr-FR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  }).format(date);
+};
+
+const formatDateTime = (dateString) => {
+  const date = new Date(dateString);
+  return new Intl.DateTimeFormat('fr-FR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date);
+};
+
+export function ApprentiDashboard() {
+  const { user, token } = useAuth();
+  const [activeSection, setActiveSection] = useState('overview');
+  const [journals, setJournals] = useState([]);
+  const [deliverables, setDeliverables] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selectedJournal, setSelectedJournal] = useState(null);
+  const [editingJournal, setEditingJournal] = useState(null);
+  
+  // Form states
+  const [formData, setFormData] = useState({
+    date: new Date().toISOString().split('T')[0],
+    description: '',
+    hours: 1,
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    loadData();
+  }, [token]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const [journalsData, deliverablesData] = await Promise.all([
+        getMyJournals(token),
+        getMyDeliverables(token),
+      ]);
+      setJournals(journalsData || []);
+      setDeliverables(deliverablesData || []);
+    } catch (err) {
+      setError('Erreur de chargement des données');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleJournalSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      if (editingJournal) {
+        await updateJournal(editingJournal.id, {
+          date: new Date(formData.date).toISOString(),
+          description: formData.description,
+          hours: parseInt(formData.hours),
+        }, token);
+      } else {
+        await createJournal({
+          apprenti_id: user.id,
+          date: new Date(formData.date).toISOString(),
+          description: formData.description,
+          hours: parseInt(formData.hours),
+          status: 'draft'
+        }, token);
+      }
+      
+      setFormData({
+        date: new Date().toISOString().split('T')[0],
+        description: '',
+        hours: 1,
+      });
+      
+      setShowForm(false);
+      setEditingJournal(null);
+      await loadData();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteJournal = async (journalId) => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce journal?')) return;
+    try {
+      await deleteJournal(journalId, token);
+      await loadData();
+      setSelectedJournal(null);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleEditJournal = (journal) => {
+    setEditingJournal(journal);
+    setFormData({
+      date: journal.date.split('T')[0],
+      description: journal.description,
+      hours: journal.hours,
+    });
+    setShowForm(true);
+  };
+
+  const stats = {
+    totalJournals: journals.length,
+    hoursWorked: journals.reduce((sum, j) => sum + (j.hours || 0), 0),
+    draftJournals: journals.filter(j => j.status === 'draft').length,
+    approvedJournals: journals.filter(j => j.status === 'approved').length,
+    deliverables: deliverables.length,
+    deliverablesDone: deliverables.filter(d => d.status === 'approved').length,
+  };
+
+  if (loading) {
+    return <div className="loading">⏳ Chargement de votre tableau de bord...</div>;
+  }
+
+  return (
+    <div className="apprenti-dashboard-full">
+      {error && <div className="alert alert-error">{error}</div>}
+
+      {/* Navigation Sections */}
+      <div className="section-nav">
+        <button 
+          className={`nav-item ${activeSection === 'overview' ? 'active' : ''}`}
+          onClick={() => setActiveSection('overview')}
+        >
+          📊 Aperçu
+        </button>
+        <button 
+          className={`nav-item ${activeSection === 'journals' ? 'active' : ''}`}
+          onClick={() => setActiveSection('journals')}
+        >
+          📝 Journaux ({journals.length})
+        </button>
+        <button 
+          className={`nav-item ${activeSection === 'deliverables' ? 'active' : ''}`}
+          onClick={() => setActiveSection('deliverables')}
+        >
+          📦 Livrables ({deliverables.length})
+        </button>
+        <button 
+          className={`nav-item ${activeSection === 'profile' ? 'active' : ''}`}
+          onClick={() => setActiveSection('profile')}
+        >
+          👤 Profil
+        </button>
+      </div>
+
+      {/* Content Sections */}
+      <div className="section-content">
+
+        {/* Overview Section */}
+        {activeSection === 'overview' && (
+          <div className="section-view overview">
+            <div className="welcome-section">
+              <div className="welcome-content">
+                <h1>Bienvenue, {user?.first_name}! 👋</h1>
+                <p>Gérez votre parcours de formation et suivez votre progression</p>
+              </div>
+              <div className="welcome-meta">
+                <span className="meta-item">📅 {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+              </div>
+            </div>
+
+            {/* Main Stats Grid */}
+            <div className="stats-grid-main">
+              <div className="stat-card primary">
+                <div className="stat-header">
+                  <div className="stat-icon">📝</div>
+                  <span className="stat-label">Journaux</span>
+                </div>
+                <div className="stat-content">
+                  <div className="stat-value">{stats.totalJournals}</div>
+                  <div className="stat-details">
+                    <span className="detail-badge draft">{stats.draftJournals} brouillons</span>
+                    <span className="detail-badge approved">{stats.approvedJournals} approuvés</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="stat-card primary">
+                <div className="stat-header">
+                  <div className="stat-icon">⏱️</div>
+                  <span className="stat-label">Heures travaillées</span>
+                </div>
+                <div className="stat-content">
+                  <div className="stat-value">{stats.hoursWorked}h</div>
+                  <div className="stat-details">Total de vos formations</div>
+                </div>
+              </div>
+
+              <div className="stat-card primary">
+                <div className="stat-header">
+                  <div className="stat-icon">📦</div>
+                  <span className="stat-label">Livrables</span>
+                </div>
+                <div className="stat-content">
+                  <div className="stat-value">{stats.deliverablesDone}/{stats.deliverables}</div>
+                  <div className="stat-details">Complétés</div>
+                  <div className="progress-bar">
+                    <div className="progress-fill" style={{width: `${stats.deliverables > 0 ? (stats.deliverablesDone / stats.deliverables) * 100 : 0}%`}}></div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="stat-card primary">
+                <div className="stat-header">
+                  <div className="stat-icon">✅</div>
+                  <span className="stat-label">Taux de réussite</span>
+                </div>
+                <div className="stat-content">
+                  <div className="stat-value">{stats.deliverables > 0 ? Math.round((stats.deliverablesDone / stats.deliverables) * 100) : 0}%</div>
+                  <div className="stat-details">De vos livrables</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Activity Section */}
+            {journals.length > 0 && (
+              <div className="activity-container">
+                <div className="activity-section">
+                  <div className="section-title">
+                    <h2>📋 Derniers journaux</h2>
+                    <button 
+                      className="view-all-btn"
+                      onClick={() => setActiveSection('journals')}
+                    >
+                      Voir tous →
+                    </button>
+                  </div>
+                  <div className="recent-list">
+                    {journals.slice(0, 3).map(journal => (
+                      <div key={journal.id} className="recent-item">
+                        <div className="recent-left">
+                          <div className="recent-date">{formatDate(journal.date)}</div>
+                          <div className="recent-desc">{journal.description.substring(0, 100)}{journal.description.length > 100 ? '...' : ''}</div>
+                        </div>
+                        <div className="recent-right">
+                          <div className="recent-hours">⏱️ {journal.hours}h</div>
+                          <span className={`badge badge-${journal.status}`}>{journal.status === 'draft' ? 'Brouillon' : 'Approuvé'}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {deliverables.length > 0 && (
+                  <div className="activity-section">
+                    <div className="section-title">
+                      <h2>📦 Livrables en cours</h2>
+                      <button 
+                        className="view-all-btn"
+                        onClick={() => setActiveSection('deliverables')}
+                      >
+                        Voir tous →
+                      </button>
+                    </div>
+                    <div className="deliverables-mini">
+                      {deliverables.slice(0, 2).map(deliverable => (
+                        <div key={deliverable.id} className="deliverable-mini-card">
+                          <div className="deliverable-title">{deliverable.name}</div>
+                          <div className="deliverable-progress">
+                            <div className="progress-bar mini">
+                              <div className="progress-fill" style={{width: `${deliverable.completion_percentage || 0}%`}}></div>
+                            </div>
+                            <span className="progress-percent">{deliverable.completion_percentage || 0}%</span>
+                          </div>
+                          <span className={`badge badge-${deliverable.status}`}>
+                            {deliverable.status === 'approved' ? '✓ Complété' : 'En cours'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Empty State */}
+            {journals.length === 0 && (
+              <div className="empty-state">
+                <div className="empty-icon">📚</div>
+                <h3>Commencez votre journée de formation!</h3>
+                <p>Vous n'avez pas encore créé de journal. Ajoutez votre première entrée pour commencer à suivre votre progression.</p>
+                <button 
+                  className="btn-primary"
+                  onClick={() => setActiveSection('journals')}
+                >
+                  ➕ Créer mon premier journal
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Journals Section */}
+        {activeSection === 'journals' && (
+          <div className="section-view journals">
+            <div className="section-header">
+              <div>
+                <h1>Journaux de Formation</h1>
+                <p className="subtitle">Gérez et consultez vos journaux de formation</p>
+              </div>
+              <button 
+                className="btn-add"
+                onClick={() => {
+                  setEditingJournal(null);
+                  setFormData({ date: new Date().toISOString().split('T')[0], description: '', hours: 1 });
+                  setShowForm(!showForm);
+                }}
+              >
+                {showForm ? '✕ Fermer' : '+ Ajouter un journal'}
+              </button>
+            </div>
+
+            {showForm && (
+              <form onSubmit={handleJournalSubmit} className="journal-form">
+                <h3>{editingJournal ? 'Modifier' : 'Ajouter'} un journal</h3>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Date *</label>
+                    <input
+                      type="date"
+                      value={formData.date}
+                      onChange={(e) => setFormData({...formData, date: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Heures de travail *</label>
+                    <input
+                      type="number"
+                      min="0.5"
+                      step="0.5"
+                      max="12"
+                      value={formData.hours}
+                      onChange={(e) => setFormData({...formData, hours: e.target.value})}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Description de l'activité *</label>
+                  <textarea
+                    value={formData.description}
+                    onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    placeholder="Décrivez vos activités, apprentissages et observations..."
+                    rows="5"
+                    required
+                  />
+                </div>
+                <div className="form-actions">
+                  <button type="submit" disabled={submitting} className="btn-primary">
+                    {submitting ? '⏳ Enregistrement...' : '💾 Enregistrer'}
+                  </button>
+                  <button type="button" onClick={() => { setShowForm(false); setEditingJournal(null); }} className="btn-secondary">
+                    Annuler
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {journals.length === 0 ? (
+              <div className="empty-state">
+                <p className="empty-icon">📭</p>
+                <p>Aucun journal créé</p>
+                <p className="empty-detail">Commencez à documenter votre formation dès maintenant!</p>
+              </div>
+            ) : (
+              <div className="journals-grid">
+                {journals.map(journal => (
+                  <div 
+                    key={journal.id} 
+                    className="journal-card"
+                    onClick={() => setSelectedJournal(selectedJournal?.id === journal.id ? null : journal)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="journal-card-header">
+                      <div className="journal-card-date">{formatDate(journal.date)}</div>
+                      <span className={`badge badge-${journal.status}`}>{journal.status}</span>
+                    </div>
+                    <div className="journal-card-hours">⏱️ {journal.hours}h</div>
+                    <p className="journal-card-desc">{journal.description}</p>
+                    
+                    {selectedJournal?.id === journal.id && (
+                      <div className="journal-actions">
+                        <button onClick={(e) => { e.stopPropagation(); handleEditJournal(journal); }} className="btn-small">✏️ Modifier</button>
+                        <button onClick={(e) => { e.stopPropagation(); handleDeleteJournal(journal.id); }} className="btn-small btn-danger">🗑️ Supprimer</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Deliverables Section */}
+        {activeSection === 'deliverables' && (
+          <div className="section-view deliverables">
+            <h1>Mes Livrables</h1>
+            <p className="subtitle">Consultez et gérez vos livrables de formation</p>
+
+            {deliverables.length === 0 ? (
+              <div className="empty-state">
+                <p className="empty-icon">📦</p>
+                <p>Aucun livrable assigné</p>
+                <p className="empty-detail">Vos livrables apparaîtront ici une fois assignés</p>
+              </div>
+            ) : (
+              <>
+                <div className="progress-section">
+                  <h3>Progression globale</h3>
+                  <div className="progress-bar">
+                    <div 
+                      className="progress-fill" 
+                      style={{width: `${(stats.deliverablesDone / stats.deliverables) * 100}%`}}
+                    ></div>
+                  </div>
+                  <p className="progress-text">{stats.deliverablesDone} / {stats.deliverables} livrables complétés</p>
+                </div>
+
+                <div className="deliverables-grid">
+                  {deliverables.map(d => (
+                    <div key={d.id} className="deliverable-card">
+                      <div className="deliverable-header">
+                        <h3>{d.title}</h3>
+                        <span className={`badge badge-${d.status}`}>{d.status}</span>
+                      </div>
+                      <p className="deliverable-desc">{d.description}</p>
+                      <div className="deliverable-meta">
+                        <span>📅 Échéance: {formatDate(d.due_date)}</span>
+                        <span>⭐ Priorité: {d.priority}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Profile Section */}
+        {activeSection === 'profile' && (
+          <div className="section-view profile">
+            <h1>Mon Profil</h1>
+            <p className="subtitle">Vos informations personnelles</p>
+
+            <div className="profile-grid">
+              <div className="profile-card">
+                <h3>Informations Générales</h3>
+                <div className="profile-item">
+                  <label>Nom complet</label>
+                  <p>{user?.first_name} {user?.last_name}</p>
+                </div>
+                <div className="profile-item">
+                  <label>Email</label>
+                  <p>{user?.email}</p>
+                </div>
+                <div className="profile-item">
+                  <label>Téléphone</label>
+                  <p>{user?.phone || 'Non renseigné'}</p>
+                </div>
+                <div className="profile-item">
+                  <label>Rôle</label>
+                  <p>{user?.role}</p>
+                </div>
+              </div>
+
+              <div className="profile-card">
+                <h3>Informations d'Inscription</h3>
+                <div className="profile-item">
+                  <label>Date d'inscription</label>
+                  <p>{formatDateTime(user?.created_at)}</p>
+                </div>
+                <div className="profile-item">
+                  <label>Statut du compte</label>
+                  <p>{user?.is_temp_password ? '⚠️ Mot de passe temporaire' : '✅ Compte actif'}</p>
+                </div>
+                <div className="profile-item">
+                  <label>Dernier accès</label>
+                  <p>{user?.last_login_at ? formatDateTime(user.last_login_at) : 'Première connexion'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

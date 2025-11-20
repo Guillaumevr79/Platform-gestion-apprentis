@@ -31,6 +31,13 @@ const buildInitialForm = (user) => ({
   full_name: user?.full_name || `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || "",
   phone: user?.phone || "",
   email: user?.email || "",
+  civility: user?.civility || "Non renseigné",
+  birthDate: user?.birthDate || "",
+  nationality: user?.nationality || "Non renseigné",
+  address: user?.address || "",
+  city: user?.city || "",
+  postalCode: user?.postalCode || "",
+  socialSecurityNumber: user?.socialSecurityNumber || "",
 });
 
 const initialsFrom = (user) => {
@@ -74,6 +81,22 @@ export function ProfilePage() {
   }, [initialForm]);
 
   const currentUser = user;
+
+  // Informations personnelles à afficher
+  const personalInfo = [
+    { label: "Civilité", value: currentUser?.civility || EMPTY_VALUE },
+    { label: "Prénom Nom", value: `${currentUser?.first_name || ''} ${currentUser?.last_name || ''}`.trim() || EMPTY_VALUE },
+    { label: "Email", value: currentUser?.email || EMPTY_VALUE },
+    { label: "Téléphone", value: currentUser?.phone || EMPTY_VALUE },
+    { label: "Date de naissance", value: currentUser?.birthDate ? formatDate(currentUser.birthDate) : EMPTY_VALUE },
+    { label: "Nationalité", value: currentUser?.nationality || EMPTY_VALUE },
+    { label: "Adresse", value: currentUser?.address || EMPTY_VALUE },
+    { label: "Ville", value: currentUser?.city || EMPTY_VALUE },
+    { label: "Code postal", value: currentUser?.postalCode || EMPTY_VALUE },
+    { label: "Numéro SS", value: currentUser?.socialSecurityNumber || EMPTY_VALUE },
+    { label: "Rôle", value: ROLE_LABELS[currentUser?.role] || currentUser?.role || EMPTY_VALUE },
+    { label: "Inscription", value: formatDate(currentUser?.created_at, true) || EMPTY_VALUE },
+  ];
   if (!currentUser) {
     return (
       <section className="card" style={{ padding: "2rem", textAlign: "center" }}>
@@ -122,15 +145,6 @@ export function ProfilePage() {
       setSaving(false);
     }
   };
-
-  const personalInfo = [
-    { label: "Email", value: currentUser.email || EMPTY_VALUE },
-    { label: "Prénom", value: currentUser.first_name || EMPTY_VALUE },
-    { label: "Nom", value: currentUser.last_name || EMPTY_VALUE },
-    { label: "Rôle", value: ROLE_LABELS[currentUser.role] || currentUser.role || EMPTY_VALUE },
-    { label: "Statut", value: currentUser.is_temp_password ? "Mot de passe temporaire" : "Actif" },
-    { label: "Créé le", value: formatDate(currentUser.created_at) },
-  ];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>

@@ -1,9 +1,5 @@
-import { RoleHome } from "../components/dashboard/RoleHome.jsx";
+import { ApprentiDashboard } from "./ApprentiDashboard.jsx";
 
 export function LearnerPage() {
-  return (
-    <>
-      <RoleHome />
-    </>
-  );
+  return <ApprentiDashboard />;
 }
