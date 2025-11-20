@@ -6,8 +6,6 @@ from app.repositories.sql_repositories import CommentRepository, JournalReposito
 from app.schemas.comment import CommentCreate, CommentUpdate, CommentResponse
 from app.db.sql_models import User, UserRole
 
-ADMIN_ROLES = {UserRole.ADMIN, UserRole.COORDINATRICE}
-
 
 class CommentService:
     """Service pour gérer les commentaires"""
@@ -98,8 +96,8 @@ class CommentService:
         if not comment:
             return None
         
-        # Vérification: seul l'auteur ou l'admin/coordinatrice peut éditer
-        if comment.author_id != current_user.id and current_user.role not in ADMIN_ROLES:
+        # Vérification: seul l'auteur ou coordinatrice peut éditer
+        if comment.author_id != current_user.id and current_user.role != UserRole.COORDINATRICE:
             raise PermissionError("Accès refusé pour modifier ce commentaire")
 
         updated = self.comment_repository.update(comment_id, comment_data.content)
@@ -111,8 +109,8 @@ class CommentService:
         if not comment:
             return False
         
-        # Vérification: seul l'auteur ou l'admin/coordinatrice peut supprimer
-        if comment.author_id != current_user.id and current_user.role not in ADMIN_ROLES:
+        # Vérification: seul l'auteur ou coordinatrice peut supprimer
+        if comment.author_id != current_user.id and current_user.role != UserRole.COORDINATRICE:
             raise PermissionError("Accès refusé pour supprimer ce commentaire")
 
         return self.comment_repository.delete(comment_id)
@@ -127,8 +125,8 @@ class CommentService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return journal.apprenti_id in [a.id for a in current_user.apprentis_relations]
         
-        # Coordinatrice/Admin: tous les journaux
-        if current_user.role in ADMIN_ROLES:
+        # Coordinatrice: tous les journaux
+        if current_user.role == UserRole.COORDINATRICE:
             return True
         
         return False
@@ -143,8 +141,8 @@ class CommentService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
         
-        # Coordinatrice/Admin: tous les livrables
-        if current_user.role in ADMIN_ROLES:
+        # Coordinatrice: tous les livrables
+        if current_user.role == UserRole.COORDINATRICE:
             return True
         
         return False

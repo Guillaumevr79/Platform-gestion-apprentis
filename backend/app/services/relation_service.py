@@ -26,9 +26,8 @@ class RelationService:
         """Assigne un responsable à un apprenti"""
         # Vérifier les permissions
         assigner = self.user_repository.get_by_id(assigned_by)
-        admin_roles = {UserRole.ADMIN, UserRole.COORDINATRICE}
-        if not assigner or assigner.role not in admin_roles:
-            return None, "Seul un administrateur ou une coordinatrice peut assigner des relations"
+        if not assigner or assigner.role != UserRole.COORDINATRICE:
+            return None, "Seule une coordinatrice peut assigner des relations"
 
         # Vérifier que les utilisateurs existent
         apprenti = self.user_repository.get_by_id(apprenti_id)
@@ -89,7 +88,7 @@ class RelationService:
 
         # Permissions: coordinatrice, l'apprenti lui-même, ou un responsable de cet apprenti
         is_authorized = (
-            requesting_user.role in {UserRole.ADMIN, UserRole.COORDINATRICE} or
+            requesting_user.role == UserRole.COORDINATRICE or
             requesting_user_id == apprenti_id
         )
 
@@ -118,7 +117,7 @@ class RelationService:
             return []
 
         # Permissions: coordinatrice ou le responsable lui-même
-        if (requesting_user.role not in {UserRole.ADMIN, UserRole.COORDINATRICE} and
+        if (requesting_user.role != UserRole.COORDINATRICE and
             requesting_user_id != responsable_id):
             return []
 
