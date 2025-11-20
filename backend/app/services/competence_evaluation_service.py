@@ -176,7 +176,34 @@ class CompetenceEvaluationService:
         
         for template in templates:
             evals = evaluations_by_template.get(template.id, [])
-            eval_responses = [CompetenceEvaluationResponse.model_validate(e) for e in evals]
+            eval_responses = []
+            
+            for eval in evals:
+                # Convertir l'évaluation en dict
+                eval_dict = {
+                    'id': eval.id,
+                    'competence_template_id': eval.competence_template_id,
+                    'apprenti_id': eval.apprenti_id,
+                    'rating': eval.rating,
+                    'semester': eval.semester,
+                    'comments': eval.comments,
+                    'evaluator_id': eval.evaluator_id,
+                    'evaluation_date': eval.evaluation_date,
+                    'created_at': eval.created_at,
+                    'updated_at': eval.updated_at,
+                }
+                
+                # Ajouter les informations de l'évaluateur si disponible
+                if eval.evaluator:
+                    from app.schemas.competence_evaluation import EvaluatorInfo
+                    eval_dict['evaluator'] = EvaluatorInfo(
+                        id=eval.evaluator.id,
+                        first_name=eval.evaluator.first_name,
+                        last_name=eval.evaluator.last_name,
+                        role=eval.evaluator.role.value
+                    )
+                
+                eval_responses.append(CompetenceEvaluationResponse(**eval_dict))
             
             if eval_responses:
                 evaluated_count += 1
