@@ -6,6 +6,17 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
+class EvaluatorInfo(BaseModel):
+    """Informations simplifiées sur l'évaluateur"""
+    id: int
+    first_name: str
+    last_name: str
+    role: str
+    
+    class Config:
+        from_attributes = True
+
+
 class CompetenceEvaluationBase(BaseModel):
     """Base pour évaluation de compétence"""
     competence_template_id: int = Field(..., gt=0, description="ID du template de compétence")
@@ -31,6 +42,7 @@ class CompetenceEvaluationResponse(CompetenceEvaluationBase):
     """Réponse avec évaluation de compétence"""
     id: int
     evaluator_id: Optional[int] = None
+    evaluator: Optional[EvaluatorInfo] = None
     evaluation_date: datetime
     created_at: datetime
     updated_at: datetime

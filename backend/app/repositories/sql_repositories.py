@@ -734,9 +734,15 @@ class CompetenceEvaluationRepository:
         return result.scalars().first()
 
     def list_by_apprenti(self, apprenti_id: int, semester: str = None):
-        """Lister les évaluations d'un apprenti"""
-        from app.db.sql_models import CompetenceEvaluation
-        stmt = select(CompetenceEvaluation).where(CompetenceEvaluation.apprenti_id == apprenti_id)
+        """Lister les évaluations d'un apprenti avec les informations de l'évaluateur"""
+        from app.db.sql_models import CompetenceEvaluation, User
+        from sqlalchemy.orm import joinedload
+        
+        stmt = (
+            select(CompetenceEvaluation)
+            .options(joinedload(CompetenceEvaluation.evaluator))
+            .where(CompetenceEvaluation.apprenti_id == apprenti_id)
+        )
         if semester:
             stmt = stmt.where(CompetenceEvaluation.semester == semester)
         stmt = stmt.order_by(CompetenceEvaluation.evaluation_date.desc())

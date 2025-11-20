@@ -23,14 +23,16 @@ export function AppLayout() {
     }
   }, [user, navigate]);
 
-  // Show welcome modal on first load
+  // Show welcome modal on each login
   useEffect(() => {
     if (user && !user.is_temp_password) {
-      // Vérifier si on doit afficher la modal (seulement à la première visite de la session)
-      const hasSeenWelcome = sessionStorage.getItem('hasSeenWelcome');
-      if (!hasSeenWelcome) {
+      // Afficher le modal à chaque connexion (nouvelle session d'authentification)
+      const loginTimestamp = sessionStorage.getItem('loginTimestamp');
+      const currentLoginTime = user.last_login || new Date().toISOString();
+      
+      if (loginTimestamp !== currentLoginTime) {
         setShowWelcome(true);
-        sessionStorage.setItem('hasSeenWelcome', 'true');
+        sessionStorage.setItem('loginTimestamp', currentLoginTime);
       }
     }
   }, [user]);
@@ -45,6 +47,8 @@ export function AppLayout() {
     setIsLoggingOut(true);
     try {
       await logout();
+      // Nettoyer le sessionStorage pour réafficher le modal au prochain login
+      sessionStorage.removeItem('loginTimestamp');
       navigate("/login", { replace: true });
       setPopoverOpen(false);
     } finally {

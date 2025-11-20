@@ -59,6 +59,8 @@ class UserPublic(UserBase):
     # Indique si l'utilisateur se connecte avec un mot de passe temporaire
     # (doit forcer le changement au premier login)
     is_temp_password: bool = False
+    is_active: bool = True
+    last_login: Optional[datetime] = None
 
 
 class UserResponse(UserPublic):
