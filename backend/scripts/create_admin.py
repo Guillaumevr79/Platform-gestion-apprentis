@@ -48,7 +48,7 @@ def create_admin(email: str, password: str | None, full_name: str | None, role: 
 
         # Convert role string to UserRole enum
         try:
-            user_role = UserRole(role) if role != "admin" else UserRole.COORDINATRICE
+            user_role = UserRole(role)
         except ValueError:
             print(f"Rôle invalide: {role}. Rôles valides: {[r.value for r in UserRole]}")
             return
@@ -95,7 +95,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--email", required=True, help="Email de connexion")
     parser.add_argument("--password", help="Mot de passe (sinon demande sécurisé)")
     parser.add_argument("--full-name", dest="full_name", help="Nom complet à afficher", default=None)
-    parser.add_argument("--role", choices=["coordinatrice", "tuteur_pedagogique", "maitre_apprentissage", "intervenant", "rh_entreprise", "apprenti"], default="coordinatrice")
+    parser.add_argument("--role", choices=[r.value for r in UserRole], default="coordinatrice")
     return parser.parse_args()
 
 

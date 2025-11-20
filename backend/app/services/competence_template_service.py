@@ -12,6 +12,8 @@ from app.schemas.competence_template import (
 )
 from app.db.sql_models import User, UserRole
 
+ADMIN_ROLES = {UserRole.ADMIN, UserRole.COORDINATRICE}
+
 
 class CompetenceTemplateService:
     """Service pour gérer les templates de compétences"""
@@ -33,9 +35,9 @@ class CompetenceTemplateService:
         Créer un template de compétence.
         Seule la coordinatrice peut créer des templates.
         """
-        # Vérification: seule la coordinatrice peut créer
-        if current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule la coordinatrice peut créer des templates de compétences")
+        # Vérification: admin/coordinatrice peuvent créer
+        if current_user.role not in ADMIN_ROLES:
+            raise PermissionError("Seuls l'admin ou la coordinatrice peuvent créer des templates de compétences")
         
         # Créer le template
         template = self.template_repository.create(
@@ -106,9 +108,9 @@ class CompetenceTemplateService:
         Mettre à jour un template.
         Seule la coordinatrice peut modifier.
         """
-        # Vérification: seule la coordinatrice peut modifier
-        if current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule la coordinatrice peut modifier des templates")
+        # Vérification: admin/coordinatrice peuvent modifier
+        if current_user.role not in ADMIN_ROLES:
+            raise PermissionError("Seuls l'admin ou la coordinatrice peuvent modifier des templates")
         
         template = self.template_repository.get_by_id(template_id)
         if not template:
@@ -129,9 +131,9 @@ class CompetenceTemplateService:
         Désactiver un template (soft delete).
         Seule la coordinatrice peut désactiver.
         """
-        # Vérification: seule la coordinatrice peut désactiver
-        if current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule la coordinatrice peut désactiver des templates")
+        # Vérification: admin/coordinatrice peuvent désactiver
+        if current_user.role not in ADMIN_ROLES:
+            raise PermissionError("Seuls l'admin ou la coordinatrice peuvent désactiver des templates")
         
         template = self.template_repository.get_by_id(template_id)
         if not template:

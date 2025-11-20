@@ -17,6 +17,8 @@ from app.schemas.competence_evaluation import (
 )
 from app.db.sql_models import User, UserRole
 
+ADMIN_ROLES = {UserRole.ADMIN, UserRole.COORDINATRICE}
+
 
 class CompetenceEvaluationService:
     """Service pour gérer les évaluations de compétences"""
@@ -40,14 +42,14 @@ class CompetenceEvaluationService:
         Créer une évaluation de compétence.
         Seuls tuteur, MA, RH et coordinatrice peuvent évaluer.
         """
-        # Vérification: seuls tuteur/MA/RH/coordinatrice peuvent évaluer
+        # Vérification: seuls tuteur/MA/RH/coordinatrice/admin peuvent évaluer
         if current_user.role not in [
             UserRole.TUTEUR_PEDAGOGIQUE,
             UserRole.MAITRE_APPRENTISSAGE,
             UserRole.RH_ENTREPRISE,
-            UserRole.COORDINATRICE
+            *ADMIN_ROLES
         ]:
-            raise PermissionError("Seuls les tuteurs, MA, RH et coordinatrice peuvent évaluer des compétences")
+            raise PermissionError("Seuls les tuteurs, MA, RH et l'équipe admin peuvent évaluer des compétences")
         
         # Vérification: peut évaluer cet apprenti
         if not self._can_evaluate_apprenti(evaluation_data.apprenti_id, current_user):
@@ -217,7 +219,7 @@ class CompetenceEvaluationService:
             UserRole.TUTEUR_PEDAGOGIQUE,
             UserRole.MAITRE_APPRENTISSAGE,
             UserRole.RH_ENTREPRISE,
-            UserRole.COORDINATRICE
+            *ADMIN_ROLES
         ]:
             raise PermissionError("Seuls les évaluateurs peuvent accéder à cette ressource")
         
@@ -228,8 +230,8 @@ class CompetenceEvaluationService:
 
     def _can_evaluate_apprenti(self, apprenti_id: int, current_user: User) -> bool:
         """Vérifier si l'utilisateur peut évaluer cet apprenti"""
-        # Coordinatrice: tous les apprentis
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: tous les apprentis
+        if current_user.role in ADMIN_ROLES:
             return True
         
         # Tuteur/MA/RH: ses apprentis assignés
@@ -244,8 +246,8 @@ class CompetenceEvaluationService:
         if current_user.role == UserRole.APPRENTI:
             return apprenti_id == current_user.id
         
-        # Coordinatrice: tous les apprentis
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: tous les apprentis
+        if current_user.role in ADMIN_ROLES:
             return True
         
         # Tuteur/MA/RH: ses apprentis assignés
@@ -264,8 +266,8 @@ class CompetenceEvaluationService:
         if evaluation.evaluator_id == current_user.id:
             return True
         
-        # Coordinatrice: toutes les évaluations
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: toutes les évaluations
+        if current_user.role in ADMIN_ROLES:
             return True
         
         # Tuteur/MA/RH: évaluations de ses apprentis
@@ -276,8 +278,8 @@ class CompetenceEvaluationService:
 
     def _can_edit_evaluation(self, evaluation, current_user: User) -> bool:
         """Vérifier si l'utilisateur peut modifier/supprimer cette évaluation"""
-        # Coordinatrice: toutes les évaluations
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: toutes les évaluations
+        if current_user.role in ADMIN_ROLES:
             return True
         
         # Évaluateur original: sa propre évaluation

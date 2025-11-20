@@ -13,12 +13,13 @@ Base = declarative_base()
 
 class UserRole(str, Enum):
     """Énumération des rôles utilisateurs."""
-    COORDINATRICE = "coordinatrice"
-    TUTEUR_PEDAGOGIQUE = "tuteur_pedagogique"
-    MAITRE_APPRENTISSAGE = "maitre_apprentissage"
-    INTERVENANT = "intervenant"
-    RH_ENTREPRISE = "rh_entreprise"
-    APPRENTI = "apprenti"
+    ADMIN = "ADMIN"
+    COORDINATRICE = "COORDINATRICE"
+    TUTEUR_PEDAGOGIQUE = "TUTEUR_PEDAGOGIQUE"
+    MAITRE_APPRENTISSAGE = "MAITRE_APPRENTISSAGE"
+    INTERVENANT = "INTERVENANT"
+    RH_ENTREPRISE = "RH_ENTREPRISE"
+    APPRENTI = "APPRENTI"
 
 
 # Table d'association N-to-N pour les relations apprenti ↔ responsable

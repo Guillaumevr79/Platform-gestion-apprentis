@@ -7,6 +7,8 @@ from app.repositories.sql_repositories import SchoolCalendarRepository, UserRepo
 from app.schemas.calendar import CalendarEventCreate, CalendarEventUpdate, CalendarEventResponse, CalendarRangeQuery
 from app.db.sql_models import User, UserRole
 
+ADMIN_ROLES = {UserRole.ADMIN, UserRole.COORDINATRICE}
+
 
 class CalendarService:
     """Service pour gérer le calendrier école"""
@@ -17,9 +19,9 @@ class CalendarService:
 
     async def create_event(self, event_data: CalendarEventCreate, current_user: User) -> CalendarEventResponse:
         """Créer un événement de calendrier (MA5)"""
-        # Vérification: seule la coordinatrice peut créer des événements
-        if current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule la coordinatrice peut créer des événements de calendrier")
+        # Vérification: l'admin ou la coordinatrice peuvent créer des événements
+        if current_user.role not in ADMIN_ROLES:
+            raise PermissionError("Seuls l'admin ou la coordinatrice peuvent créer des événements de calendrier")
 
         event = self.calendar_repository.create(
             title=event_data.title,
@@ -86,7 +88,7 @@ class CalendarService:
                     seen_ids.add(event.id)
                     unique_events.append(event)
             return [CalendarEventResponse.model_validate(e) for e in unique_events]
-        elif current_user.role == UserRole.COORDINATRICE:
+        elif current_user.role in ADMIN_ROLES:
             events = self.calendar_repository.list_all()
         else:
             return []
@@ -105,9 +107,9 @@ class CalendarService:
     async def update_event(self, event_id: int, event_data: CalendarEventUpdate, 
                           current_user: User) -> Optional[CalendarEventResponse]:
         """Mettre à jour un événement"""
-        # Vérification: seule la coordinatrice peut modifier
-        if current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule la coordinatrice peut modifier des événements")
+        # Vérification: admin/coordinatrice peut modifier
+        if current_user.role not in ADMIN_ROLES:
+            raise PermissionError("Seuls l'admin ou la coordinatrice peuvent modifier des événements")
 
         event = self.calendar_repository.get_by_id(event_id)
         if not event:
@@ -135,9 +137,9 @@ class CalendarService:
 
     async def delete_event(self, event_id: int, current_user: User) -> bool:
         """Supprimer un événement"""
-        # Vérification: seule la coordinatrice peut supprimer
-        if current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule la coordinatrice peut supprimer des événements")
+        # Vérification: admin/coordinatrice peut supprimer
+        if current_user.role not in ADMIN_ROLES:
+            raise PermissionError("Seuls l'admin ou la coordinatrice peuvent supprimer des événements")
 
         return self.calendar_repository.delete(event_id)
 
@@ -155,8 +157,8 @@ class CalendarService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return event.apprenti_id in [a.id for a in current_user.apprentis_relations]
         
-        # Coordinatrice: tous les événements
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: tous les événements
+        if current_user.role in ADMIN_ROLES:
             return True
         
         return False
@@ -171,8 +173,8 @@ class CalendarService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return apprenti_id in [a.id for a in current_user.apprentis_relations]
         
-        # Coordinatrice: tous les apprentis
-        if current_user.role == UserRole.COORDINATRICE:
+        # Coordinatrice/Admin: tous les apprentis
+        if current_user.role in ADMIN_ROLES:
             return True
         
         return False
