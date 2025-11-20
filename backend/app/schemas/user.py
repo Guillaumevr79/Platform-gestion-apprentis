@@ -61,6 +61,19 @@ class UserPublic(UserBase):
     is_temp_password: bool = False
     is_active: bool = True
     last_login: Optional[datetime] = None
+    # Champs de profil détaillé (ajoutés par PROJ-10)
+    full_name: Optional[str] = None
+    phone: Optional[str] = None
+    civility: Optional[str] = None
+    birthDate: Optional[str] = None
+    nationality: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    postalCode: Optional[str] = None
+    socialSecurityNumber: Optional[str] = None
+    last_login_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 
 class UserResponse(UserPublic):

@@ -95,7 +95,7 @@ class UserRepository:
         user = self.get_by_id(user_id)
         if not user:
             return None
-        user.last_login = datetime.utcnow()
+        user.last_login_at = datetime.utcnow()
         self.db.commit()
         self.db.refresh(user)
         return user
@@ -109,6 +109,15 @@ class UserRepository:
         self.db.commit()
         self.db.refresh(user)
         return user
+
+    def get_apprentis_ids_for_ma(self, ma_id: int) -> List[int]:
+        """Get list of apprentis IDs for a maître d'apprentissage"""
+        from app.db.sql_models import apprenti_responsable_table
+        stmt = select(apprenti_responsable_table.c.apprenti_id).where(
+            apprenti_responsable_table.c.responsable_id == ma_id
+        )
+        result = self.db.execute(stmt)
+        return [row[0] for row in result.fetchall()]
 
     def add_apprenti_responsable(self, user_id: str, apprenti_id: str, relation_type: str) -> Optional[User]:
         """Add apprenti to a tuteur/maitre/rh user's responsibilities with relation_type"""

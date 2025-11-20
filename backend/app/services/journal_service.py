@@ -59,18 +59,25 @@ class JournalService:
 
     async def list_my_apprentis_journals(self, current_user: User, 
                                         skip: int = 0, limit: int = 100) -> List[JournalResponse]:
-        """Lister les journaux de tous mes apprentis (pour MA)"""
-        if current_user.role != UserRole.MAITRE_APPRENTISSAGE:
-            raise PermissionError("Seul un maître d'apprentissage peut accéder à cette ressource")
-
-        # Récupérer les IDs des apprentis assignés
-        apprenti_ids = [apprenti.id for apprenti in current_user.apprentis_relations]
+        """Lister les journaux de tous mes apprentis (pour MA) ou mes propres journaux (apprenti)"""
+        if current_user.role == UserRole.APPRENTI:
+            # Un apprenti récupère ses propres journaux
+            journals = self.journal_repository.list_by_apprenti(current_user.id, skip, limit)
+            return [JournalResponse.model_validate(j) for j in journals]
         
-        if not apprenti_ids:
-            return []
+        elif current_user.role == UserRole.MAITRE_APPRENTISSAGE:
+            # Un MA récupère les journaux de ses apprentis
+            # Requête directe au repository pour éviter les relations lazy
+            apprenti_ids = self.user_repository.get_apprentis_ids_for_ma(current_user.id)
+            
+            if not apprenti_ids:
+                return []
 
-        journals = self.journal_repository.list_by_apprentis(apprenti_ids, skip, limit)
-        return [JournalResponse.model_validate(j) for j in journals]
+            journals = self.journal_repository.list_by_apprentis(apprenti_ids, skip, limit)
+            return [JournalResponse.model_validate(j) for j in journals]
+        
+        else:
+            raise PermissionError("Seuls les apprentis et maîtres d'apprentissage peuvent accéder à cette ressource")
 
     async def update_journal(self, journal_id: int, journal_data: JournalUpdate, 
                            current_user: User) -> Optional[JournalResponse]:
@@ -117,9 +124,10 @@ class JournalService:
         if current_user.role == UserRole.APPRENTI:
             return journal.apprenti_id == current_user.id
         
-        # MA: journaux de ses apprentis
+        # MA: journaux de ses apprentis (requête directe)
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
-            return journal.apprenti_id in [a.id for a in current_user.apprentis_relations]
+            apprenti_ids = self.user_repository.get_apprentis_ids_for_ma(current_user.id)
+            return journal.apprenti_id in apprenti_ids
         
         # Coordinatrice: tous les journaux
         if current_user.role == UserRole.COORDINATRICE:
@@ -133,9 +141,10 @@ class JournalService:
         if current_user.role == UserRole.APPRENTI:
             return apprenti_id == current_user.id
         
-        # MA: ses apprentis assignés
+        # MA: ses apprentis assignés (requête directe)
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
-            return apprenti_id in [a.id for a in current_user.apprentis_relations]
+            apprenti_ids = self.user_repository.get_apprentis_ids_for_ma(current_user.id)
+            return apprenti_id in apprenti_ids
         
         # Coordinatrice: tous les apprentis
         if current_user.role == UserRole.COORDINATRICE:
