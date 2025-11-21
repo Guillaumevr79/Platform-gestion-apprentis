@@ -60,7 +60,7 @@ export function ProfilePage() {
   }, [user]);
 
   useEffect(() => {
-    if (user?.role === "apprenti" && user?.id && token) {
+    if (user?.role?.toLowerCase() === "apprenti" && user?.id && token) {
       getApprentiResponsables(token, user.id)
         .then((data) => setResponsables(data || []))
         .catch((err) => console.warn("Could not load responsables:", err));
@@ -282,7 +282,7 @@ export function ProfilePage() {
             </div>
           </div>
 
-          {user?.role === "apprenti" && (
+          {user?.role?.toLowerCase() === "apprenti" && (
             <div className="panel">
               <div className="panel-header">
                 <div className="panel-title">Mes responsables</div>
