@@ -291,16 +291,20 @@ export function ProfilePage() {
                 <p className="muted">Aucun responsable assigné.</p>
               ) : (
                 <div className="info-grid">
-                  {responsables.map((resp) => (
-                    <div key={resp.id} className="info-row">
-                      <span className="info-label">{resp.first_name} {resp.last_name}</span>
-                      <span className="info-value">
-                        {ROLE_LABELS[resp.role] || resp.role}
-                        {resp.email && ` • ${resp.email}`}
-                        {resp.phone && ` • ${resp.phone}`}
-                      </span>
-                    </div>
-                  ))}
+                  {responsables.map((resp) => {
+                    const u = resp.user || resp;
+                    const fullName = u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim();
+                    return (
+                      <div key={resp.relation_id || u.id} className="info-row">
+                        <span className="info-label">{fullName}</span>
+                        <span className="info-value">
+                          {ROLE_LABELS[u.role] || u.role}
+                          {u.email && ` • ${u.email}`}
+                          {u.phone && ` • ${u.phone}`}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

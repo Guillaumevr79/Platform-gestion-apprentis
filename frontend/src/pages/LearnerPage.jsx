@@ -1,32 +1,49 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { getApprentiResponsables } from "../api/relations.js";
 import "../styles/apprenti-home.css";
 
 const fallbackMentor = { full_name: "Non assigné", email: "—", phone: "" };
 
 export function LearnerPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const navigate = useNavigate();
+  const [responsables, setResponsables] = useState([]);
 
-  const tuteur = useMemo(
-    () =>
-      user?.tuteur ||
-      user?.tuteur_pedagogique ||
-      user?.tutor ||
-      user?.tutor_name ||
-      fallbackMentor,
-    [user]
-  );
+  useEffect(() => {
+    if (user?.id && token) {
+      getApprentiResponsables(token, user.id)
+        .then((data) => setResponsables(data || []))
+        .catch((err) => console.warn("Could not load responsables:", err));
+    }
+  }, [user?.id, token]);
 
-  const maitre = useMemo(
-    () =>
-      user?.maitre_apprentissage ||
-      user?.maitre ||
-      user?.maitre_name ||
-      fallbackMentor,
-    [user]
-  );
+  const tuteur = useMemo(() => {
+    const tuteurResp = responsables.find(r => 
+      r.user?.role?.toLowerCase() === 'tuteur_pedagogique'
+    );
+    if (!tuteurResp) return fallbackMentor;
+    const u = tuteurResp.user;
+    return {
+      full_name: u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim(),
+      email: u.email,
+      phone: u.phone
+    };
+  }, [responsables]);
+
+  const maitre = useMemo(() => {
+    const maitreResp = responsables.find(r => 
+      r.user?.role?.toLowerCase() === 'maitre_apprentissage'
+    );
+    if (!maitreResp) return fallbackMentor;
+    const u = maitreResp.user;
+    return {
+      full_name: u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim(),
+      email: u.email,
+      phone: u.phone
+    };
+  }, [responsables]);
 
   const quickActions = [
     {
