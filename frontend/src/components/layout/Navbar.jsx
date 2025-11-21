@@ -22,6 +22,11 @@ export function Navbar({ renderUserProfile }) {
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
         },
         { 
+          path: "/coordinatrice/manage", 
+          label: "Gestion", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m5.66-13a9 9 0 0 1 0 14M6.34 7a9 9 0 0 0 0 10"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"></path></svg>
+        },
+        { 
           path: "/coordinatrice/users", 
           label: "Utilisateurs", 
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
@@ -212,7 +217,7 @@ export function Navbar({ renderUserProfile }) {
                 const currentPath = location.pathname;
                 const currentSearch = location.search;
                 
-                // Si le lien n'a pas de query params, vérifier seulement le path
+                // Si le lien n'a pas de query params, vérifier exactement le path
                 if (!linkQuery) {
                   return currentPath === linkPath;
                 }
@@ -228,7 +233,13 @@ export function Navbar({ renderUserProfile }) {
                 <NavLink
                   key={link.path}
                   to={link.path}
-                  className={`nav-link ${isLinkActive() ? 'active' : ''}`}
+                  end
+                  className={({ isActive }) => {
+                    // Pour les liens avec query params, utiliser notre logique personnalisée
+                    const hasQueryParams = link.path.includes('?');
+                    const shouldBeActive = hasQueryParams ? isLinkActive() : isActive;
+                    return `nav-link ${shouldBeActive ? 'active' : ''}`;
+                  }}
                   onClick={closeMobileMenu}
                 >
                   <span className="nav-icon">{link.icon}</span>
@@ -241,9 +252,6 @@ export function Navbar({ renderUserProfile }) {
 
         {/* Right: Actions and User Profile - will be injected by AppLayout */}
         <div className="navbar-right" id="navbar-right-slot">
-          {/* User Profile - rendered first by AppLayout if provided */}
-          {renderUserProfile && renderUserProfile()}
-
           {/* Notifications */}
           <button 
             className="navbar-action-btn" 
@@ -271,6 +279,9 @@ export function Navbar({ renderUserProfile }) {
               <line x1="12" y1="17" x2="12.01" y2="17"></line>
             </svg>
           </button>
+
+          {/* User Profile - rendered last after notifications and help */}
+          {renderUserProfile && renderUserProfile()}
 
           {/* Mobile Menu Toggle */}
           <button 

@@ -245,23 +245,11 @@
 .user-summary {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
   position: relative; /* anchor for the popover */
   flex: 0 1 auto; /* Ensure the summary does not expand and push the header logout out of view */
 }
 
-.user-email {
-  font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  max-width: 220px;
-  order: 1; /* Nom en premier */
-}
-
 .user-icon {
-  order: 2; /* Logo après le nom */
   cursor: pointer;
 }
 

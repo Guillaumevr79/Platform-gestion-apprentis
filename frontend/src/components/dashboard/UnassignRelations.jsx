@@ -18,6 +18,7 @@ export default function UnassignRelations({ version }) {
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
   const [expandedApprentis, setExpandedApprentis] = useState(new Set());
+  const [confirmDelete, setConfirmDelete] = useState(null); // { relationId, apprentiId, responsableName }
 
   useEffect(() => {
     loadUsers();
@@ -83,12 +84,17 @@ export default function UnassignRelations({ version }) {
     }
   };
 
-  const handleDeleteRelation = async (relationId, apprentiId, responsableName) => {
-    if (!confirm(`Voulez-vous vraiment supprimer la relation avec ${responsableName} ?`)) {
-      return;
-    }
+  const handleDeleteRelation = (relationId, apprentiId, responsableName) => {
+    setConfirmDelete({ relationId, apprentiId, responsableName });
+  };
 
+  const confirmDeleteAction = async () => {
+    if (!confirmDelete) return;
+    
+    const { relationId, apprentiId, responsableName } = confirmDelete;
+    setConfirmDelete(null);
     setLoading(true);
+    
     try {
       await deleteRelation(token, relationId);
       
@@ -111,6 +117,10 @@ export default function UnassignRelations({ version }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const cancelDelete = () => {
+    setConfirmDelete(null);
   };
 
   const getRoleLabel = (role) => {
@@ -243,6 +253,30 @@ export default function UnassignRelations({ version }) {
             )}
           </span>
           {toast.message}
+        </div>
+      )}
+
+      {/* Modal de confirmation */}
+      {confirmDelete && (
+        <div className="modal-overlay" onClick={cancelDelete}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <ExclamationCircleIcon className="modal-icon-warning" />
+              <h3>Confirmer la suppression</h3>
+            </div>
+            <div className="modal-body">
+              <p>Voulez-vous vraiment supprimer la relation avec <strong>{confirmDelete.responsableName}</strong> ?</p>
+              <p className="modal-warning">Cette action est irréversible.</p>
+            </div>
+            <div className="modal-actions">
+              <button className="btn-secondary" onClick={cancelDelete}>
+                Annuler
+              </button>
+              <button className="btn-danger" onClick={confirmDeleteAction}>
+                Supprimer
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
