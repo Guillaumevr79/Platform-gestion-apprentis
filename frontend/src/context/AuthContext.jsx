@@ -86,7 +86,8 @@ export function AuthProvider({ children }) {
       if (!state.token) throw new Error("Authentification requise");
       
       try {
-        const response = await fetch(`http://localhost:8000/api/users/me`, {
+        const API_BASE_URL = import.meta.env.VITE_API_URL || "http://backend:8000/api";
+        const response = await fetch(`${API_BASE_URL}/users/me`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
@@ -96,7 +97,8 @@ export function AuthProvider({ children }) {
         });
 
         if (!response.ok) {
-          throw new Error("Erreur lors de la mise à jour du profil");
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.detail || "Erreur lors de la mise à jour du profil");
         }
 
         const updatedUser = await response.json();
