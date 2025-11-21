@@ -127,7 +127,7 @@ export function ProfilePage() {
 
   const academicInfo = [
     { label: "Role", value: ROLE_LABELS[user?.role] || user?.role || EMPTY_VALUE },
-    { label: "Derniere connexion", value: formatDate(user?.last_login_at, true) },
+    { label: "Derniere connexion", value: formatDate(user?.last_login, true) },
     { label: "Inscription", value: formatDate(user?.created_at, true) },
     { label: "Statut du compte", value: user?.is_temp_password ? "Mot de passe temporaire" : "Compte actif" },
   ];

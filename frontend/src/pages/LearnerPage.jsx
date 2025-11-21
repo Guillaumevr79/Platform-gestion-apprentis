@@ -55,7 +55,7 @@ export function LearnerPage() {
   const tiles = [
     { label: "Rôle", value: "Apprenant" },
     { label: "Email", value: user?.email || "Non renseigné" },
-    { label: "Dernière connexion", value: user?.last_login_at || "—" },
+    { label: "Dernière connexion", value: user?.last_login ? new Date(user.last_login).toLocaleString('fr-FR') : "—" },
   ];
 
   return (
