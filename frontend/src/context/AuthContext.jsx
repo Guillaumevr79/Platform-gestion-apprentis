@@ -73,7 +73,7 @@ export function AuthProvider({ children }) {
       if (typeof window !== "undefined") {
         window.localStorage.removeItem("sigl_token");
       }
-      setState(INITIAL_STATE);
+      setState({ user: null, token: null, loading: false, error: null });
       setAutoLogoutMessage(reason);
     },
     [] // Remove state.token dependency to prevent infinite loops
