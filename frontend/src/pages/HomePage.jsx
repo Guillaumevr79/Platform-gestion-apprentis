@@ -12,9 +12,29 @@ export function HomePage() {
 
   useEffect(() => {
     if (!user) return;
-    const target = getRoleHomePath(user.role);
-    navigate(target, { replace: true });
+    if (user.role !== "apprenti") {
+      const target = getRoleHomePath(user.role);
+      navigate(target, { replace: true });
+    }
   }, [user, navigate]);
+
+  // Mentors info (fallbacks si pas encore assignés)
+  const tuteur =
+    user?.tuteur ||
+    user?.tuteur_pedagogique ||
+    user?.tutor ||
+    user?.tutor_name || {
+      full_name: "Non assigne",
+      email: "—",
+    };
+
+  const maitre =
+    user?.maitre_apprentissage ||
+    user?.maitre ||
+    user?.maitre_name || {
+      full_name: "Non assigne",
+      email: "—",
+    };
 
   return (
     <div className="homepage-wrapper">
@@ -83,6 +103,36 @@ export function HomePage() {
             <img src={loginImage} alt="SIGL Platform" />
           </div>
         </div>
+
+        {user && user.role === "apprenti" && (
+          <div className="mentors-card">
+            <div className="mentors-header">
+              <div>
+                <p className="mentors-kicker">Votre équipe encadrante</p>
+                <h2>Vos interlocuteurs privilégiés</h2>
+                <p className="mentors-desc">
+                  Retrouvez rapidement vos contacts pour toute question pédagogique ou entreprise.
+                </p>
+              </div>
+              <div className="mentors-badge">Apprenti connecté</div>
+            </div>
+
+            <div className="mentor-grid">
+              <div className="mentor-card">
+                <div className="mentor-tag">Tuteur pédagogique</div>
+                <h3>{tuteur.full_name || tuteur.name || "Non assigne"}</h3>
+                <p className="mentor-email">{tuteur.email || "Email non renseigné"}</p>
+                <p className="mentor-phone">{tuteur.phone || ""}</p>
+              </div>
+              <div className="mentor-card">
+                <div className="mentor-tag">Maitre d'apprentissage</div>
+                <h3>{maitre.full_name || maitre.name || "Non assigne"}</h3>
+                <p className="mentor-email">{maitre.email || "Email non renseigné"}</p>
+                <p className="mentor-phone">{maitre.phone || ""}</p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
