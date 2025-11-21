@@ -140,6 +140,91 @@
   animation: floatImage 3s ease-in-out infinite;
 }
 
+/* Mentors section */
+.mentors-card {
+  margin-top: 16px;
+  background: white;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+}
+
+.mentors-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #eef1fb;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.mentors-kicker {
+  margin: 0;
+  color: #1f3b8b;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.mentors-header h2 {
+  margin: 4px 0;
+  color: #1a202c;
+}
+
+.mentors-desc {
+  margin: 0;
+  color: #4a5568;
+}
+
+.mentors-badge {
+  background: #eef1fb;
+  color: #1f3b8b;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.mentor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.mentor-card {
+  border: 1px solid #eef1fb;
+  border-radius: 14px;
+  padding: 14px;
+  background: linear-gradient(180deg, #f9fbff 0%, #f2f5ff 100%);
+}
+
+.mentor-tag {
+  display: inline-block;
+  background: #1f3b8b;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.mentor-card h3 {
+  margin: 0 0 4px;
+  color: #1a202c;
+}
+
+.mentor-email {
+  margin: 0;
+  color: #1f3b8b;
+  font-weight: 700;
+}
+
+.mentor-phone {
+  margin: 2px 0 0;
+  color: #4a5568;
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
