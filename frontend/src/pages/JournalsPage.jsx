@@ -8,6 +8,8 @@ export function JournalsPage() {
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedJournal, setSelectedJournal] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
     if (token) {
@@ -65,18 +67,74 @@ export function JournalsPage() {
       ) : (
         <div className="journals-grid">
           {journals.map((journal) => (
-            <div key={journal.id} className="journal-card">
+            <div 
+              key={journal.id} 
+              className="journal-card" 
+              onClick={() => setSelectedJournal(journal)}
+              style={{ cursor: 'pointer' }}
+            >
               <div className="journal-header">
-                <h3>{journal.title || "Journal sans titre"}</h3>
-                <span className="journal-date">
-                  {new Date(journal.created_at).toLocaleDateString("fr-FR")}
+                <h3>Journal du {new Date(journal.date).toLocaleDateString("fr-FR")}</h3>
+                <span className={`status-badge ${journal.status || 'draft'}`}>
+                  {journal.status === 'validated' ? 'Validé' : 
+                   journal.status === 'submitted' ? 'Soumis' : 'Brouillon'}
                 </span>
               </div>
               <p className="journal-content">
-                {journal.content?.substring(0, 150)}...
+                {journal.description?.substring(0, 150) || "Pas de description"}
+                {journal.description?.length > 150 && '...'}
               </p>
+              <div className="journal-footer">
+                <span className="journal-hours">⏱️ {journal.hours}h</span>
+              </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {selectedJournal && (
+        <div className="modal-overlay" onClick={() => setSelectedJournal(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Détails du Journal</h2>
+              <button className="close-btn" onClick={() => setSelectedJournal(null)}>×</button>
+            </div>
+            <div className="modal-body">
+              <div className="detail-row">
+                <strong>Date :</strong> {new Date(selectedJournal.date).toLocaleDateString("fr-FR")}
+              </div>
+              <div className="detail-row">
+                <strong>Heures :</strong> {selectedJournal.hours}h
+              </div>
+              <div className="detail-row">
+                <strong>Statut :</strong>{' '}
+                <span className={`status-badge ${selectedJournal.status}`}>
+                  {selectedJournal.status === 'validated' ? 'Validé' : 
+                   selectedJournal.status === 'submitted' ? 'Soumis' : 'Brouillon'}
+                </span>
+              </div>
+              <div className="detail-row">
+                <strong>Description :</strong>
+                <p style={{ marginTop: '0.5rem', whiteSpace: 'pre-wrap' }}>
+                  {selectedJournal.description}
+                </p>
+              </div>
+              <div className="detail-row">
+                <small className="text-muted">
+                  Créé le {new Date(selectedJournal.created_at).toLocaleString("fr-FR")}
+                  {selectedJournal.updated_at && selectedJournal.updated_at !== selectedJournal.created_at && 
+                    ` • Modifié le ${new Date(selectedJournal.updated_at).toLocaleString("fr-FR")}`
+                  }
+                </small>
+              </div>
+            </div>
+            <div className="modal-footer">
+              {selectedJournal.status === 'draft' && (
+                <button className="btn primary">Éditer</button>
+              )}
+              <button className="btn ghost" onClick={() => setSelectedJournal(null)}>Fermer</button>
+            </div>
+          </div>
         </div>
       )}
     </div>
