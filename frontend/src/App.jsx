@@ -11,6 +11,8 @@ import { CoordinatriceStatsPage } from "./pages/CoordinatriceStatsPage.jsx";
 import { CoordinatriceRelationsPage } from "./pages/CoordinatriceRelationsPage.jsx";
 import { ApprentiProfile } from "./pages/ApprentiProfile.jsx";
 import { ProfilePage } from "./pages/ProfilePage.jsx";
+import { JournalsPage } from "./pages/JournalsPage.jsx";
+import { DeliverablesPage } from "./pages/DeliverablesPage.jsx";
 import { ProtectedRoute } from "./components/routing/ProtectedRoute.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { AppLayout } from "./components/layout/AppLayout.jsx";
@@ -51,6 +53,8 @@ export default function App() {
 
         <Route element={<ProtectedRoute allowedRole="apprenti" />}>
           <Route path="/learner" element={<LearnerPage />} />
+          <Route path="/learner/journals" element={<JournalsPage />} />
+          <Route path="/learner/deliverables" element={<DeliverablesPage />} />
         </Route>
 
         {/* Allow any authenticated user to access the change-password page (no role restriction) */}
