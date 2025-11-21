@@ -69,18 +69,29 @@ class DeliverableService:
 
     async def list_my_apprentis_deliverables(self, current_user: User, 
                                             skip: int = 0, limit: int = 100) -> List[DeliverableResponse]:
-        """Lister les livrables de tous mes apprentis (pour MA)"""
-        if current_user.role != UserRole.MAITRE_APPRENTISSAGE:
-            raise PermissionError("Seul un maître d'apprentissage peut accéder à cette ressource")
-
-        # Récupérer les IDs des apprentis assignés
-        apprenti_ids = [apprenti.id for apprenti in current_user.apprentis_relations]
+        """Lister les livrables de tous mes apprentis (pour MA) ou mes propres livrables (apprenti)"""
+        if current_user.role == UserRole.APPRENTI:
+            # Un apprenti récupère ses propres livrables
+            deliverables = self.deliverable_repository.list_by_apprenti(current_user.id, skip, limit)
+            return [DeliverableResponse.model_validate(d) for d in deliverables]
         
-        if not apprenti_ids:
-            return []
+        elif current_user.role == UserRole.MAITRE_APPRENTISSAGE:
+            # Récupérer les IDs des apprentis assignés
+            apprenti_ids = [apprenti.id for apprenti in current_user.apprentis_relations]
+            
+            if not apprenti_ids:
+                return []
 
-        deliverables = self.deliverable_repository.list_by_apprentis(apprenti_ids, skip, limit)
-        return [DeliverableResponse.model_validate(d) for d in deliverables]
+            deliverables = self.deliverable_repository.list_by_apprentis(apprenti_ids, skip, limit)
+            return [DeliverableResponse.model_validate(d) for d in deliverables]
+        
+        elif current_user.role == UserRole.COORDINATRICE:
+            # La coordinatrice peut voir tous les livrables
+            deliverables = self.deliverable_repository.list_all(skip, limit)
+            return [DeliverableResponse.model_validate(d) for d in deliverables]
+        
+        else:
+            raise PermissionError("Seuls les apprentis, maîtres d'apprentissage et coordinatrices peuvent accéder à cette ressource")
 
     async def update_deliverable(self, deliverable_id: int, deliverable_data: DeliverableUpdate, 
                                 current_user: User) -> Optional[DeliverableResponse]:

@@ -76,8 +76,13 @@ class JournalService:
             journals = self.journal_repository.list_by_apprentis(apprenti_ids, skip, limit)
             return [JournalResponse.model_validate(j) for j in journals]
         
+        elif current_user.role == UserRole.COORDINATRICE:
+            # La coordinatrice peut voir tous les journaux
+            journals = self.journal_repository.list_all(skip, limit)
+            return [JournalResponse.model_validate(j) for j in journals]
+        
         else:
-            raise PermissionError("Seuls les apprentis et maîtres d'apprentissage peuvent accéder à cette ressource")
+            raise PermissionError("Seuls les apprentis, maîtres d'apprentissage et coordinatrices peuvent accéder à cette ressource")
 
     async def update_journal(self, journal_id: int, journal_data: JournalUpdate, 
                            current_user: User) -> Optional[JournalResponse]:

@@ -298,6 +298,14 @@ class JournalRepository:
         result = self.db.execute(stmt)
         return result.scalars().all()
 
+    def list_all(self, skip: int = 0, limit: int = 100) -> List[JournalDeFormation]:
+        """Lister tous les journaux (pour coordinatrice)"""
+        stmt = select(JournalDeFormation).order_by(
+            JournalDeFormation.date.desc()
+        ).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
     def update_status(self, journal_id: int, status: str) -> Optional[JournalDeFormation]:
         """Mettre à jour le statut d'un journal"""
         journal = self.get_by_id(journal_id)
@@ -363,6 +371,14 @@ class DeliverableRepository:
         stmt = select(Deliverable).where(
             Deliverable.apprenti_id.in_(apprenti_ids)
         ).order_by(Deliverable.submitted_date.desc()).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def list_all(self, skip: int = 0, limit: int = 100) -> List[Deliverable]:
+        """Lister tous les livrables (pour coordinatrice)"""
+        stmt = select(Deliverable).order_by(
+            Deliverable.submitted_date.desc()
+        ).offset(skip).limit(limit)
         result = self.db.execute(stmt)
         return result.scalars().all()
 
