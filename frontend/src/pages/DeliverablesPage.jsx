@@ -17,7 +17,7 @@ export function DeliverablesPage() {
     try {
       setLoading(true);
       const token = localStorage.getItem("token");
-      const data = await apiFetch("/deliverables", { token });
+      const data = await apiFetch("/deliverables/my-deliverables", { token });
       setDeliverables(data || []);
     } catch (err) {
       setError(err.message);

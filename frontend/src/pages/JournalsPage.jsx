@@ -17,7 +17,7 @@ export function JournalsPage() {
     try {
       setLoading(true);
       const token = localStorage.getItem("token");
-      const data = await apiFetch("/journals", { token });
+      const data = await apiFetch("/journals/my-journals", { token });
       setJournals(data || []);
     } catch (err) {
       setError(err.message);
