@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth.js";
-import { ChartIcon, DocumentIcon, PackageIcon, UserIcon } from "../icons/Icons.jsx";
 import "./Navbar.css";
 
 export function Navbar({ renderUserProfile }) {
@@ -20,11 +19,6 @@ export function Navbar({ renderUserProfile }) {
           path: "/coordinatrice", 
           label: "Tableau de bord", 
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-        },
-        { 
-          path: "/coordinatrice/manage", 
-          label: "Gestion", 
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m5.66-13a9 9 0 0 1 0 14M6.34 7a9 9 0 0 0 0 10"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"></path></svg>
         },
         { 
           path: "/coordinatrice/users", 
@@ -49,14 +43,14 @@ export function Navbar({ renderUserProfile }) {
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
         },
         { 
-          path: "/coordinatrice/learners", 
-          label: "Apprenants", 
+          path: "/coordinatrice/users", 
+          label: "Utilisateurs", 
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
         },
         { 
-          path: "/coordinatrice/progress", 
-          label: "Progression", 
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          path: "/coordinatrice/stats", 
+          label: "Statistiques", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
         },
         { 
           path: "/coordinatrice/relations", 
@@ -83,46 +77,26 @@ export function Navbar({ renderUserProfile }) {
       ],
       learner: [
         { 
-          path: "/learner?section=overview", 
-          label: "Aperçu", 
-          icon: <ChartIcon />
+          path: "/learner", 
+          label: "Accueil", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
         },
         { 
-          path: "/learner?section=journals", 
-          label: "Journaux", 
-          icon: <DocumentIcon />
-        },
-        { 
-          path: "/learner?section=deliverables", 
-          label: "Livrables", 
-          icon: <PackageIcon />
-        },
-        { 
-          path: "/learner?section=profile", 
-          label: "Profil", 
-          icon: <UserIcon />
+          path: "/profile", 
+          label: "Mon Profil", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
         },
       ],
       apprenti: [
         { 
-          path: "/learner?section=overview", 
-          label: "Aperçu", 
-          icon: <ChartIcon />
+          path: "/learner", 
+          label: "Accueil", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
         },
         { 
-          path: "/learner?section=journals", 
-          label: "Journaux", 
-          icon: <DocumentIcon />
-        },
-        { 
-          path: "/learner?section=deliverables", 
-          label: "Livrables", 
-          icon: <PackageIcon />
-        },
-        { 
-          path: "/learner?section=profile", 
-          label: "Profil", 
-          icon: <UserIcon />
+          path: "/profile", 
+          label: "Mon Profil", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
         },
       ],
     };
