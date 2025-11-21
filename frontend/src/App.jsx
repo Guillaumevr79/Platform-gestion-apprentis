@@ -14,8 +14,16 @@ import { AppLayout } from "./components/layout/AppLayout.jsx";
 import { ChangePasswordPage } from "./pages/ChangePassword.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
+import { LoadingScreen } from "./components/LoadingScreen.jsx";
+import { useAuth } from "./hooks/useAuth.js";
 
 export default function App() {
+  const { loading } = useAuth();
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
   return (
     <Routes>
       {/* Routes publiques SANS AppLayout (pas de header/footer) */}

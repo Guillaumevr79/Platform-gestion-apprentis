@@ -58,10 +58,10 @@ async def get_apprenti_responsables(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Aucun responsable trouvé ou accès non autorisé"
         )
-    # Retourne une liste d'objets { user: UserResponse, relation_type: str }
+    # Retourne une liste d'objets { user: UserResponse, relation_type: str, relation_id: str }
     return [
-        {"user": UserResponse.from_orm(user), "relation_type": relation_type}
-        for user, relation_type in responsables
+        {"user": UserResponse.from_orm(user), "relation_type": relation_type, "relation_id": str(relation_id)}
+        for user, relation_type, relation_id in responsables
     ]
 
 @router.get("/responsable/{responsable_id}/apprentis", response_model=List[UserResponse])

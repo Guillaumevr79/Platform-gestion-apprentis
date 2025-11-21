@@ -58,5 +58,6 @@ class UserWithRelationType(BaseModel):
     """Conteneur utilisé pour renvoyer un responsable avec son type de relation."""
     user: UserResponse
     relation_type: str
+    relation_id: str  # ID de la relation pour pouvoir la supprimer
 
     model_config = ConfigDict(populate_by_name=True)

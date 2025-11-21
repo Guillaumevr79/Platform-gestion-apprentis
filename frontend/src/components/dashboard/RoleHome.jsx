@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { useAuth } from "../../hooks/useAuth.js";
 import CreateUserForm from "./CreateUserForm.jsx";
 import UserList from "./UserList.jsx";
-import AssignRelationForm from "./AssignRelationForm.jsx";
+import DragDropAssignRelation from "./DragDropAssignRelation.jsx";
+import UnassignRelations from "./UnassignRelations.jsx";
 import TutorApprentis from "./TutorApprentis.jsx";
 import Modal from "../ui/Modal.jsx";
 import { TemplateManager } from "../Coordinatrice";
@@ -55,7 +56,7 @@ export function RoleHome() {
 
   // Special dashboard for coordinatrice: show creation form + user list
   const [usersVersion, setUsersVersion] = useState(Date.now());
-  const [viewMode, setViewMode] = useState('users'); // 'users' | 'assign' | 'tutor' | 'templates'
+  const [viewMode, setViewMode] = useState('users'); // 'users' | 'assign' | 'unassign' | 'tutor' | 'templates'
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
   if (user.role === "coordinatrice") {
@@ -94,7 +95,17 @@ export function RoleHome() {
               <path d="M8 7h8"></path>
               <path d="M12 3v4"></path>
             </svg>
-            <span style={{ marginLeft: '0.5rem' }}>Assigner responsable</span>
+            <span style={{ marginLeft: '0.5rem' }}>Assigner responsables</span>
+          </button>
+
+          <button className="ghost" onClick={() => setViewMode('unassign')}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="8.5" cy="7" r="4"></circle>
+              <line x1="18" y1="8" x2="23" y2="13"></line>
+              <line x1="23" y1="8" x2="18" y2="13"></line>
+            </svg>
+            <span style={{ marginLeft: '0.5rem' }}>Désassigner</span>
           </button>
 
           <button className="ghost" onClick={() => setViewMode('templates')}>
@@ -124,8 +135,13 @@ export function RoleHome() {
 
           {viewMode === 'assign' && (
             <div className="panel">
-              <h3>Assigner un responsable</h3>
-              <AssignRelationForm version={usersVersion} />
+              <DragDropAssignRelation version={usersVersion} />
+            </div>
+          )}
+
+          {viewMode === 'unassign' && (
+            <div className="panel">
+              <UnassignRelations version={usersVersion} />
             </div>
           )}
 

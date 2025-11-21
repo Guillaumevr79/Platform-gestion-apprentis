@@ -173,12 +173,14 @@ class UserRepository:
         return len(result.scalars().all())
 
     def get_apprenti_responsables_with_type(self, apprenti_id: str) -> List[tuple]:
-        """Get all responsables for an apprenti with their relation types"""
+        """Get all responsables for an apprenti with their relation types and relation IDs"""
         from app.db.sql_models import apprenti_responsable_table
 
         stmt = select(
             User,
-            apprenti_responsable_table.c.relation_type
+            apprenti_responsable_table.c.relation_type,
+            apprenti_responsable_table.c.apprenti_id,
+            apprenti_responsable_table.c.responsable_id
         ).join(
             apprenti_responsable_table,
             User.id == apprenti_responsable_table.c.responsable_id
@@ -187,7 +189,8 @@ class UserRepository:
         )
 
         result = self.db.execute(stmt)
-        return [(row[0], row[1]) for row in result.all()]
+        # Retourne (user, relation_type, relation_id composite)
+        return [(row[0], row[1], f"{row[2]}_{row[3]}") for row in result.all()]
 
     def get_responsable_apprentis(self, responsable_id: str) -> List[User]:
         """Get all apprentis for a responsable"""

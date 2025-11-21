@@ -8,7 +8,7 @@ const AuthContext = createContext({});
 const INITIAL_STATE = {
   user: null,
   token: null,
-  loading: false,
+  loading: true, // Commence en loading pour éviter le flash
   error: null,
 };
 
@@ -17,9 +17,16 @@ export function AuthProvider({ children }) {
   const [autoLogoutMessage, setAutoLogoutMessage] = useState(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      setState((prev) => ({ ...prev, loading: false }));
+      return;
+    }
+    
     const savedToken = window.localStorage.getItem("sigl_token");
-    if (!savedToken) return;
+    if (!savedToken) {
+      setState((prev) => ({ ...prev, loading: false }));
+      return;
+    }
 
     const loadProfile = async () => {
       try {
@@ -27,6 +34,7 @@ export function AuthProvider({ children }) {
         setState({ user: profile, token: savedToken, loading: false, error: null });
       } catch (error) {
         window.localStorage.removeItem("sigl_token");
+        setState((prev) => ({ ...prev, loading: false }));
       }
     };
 

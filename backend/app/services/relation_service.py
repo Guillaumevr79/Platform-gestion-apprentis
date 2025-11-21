@@ -53,6 +53,17 @@ class RelationService:
         if responsable.role != expected_role:
             return None, f"L'utilisateur doit être un {relation_type}"
 
+        # Vérifier qu'un apprenti n'a pas déjà un maître ou un tuteur du même type
+        if relation_type in ["tuteur", "maitre"]:
+            existing_relations = self.user_repository.get_apprenti_responsables_with_type(apprenti_id)
+            
+            # Compter les relations existantes du même type
+            count_same_type = sum(1 for _, rel_type, _ in existing_relations if rel_type == relation_type)
+            
+            if count_same_type >= 1:
+                type_label = "tuteur pédagogique" if relation_type == "tuteur" else "maître d'apprentissage"
+                return None, f"Cet apprenti a déjà un {type_label}"
+
         # Créer la relation via N-to-N table avec le type de relation
         updated = self.user_repository.add_apprenti_responsable(
             responsable_id,
@@ -123,3 +134,42 @@ class RelationService:
 
         # Retourner les apprentis du responsable
         return self.user_repository.get_responsable_apprentis(responsable_id)
+
+    async def remove_relation(
+        self,
+        relation_id: str,
+        requesting_user_id: str
+    ) -> Tuple[bool, str]:
+        """
+        Supprime une relation entre un apprenti et un responsable.
+        relation_id est au format composite: 'apprenti_id_responsable_id'
+        """
+        # Vérifier les permissions
+        requesting_user = self.user_repository.get_by_id(requesting_user_id)
+        if not requesting_user or requesting_user.role != UserRole.COORDINATRICE:
+            return False, "Seule une coordinatrice peut supprimer des relations"
+
+        # Parser l'ID composite
+        try:
+            apprenti_id_str, responsable_id_str = relation_id.split('_')
+            apprenti_id = int(apprenti_id_str)
+            responsable_id = int(responsable_id_str)
+        except (ValueError, AttributeError):
+            return False, "Format d'ID de relation invalide"
+
+        # Vérifier que la relation existe
+        apprenti = self.user_repository.get_by_id(str(apprenti_id))
+        responsable = self.user_repository.get_by_id(str(responsable_id))
+
+        if not apprenti or not responsable:
+            return False, "Utilisateur non trouvé"
+
+        # Supprimer la relation
+        result = self.user_repository.remove_apprenti_responsable(
+            user_id=str(responsable_id),
+            apprenti_id=str(apprenti_id)
+        )
+
+        if result:
+            return True, "Relation supprimée avec succès"
+        return False, "Erreur lors de la suppression de la relation"
