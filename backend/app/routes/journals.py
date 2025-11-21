@@ -45,22 +45,12 @@ async def list_my_journals(
     journal_service: JournalService = Depends(get_journal_service)
 ):
     """
-    Lister mes journaux (apprenti) ou les journaux de mes apprentis (MA).
+    Lister mes journaux (apprenti), les journaux de mes apprentis (MA), ou tous les journaux (coordinatrice).
     """
     try:
-        if current_user.role.value == "apprenti":
-            journals = await journal_service.list_journals_by_apprenti(
-                current_user.id, current_user, skip, limit
-            )
-        elif current_user.role.value == "maitre_apprentissage":
-            journals = await journal_service.list_my_apprentis_journals(
-                current_user, skip, limit
-            )
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Seuls les apprentis et maîtres d'apprentissage peuvent accéder à cette ressource"
-            )
+        journals = await journal_service.list_my_apprentis_journals(
+            current_user, skip, limit
+        )
         return journals
     except PermissionError as e:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))

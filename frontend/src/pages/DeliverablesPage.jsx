@@ -4,19 +4,20 @@ import { apiFetch } from "../api/client";
 import "../styles/deliverables.css";
 
 export function DeliverablesPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [deliverables, setDeliverables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetchDeliverables();
-  }, []);
+    if (token) {
+      fetchDeliverables();
+    }
+  }, [token]);
 
   const fetchDeliverables = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
       const data = await apiFetch("/deliverables/my-deliverables", { token });
       setDeliverables(data || []);
     } catch (err) {

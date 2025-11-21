@@ -45,22 +45,12 @@ async def list_my_deliverables(
     deliverable_service: DeliverableService = Depends(get_deliverable_service)
 ):
     """
-    Lister mes livrables (apprenti) ou les livrables de mes apprentis (MA).
+    Lister mes livrables (apprenti), les livrables de mes apprentis (MA), ou tous les livrables (coordinatrice).
     """
     try:
-        if current_user.role.value == "apprenti":
-            deliverables = await deliverable_service.list_deliverables_by_apprenti(
-                current_user.id, current_user, skip, limit
-            )
-        elif current_user.role.value == "maitre_apprentissage":
-            deliverables = await deliverable_service.list_my_apprentis_deliverables(
-                current_user, skip, limit
-            )
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Seuls les apprentis et maîtres d'apprentissage peuvent accéder à cette ressource"
-            )
+        deliverables = await deliverable_service.list_my_apprentis_deliverables(
+            current_user, skip, limit
+        )
         return deliverables
     except PermissionError as e:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))

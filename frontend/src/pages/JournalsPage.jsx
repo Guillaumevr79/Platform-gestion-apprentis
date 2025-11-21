@@ -4,19 +4,20 @@ import { apiFetch } from "../api/client";
 import "../styles/journals.css";
 
 export function JournalsPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetchJournals();
-  }, []);
+    if (token) {
+      fetchJournals();
+    }
+  }, [token]);
 
   const fetchJournals = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
       const data = await apiFetch("/journals/my-journals", { token });
       setJournals(data || []);
     } catch (err) {
