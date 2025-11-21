@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
+import { getApprentiResponsables } from "../api/relations.js";
 import "../styles/profile-page.css";
 
 const ROLE_LABELS = {
@@ -42,7 +43,7 @@ const buildInitialForm = (user) => ({
 });
 
 export function ProfilePage() {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, token } = useAuth();
   const [activeTab, setActiveTab] = useState("profile");
   const [form, setForm] = useState(() => buildInitialForm(user));
   const [isEditing, setIsEditing] = useState(false);
@@ -52,10 +53,19 @@ export function ProfilePage() {
   const [error, setError] = useState(null);
   const [cvFile, setCvFile] = useState(null);
   const cvInputRef = useRef(null);
+  const [responsables, setResponsables] = useState([]);
 
   useEffect(() => {
     setForm(buildInitialForm(user));
   }, [user]);
+
+  useEffect(() => {
+    if (user?.role === "apprenti" && user?.id && token) {
+      getApprentiResponsables(token, user.id)
+        .then((data) => setResponsables(data || []))
+        .catch((err) => console.warn("Could not load responsables:", err));
+    }
+  }, [user, token]);
 
   if (!user) return null;
 
@@ -271,6 +281,30 @@ export function ProfilePage() {
               ))}
             </div>
           </div>
+
+          {user?.role === "apprenti" && (
+            <div className="panel">
+              <div className="panel-header">
+                <div className="panel-title">Mes responsables</div>
+              </div>
+              {responsables.length === 0 ? (
+                <p className="muted">Aucun responsable assigné.</p>
+              ) : (
+                <div className="info-grid">
+                  {responsables.map((resp) => (
+                    <div key={resp.id} className="info-row">
+                      <span className="info-label">{resp.first_name} {resp.last_name}</span>
+                      <span className="info-value">
+                        {ROLE_LABELS[resp.role] || resp.role}
+                        {resp.email && ` • ${resp.email}`}
+                        {resp.phone && ` • ${resp.phone}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
