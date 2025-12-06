@@ -261,11 +261,14 @@ class JournalRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def create(self, apprenti_id: int, date: datetime, description: str, hours: int, status: str = "draft") -> JournalDeFormation:
+    def create(self, apprenti_id: int, promotion_id: int, date: datetime, deadline: datetime,
+               description: str, hours: int, status: str = "draft") -> JournalDeFormation:
         """Créer une entrée de journal"""
         journal = JournalDeFormation(
             apprenti_id=apprenti_id,
+            promotion_id=promotion_id,
             date=date,
+            deadline=deadline,
             description=description,
             hours=hours,
             status=status,

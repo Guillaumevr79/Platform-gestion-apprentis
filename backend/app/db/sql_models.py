@@ -93,16 +93,40 @@ class RevokedToken(Base):
 
 
 # Modèles optionnels pour les futures fonctionnalités
+class Etablissement(Base):
+    """Modèle pour les établissements."""
+    __tablename__ = 'etablissements'
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(255), nullable=False)
+    address = Column(String(500), nullable=True)
+    city = Column(String(100), nullable=True)
+    postal_code = Column(String(10), nullable=True)
+    phone = Column(String(20), nullable=True)
+    email = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    promotions = relationship("Promotion", back_populates="etablissement", cascade="all, delete")
+
+
 class Promotion(Base):
     """Modèle pour les promotions/cohortes."""
     __tablename__ = 'promotions'
 
     id = Column(Integer, primary_key=True, index=True)
+    etablissement_id = Column(Integer, ForeignKey('etablissements.id', ondelete='CASCADE'), nullable=False)
     name = Column(String(255), nullable=False)
     year = Column(Integer, nullable=False)
     description = Column(String(1000), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    etablissement = relationship("Etablissement", back_populates="promotions")
+    journal_templates = relationship("JournalTemplate", back_populates="promotion", cascade="all, delete")
+    calendar_events = relationship("SchoolCalendar", back_populates="promotion")
 
 
 class Entreprise(Base):
@@ -118,22 +142,56 @@ class Entreprise(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class JournalTemplate(Base):
+    """Modèle pour les templates de journaux créés par la coordinatrice pour une promotion."""
+    __tablename__ = 'journal_templates'
+
+    id = Column(Integer, primary_key=True, index=True)
+    promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=False)
+    title = Column(String(200), nullable=False)
+    description = Column(String(2000), nullable=False)  # Instructions générales pour les apprentis
+    deadline = Column(DateTime, nullable=False)  # Date limite pour soumettre le journal
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    promotion = relationship("Promotion", back_populates="journal_templates")
+    journals = relationship("JournalDeFormation", back_populates="template", cascade="all, delete")
+
+
 class JournalDeFormation(Base):
-    """Modèle pour le journal de formation (MA1: Consulter les journaux de mes apprentis)."""
+    """Modèle pour le journal de formation individuel d'un apprenti basé sur un template."""
     __tablename__ = 'journals_formation'
 
     id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey('journal_templates.id', ondelete='CASCADE'), nullable=False)
     apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     date = Column(DateTime, default=datetime.utcnow)
-    description = Column(String(2000), nullable=False)
-    hours = Column(Integer, nullable=False)
     status = Column(String(50), default='draft')  # draft, submitted, validated
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
+    template = relationship("JournalTemplate", back_populates="journals")
     apprenti = relationship("User", foreign_keys=[apprenti_id])
+    periodes = relationship("JournalPeriode", back_populates="journal", cascade="all, delete")
     comments = relationship("Comment", back_populates="journal", cascade="all, delete")
+
+
+class JournalPeriode(Base):
+    """Modèle pour les périodes de travail dans un journal de formation."""
+    __tablename__ = 'journal_periodes'
+
+    id = Column(Integer, primary_key=True, index=True)
+    journal_id = Column(Integer, ForeignKey('journals_formation.id', ondelete='CASCADE'), nullable=False)
+    date_debut = Column(DateTime, nullable=False)
+    date_fin = Column(DateTime, nullable=False)
+    description_missions = Column(String(2000), nullable=False)  # Ce que l'apprenti a fait
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    journal = relationship("JournalDeFormation", back_populates="periodes")
 
 
 class Rapport(Base):

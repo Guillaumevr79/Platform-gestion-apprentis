@@ -20,7 +20,7 @@ class JournalService:
         # Vérification: apprenti ne peut créer que son propre journal
         if current_user.role == UserRole.APPRENTI and journal_data.apprenti_id != current_user.id:
             raise ValueError("Un apprenti ne peut créer que son propre journal")
-        
+
         # Vérification: l'apprenti existe
         apprenti = self.user_repository.get_by_id(str(journal_data.apprenti_id))
         if not apprenti or apprenti.role != UserRole.APPRENTI:
@@ -28,7 +28,9 @@ class JournalService:
 
         journal = self.journal_repository.create(
             apprenti_id=journal_data.apprenti_id,
+            promotion_id=journal_data.promotion_id,
             date=journal_data.date,
+            deadline=journal_data.deadline,
             description=journal_data.description,
             hours=journal_data.hours,
             status=journal_data.status
@@ -84,16 +86,21 @@ class JournalService:
         else:
             raise PermissionError("Seuls les apprentis, maîtres d'apprentissage et coordinatrices peuvent accéder à cette ressource")
 
-    async def update_journal(self, journal_id: int, journal_data: JournalUpdate, 
+    async def update_journal(self, journal_id: int, journal_data: JournalUpdate,
                            current_user: User) -> Optional[JournalResponse]:
         """Mettre à jour un journal"""
         journal = self.journal_repository.get_by_id(journal_id)
         if not journal:
             return None
-        
+
         # Vérification des permissions
         if not self._can_edit_journal(journal, current_user):
             raise PermissionError("Accès refusé pour modifier ce journal")
+
+        # Vérification de la deadline (sauf pour la coordinatrice qui peut toujours modifier)
+        if current_user.role != UserRole.COORDINATRICE:
+            if not self._is_before_deadline(journal):
+                raise PermissionError("Impossible de modifier ce journal : la date limite est dépassée")
 
         # Mise à jour des champs
         if journal_data.description is not None:
@@ -102,6 +109,12 @@ class JournalService:
             journal.hours = journal_data.hours
         if journal_data.date is not None:
             journal.date = journal_data.date
+        if journal_data.deadline is not None:
+            # Seule la coordinatrice peut modifier la deadline
+            if current_user.role == UserRole.COORDINATRICE:
+                journal.deadline = journal_data.deadline
+            else:
+                raise PermissionError("Seule la coordinatrice peut modifier la deadline")
         if journal_data.status is not None:
             journal.status = journal_data.status
 
@@ -116,10 +129,15 @@ class JournalService:
         journal = self.journal_repository.get_by_id(journal_id)
         if not journal:
             return False
-        
+
         # Vérification des permissions
         if not self._can_edit_journal(journal, current_user):
             raise PermissionError("Accès refusé pour supprimer ce journal")
+
+        # Vérification de la deadline (sauf pour la coordinatrice qui peut toujours supprimer)
+        if current_user.role != UserRole.COORDINATRICE:
+            if not self._is_before_deadline(journal):
+                raise PermissionError("Impossible de supprimer ce journal : la date limite est dépassée")
 
         return self.journal_repository.delete(journal_id)
 
@@ -162,9 +180,22 @@ class JournalService:
         # Apprenti: son propre journal
         if current_user.role == UserRole.APPRENTI:
             return journal.apprenti_id == current_user.id
-        
+
         # Coordinatrice: tous les journaux
         if current_user.role == UserRole.COORDINATRICE:
             return True
-        
+
         return False
+
+    def _is_before_deadline(self, journal) -> bool:
+        """
+        Vérifier si la date limite (deadline) du journal n'est pas dépassée.
+
+        Args:
+            journal: Le journal à vérifier
+
+        Returns:
+            True si la deadline n'est pas dépassée, False sinon
+        """
+        now = datetime.utcnow()
+        return now <= journal.deadline
