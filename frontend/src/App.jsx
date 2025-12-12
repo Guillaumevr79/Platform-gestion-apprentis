@@ -15,6 +15,7 @@ import { AdminJournalsPage } from "./pages/AdminJournalsPage.jsx";
 import { ApprentiProfile } from "./pages/ApprentiProfile.jsx";
 import { ProfilePage } from "./pages/ProfilePage.jsx";
 import { JournalsPage } from "./pages/JournalsPage.jsx";
+import { JournalEditPage } from "./pages/JournalEditPage.jsx";
 import { DeliverablesPage } from "./pages/DeliverablesPage.jsx";
 import { ProtectedRoute } from "./components/routing/ProtectedRoute.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
@@ -60,6 +61,7 @@ export default function App() {
         <Route element={<ProtectedRoute allowedRole="apprenti" />}>
           <Route path="/learner" element={<LearnerPage />} />
           <Route path="/learner/journals" element={<JournalsPage />} />
+          <Route path="/learner/journals/:journalId/edit" element={<JournalEditPage />} />
           <Route path="/learner/deliverables" element={<DeliverablesPage />} />
         </Route>
 

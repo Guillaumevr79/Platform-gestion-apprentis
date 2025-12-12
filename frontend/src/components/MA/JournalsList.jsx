@@ -119,10 +119,9 @@ const JournalsList = ({ apprentiId, token }) => {
                 <div className="journal-date">📅 {formatDate(journal.date)}</div>
                 {getStatusBadge(journal.status)}
               </div>
-              <div className="journal-hours">⏱️ {journal.hours}h</div>
               <div className="journal-description">
-                {journal.description.substring(0, 150)}
-                {journal.description.length > 150 ? '...' : ''}
+                {journal.description ? journal.description.substring(0, 150) : 'Aucune description'}
+                {journal.description && journal.description.length > 150 ? '...' : ''}
               </div>
             </div>
           ))}
@@ -144,9 +143,6 @@ const JournalsList = ({ apprentiId, token }) => {
           <div className="detail-content">
             <div className="detail-row">
               <strong>Date :</strong> {formatDate(selectedJournal.date)}
-            </div>
-            <div className="detail-row">
-              <strong>Durée :</strong> {selectedJournal.hours} heures
             </div>
             <div className="detail-row">
               <strong>Statut :</strong> {getStatusBadge(selectedJournal.status)}

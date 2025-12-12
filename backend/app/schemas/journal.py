@@ -3,7 +3,7 @@ Schémas Pydantic pour le journal de formation (MA1).
 """
 from datetime import datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 
 # ===== SCHEMAS POUR JOURNAL TEMPLATE =====
@@ -100,6 +100,27 @@ class JournalResponse(JournalBase):
     periodes: List[PeriodeResponse] = []
     created_at: datetime
     updated_at: datetime
+    deadline: Optional[datetime] = None  # Sera rempli par le service depuis le template
+    template_title: Optional[str] = None  # Titre du template
+    template_description: Optional[str] = None  # Description du template
+
+    # Champs calculés pour compatibilité frontend
+    @computed_field
+    @property
+    def description(self) -> str:
+        """Agrège les descriptions de toutes les périodes"""
+        if not self.periodes:
+            return ""
+        return "\n\n".join([
+            f"Période du {p.date_debut.strftime('%d/%m/%Y')} au {p.date_fin.strftime('%d/%m/%Y')}:\n{p.description_missions}"
+            for p in self.periodes
+        ])
+
+    @computed_field
+    @property
+    def hours(self) -> int:
+        """Retourne 0 car les heures ne sont plus utilisées (système de périodes)"""
+        return 0
 
     class Config:
         from_attributes = True
