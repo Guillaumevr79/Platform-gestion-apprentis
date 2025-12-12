@@ -17,8 +17,8 @@ from app.repositories.sql_repositories import (
     CompetenceEvaluationRepository
 )
 from app.routes import (
-    auth, health, resources, users, relations, journals, deliverables, 
-    comments, competences, calendar, competence_evaluations, competence_templates
+    auth, health, resources, users, relations, journals, deliverables,
+    comments, competences, calendar, competence_evaluations, competence_templates, admin
 )
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
@@ -73,6 +73,7 @@ async def lifespan(app: FastAPI):
         
         # State management
         app.state.db = db
+        app.state.db_session = db  # Alias pour les routes admin
         app.state.user_repository = user_repository
         app.state.revoked_token_repository = revoked_token_repository
         app.state.auth_service = auth_service
@@ -133,6 +134,8 @@ app.include_router(competence_evaluations.router, prefix=settings.api_prefix)
 # Ancien système de compétences (deprecated) - APRÈS pour éviter les conflits
 app.include_router(competences.router, prefix=settings.api_prefix)
 app.include_router(calendar.router, prefix=settings.api_prefix)
+# Routes d'administration
+app.include_router(admin.router, prefix=settings.api_prefix, tags=["admin"])
 
 
 @app.middleware("http")

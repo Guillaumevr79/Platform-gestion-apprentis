@@ -9,6 +9,9 @@ import { CoordinatricePage } from "./pages/CoordinatricePage.jsx";
 import { CoordinatriceUsersPage } from "./pages/CoordinatriceUsersPage.jsx";
 import { CoordinatriceStatsPage } from "./pages/CoordinatriceStatsPage.jsx";
 import { CoordinatriceRelationsPage } from "./pages/CoordinatriceRelationsPage.jsx";
+import { AdminEtablissementsPage } from "./pages/AdminEtablissementsPage.jsx";
+import { AdminPromotionsPage } from "./pages/AdminPromotionsPage.jsx";
+import { AdminJournalsPage } from "./pages/AdminJournalsPage.jsx";
 import { ApprentiProfile } from "./pages/ApprentiProfile.jsx";
 import { ProfilePage } from "./pages/ProfilePage.jsx";
 import { JournalsPage } from "./pages/JournalsPage.jsx";
@@ -45,6 +48,9 @@ export default function App() {
           <Route path="/coordinatrice/users" element={<CoordinatriceUsersPage />} />
           <Route path="/coordinatrice/stats" element={<CoordinatriceStatsPage />} />
           <Route path="/coordinatrice/relations" element={<CoordinatriceRelationsPage />} />
+          <Route path="/coordinatrice/etablissements" element={<AdminEtablissementsPage />} />
+          <Route path="/coordinatrice/promotions" element={<AdminPromotionsPage />} />
+          <Route path="/coordinatrice/journals" element={<AdminJournalsPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={["tuteur", "maitre_apprentissage", "rh", "tuteur_pedagogique", "rh_entreprise"]} />}>
