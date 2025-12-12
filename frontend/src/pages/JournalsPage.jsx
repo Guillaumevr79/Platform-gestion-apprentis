@@ -1,15 +1,16 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { apiFetch } from "../api/client";
 import "../styles/journals.css";
 
 export function JournalsPage() {
-  const { user, token } = useAuth();
+  const { token } = useAuth();
+  const navigate = useNavigate();
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedJournal, setSelectedJournal] = useState(null);
-  const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
     if (token) {
@@ -48,8 +49,8 @@ export function JournalsPage() {
   return (
     <div className="journals-page">
       <div className="page-header">
-        <h1>Mes Journaux</h1>
-        <p>Consultez et gérez vos journaux de formation</p>
+        <h1>Mes Journaux de Formation</h1>
+        <p>Remplissez vos journaux et suivez vos périodes</p>
       </div>
 
       {journals.length === 0 ? (
@@ -61,31 +62,33 @@ export function JournalsPage() {
             <line x1="16" y1="17" x2="8" y2="17"></line>
             <polyline points="10 9 9 9 8 9"></polyline>
           </svg>
-          <h3>Aucun journal pour le moment</h3>
-          <p>Vos journaux de formation apparaîtront ici</p>
+          <h3>Aucun journal disponible</h3>
+          <p>Votre coordinatrice n'a pas encore créé de journaux pour votre promotion</p>
         </div>
       ) : (
         <div className="journals-grid">
           {journals.map((journal) => (
-            <div 
-              key={journal.id} 
-              className="journal-card" 
+            <div
+              key={journal.id}
+              className="journal-card"
               onClick={() => setSelectedJournal(journal)}
               style={{ cursor: 'pointer' }}
             >
               <div className="journal-header">
-                <h3>Journal du {new Date(journal.date).toLocaleDateString("fr-FR")}</h3>
+                <h3>{journal.template_title || `Journal du ${new Date(journal.date).toLocaleDateString("fr-FR")}`}</h3>
                 <span className={`status-badge ${journal.status || 'draft'}`}>
-                  {journal.status === 'validated' ? 'Validé' : 
+                  {journal.status === 'validated' ? 'Validé' :
                    journal.status === 'submitted' ? 'Soumis' : 'Brouillon'}
                 </span>
               </div>
               <p className="journal-content">
-                {journal.description?.substring(0, 150) || "Pas de description"}
+                {journal.description?.substring(0, 150) || "Aucune période renseignée"}
                 {journal.description?.length > 150 && '...'}
               </p>
               <div className="journal-footer">
-                <span className="journal-hours">⏱️ {journal.hours}h</span>
+                {journal.deadline && (
+                  <span className="journal-deadline">📅 Échéance: {new Date(journal.deadline).toLocaleDateString("fr-FR")}</span>
+                )}
               </div>
             </div>
           ))}
@@ -96,33 +99,43 @@ export function JournalsPage() {
         <div className="modal-overlay" onClick={() => setSelectedJournal(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>Détails du Journal</h2>
+              <h2>{selectedJournal.template_title || "Détails du Journal"}</h2>
               <button className="close-btn" onClick={() => setSelectedJournal(null)}>×</button>
             </div>
             <div className="modal-body">
               <div className="detail-row">
                 <strong>Date :</strong> {new Date(selectedJournal.date).toLocaleDateString("fr-FR")}
               </div>
-              <div className="detail-row">
-                <strong>Heures :</strong> {selectedJournal.hours}h
-              </div>
+              {selectedJournal.deadline && (
+                <div className="detail-row">
+                  <strong>Échéance :</strong> {new Date(selectedJournal.deadline).toLocaleDateString("fr-FR")}
+                </div>
+              )}
               <div className="detail-row">
                 <strong>Statut :</strong>{' '}
                 <span className={`status-badge ${selectedJournal.status}`}>
-                  {selectedJournal.status === 'validated' ? 'Validé' : 
+                  {selectedJournal.status === 'validated' ? 'Validé' :
                    selectedJournal.status === 'submitted' ? 'Soumis' : 'Brouillon'}
                 </span>
               </div>
+              {selectedJournal.template_description && (
+                <div className="detail-row">
+                  <strong>Consignes :</strong>
+                  <p style={{ marginTop: '0.5rem', whiteSpace: 'pre-wrap' }}>
+                    {selectedJournal.template_description}
+                  </p>
+                </div>
+              )}
               <div className="detail-row">
-                <strong>Description :</strong>
+                <strong>Vos périodes :</strong>
                 <p style={{ marginTop: '0.5rem', whiteSpace: 'pre-wrap' }}>
-                  {selectedJournal.description}
+                  {selectedJournal.description || "Aucune période renseignée"}
                 </p>
               </div>
               <div className="detail-row">
                 <small className="text-muted">
                   Créé le {new Date(selectedJournal.created_at).toLocaleString("fr-FR")}
-                  {selectedJournal.updated_at && selectedJournal.updated_at !== selectedJournal.created_at && 
+                  {selectedJournal.updated_at && selectedJournal.updated_at !== selectedJournal.created_at &&
                     ` • Modifié le ${new Date(selectedJournal.updated_at).toLocaleString("fr-FR")}`
                   }
                 </small>
@@ -130,7 +143,12 @@ export function JournalsPage() {
             </div>
             <div className="modal-footer">
               {selectedJournal.status === 'draft' && (
-                <button className="btn primary">Éditer</button>
+                <button
+                  className="btn primary"
+                  onClick={() => navigate(`/learner/journals/${selectedJournal.id}/edit`)}
+                >
+                  Éditer
+                </button>
               )}
               <button className="btn ghost" onClick={() => setSelectedJournal(null)}>Fermer</button>
             </div>
