@@ -35,7 +35,7 @@ from app.services.competence_template_service import CompetenceTemplateService
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize PostgreSQL database
-    init_db()
+    # init_db()  # Disabled: Using Alembic for migrations instead
     
     # Create database session
     db = SessionLocal()

@@ -93,80 +93,7 @@ async def list_users(
     )
     return [UserResponse.from_orm(user) for user in users]
 
-@router.get("/{user_id}", response_model=UserResponse)
-async def get_user(
-    user_id: str,
-    current_user: User = Depends(get_current_user),
-    user_service: UserService = Depends(get_user_service)
-) -> UserResponse:
-    """
-    Récupère les informations d'un utilisateur.
-    Les permissions de lecture dépendent du rôle du demandeur.
-    """
-    user = await user_service.get_user_details(
-        user_id=user_id,
-        requesting_user_id=str(current_user.id)
-    )
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Utilisateur non trouvé"
-        )
-    return UserResponse.from_orm(user)
-
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_user(
-    user_id: str,
-    current_user: User = Depends(get_current_user),
-    user_service: UserService = Depends(get_user_service)
-) -> None:
-    """
-    Supprime un utilisateur (réservé à la coordinatrice).
-    """
-    try:
-        success = await user_service.delete_user(
-            user_id=user_id,
-            requesting_user_id=str(current_user.id)
-        )
-        if not success:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Utilisateur non trouvé"
-            )
-    except PermissionError as e:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=str(e)
-        )
-
-@router.post("/{user_id}/reset-password")
-async def reset_temp_password(
-    user_id: str,
-    current_user: User = Depends(get_current_user),
-    user_service: UserService = Depends(get_user_service)
-):
-    """
-    Régénère un mot de passe temporaire pour un utilisateur (réservé à la coordinatrice).
-    Retourne le mot de passe temporaire généré.
-    """
-    try:
-        user, temp_password = await user_service.reset_temp_password(user_id, str(current_user.id))
-        user_response = UserResponse.from_orm(user)
-        return {
-            **user_response.dict(),
-            "temporary_password": temp_password
-        }
-    except PermissionError as e:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=str(e)
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
-
+# Routes for /me MUST come before /{user_id} so FastAPI routes them correctly
 @router.get("/me", response_model=UserResponse)
 async def get_current_profile(
     current_user: User = Depends(get_current_user)
@@ -260,6 +187,81 @@ async def first_login_change_password(
             )
         return UserResponse.from_orm(updated_user)
     except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
+# Routes for /{user_id} come AFTER /me routes
+@router.get("/{user_id}", response_model=UserResponse)
+async def get_user(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    user_service: UserService = Depends(get_user_service)
+) -> UserResponse:
+    """
+    Récupère les informations d'un utilisateur.
+    Les permissions de lecture dépendent du rôle du demandeur.
+    """
+    user = await user_service.get_user_details(
+        user_id=user_id,
+        requesting_user_id=str(current_user.id)
+    )
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Utilisateur non trouvé"
+        )
+    return UserResponse.from_orm(user)
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    user_service: UserService = Depends(get_user_service)
+) -> None:
+    """
+    Supprime un utilisateur (réservé à la coordinatrice).
+    """
+    try:
+        success = await user_service.delete_user(
+            user_id=user_id,
+            requesting_user_id=str(current_user.id)
+        )
+        if not success:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Utilisateur non trouvé"
+            )
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(e)
+        )
+
+@router.post("/{user_id}/reset-password")
+async def reset_temp_password(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    user_service: UserService = Depends(get_user_service)
+):
+    """
+    Régénère un mot de passe temporaire pour un utilisateur (réservé à la coordinatrice).
+    Retourne le mot de passe temporaire généré.
+    """
+    try:
+        user, temp_password = await user_service.reset_temp_password(user_id, str(current_user.id))
+        user_response = UserResponse.from_orm(user)
+        return {
+            **user_response.dict(),
+            "temporary_password": temp_password
+        }
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(e)
+        )
+    except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)

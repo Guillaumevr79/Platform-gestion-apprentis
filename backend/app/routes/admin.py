@@ -16,16 +16,31 @@ from app.schemas.journal import (
     JournalTemplateUpdate,
     JournalTemplateResponse
 )
+from app.schemas.user import UserResponse, UserUpdate
+from app.core.security import get_password_hash
 
 router = APIRouter()
 
 
 def require_coordinator(current_user: User = Depends(get_current_user)) -> User:
     """Vérifie que l'utilisateur est coordinatrice"""
-    if current_user.role != UserRole.COORDINATRICE:
+    # Accès direct à l'attribut sans lazy loading
+    role_value = current_user.role
+    if role_value != UserRole.COORDINATRICE and role_value != UserRole.SUPER_ADMIN:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Seules les coordinatrices peuvent accéder à cette ressource"
+        )
+    return current_user
+
+
+def require_super_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Vérifie que l'utilisateur est super_admin"""
+    role_value = current_user.role
+    if role_value != UserRole.SUPER_ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Seul le super administrateur peut effectuer cette action"
         )
     return current_user
 
@@ -49,7 +64,7 @@ async def list_etablissements(
 async def create_etablissement(
     etablissement_data: EtablissementCreate,
     request: Request,
-    current_user: User = Depends(require_coordinator)
+    current_user: User = Depends(require_super_admin)
 ):
     """Créer un nouvel établissement"""
     db = request.app.state.db_session
@@ -132,7 +147,7 @@ async def update_etablissement(
 async def delete_etablissement(
     etablissement_id: int,
     request: Request,
-    current_user: User = Depends(require_coordinator)
+    current_user: User = Depends(require_super_admin)
 ):
     """Supprimer un établissement"""
     db = request.app.state.db_session
@@ -332,13 +347,25 @@ async def create_journal_template(
             detail="Promotion introuvable"
         )
 
+    # Vérifier que l'établissement existe
+    etablissement = db.query(Etablissement).filter(
+        Etablissement.id == template_data.etablissement_id
+    ).first()
+
+    if not etablissement:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Établissement introuvable"
+        )
+
     # Créer le template
     template = JournalTemplate(
         promotion_id=template_data.promotion_id,
+        etablissement_id=template_data.etablissement_id,
         title=template_data.title,
         description=template_data.description,
+        school_level=template_data.school_level,
         deadline=template_data.deadline,
-        expected_hours=template_data.expected_hours,
         created_at=datetime.utcnow()
     )
 
@@ -421,4 +448,209 @@ async def delete_journal_template(
     db.delete(template)
     db.commit()
 
+
+# ===========================
+# Gestion des utilisateurs
+# ===========================
+
+@router.get("/users", response_model=List[UserResponse])
+async def list_users(
+    request: Request,
+    role: str = None,
+    current_user: User = Depends(require_coordinator)
+):
+    """Lister tous les utilisateurs de l'établissement de la coordinatrice, avec filtrage optionnel par rôle"""
+    db = request.app.state.db_session
+    
+    # Si c'est une coordinatrice, afficher les utilisateurs de son établissement
+    if current_user.role == UserRole.COORDINATRICE:
+        query = db.query(User).filter(User.etablissement_id == current_user.etablissement_id)
+    # Si c'est un super_admin, afficher tous les utilisateurs
+    elif current_user.role == UserRole.SUPER_ADMIN:
+        query = db.query(User)
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Accès refusé"
+        )
+    
+    # Appliquer le filtre par rôle si fourni
+    if role:
+        query = query.filter(User.role == role)
+    
+    users = query.all()
+    return [UserResponse.from_orm(user) for user in users]
+
+
+@router.get("/users/{user_id}", response_model=UserResponse)
+async def get_user(
+    user_id: int,
+    request: Request,
+    current_user: User = Depends(require_coordinator)
+):
+    """Récupérer les détails d'un utilisateur"""
+    db = request.app.state.db_session
+    user = db.query(User).filter(User.id == user_id).first()
+    
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Utilisateur introuvable"
+        )
+    
+    # Vérifier les permissions
+    if current_user.role == UserRole.COORDINATRICE and user.etablissement_id != current_user.etablissement_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Vous ne pouvez consulter que les utilisateurs de votre établissement"
+        )
+    
+    return UserResponse.from_orm(user)
+
+
+@router.put("/users/{user_id}", response_model=UserResponse)
+async def update_user(
+    user_id: int,
+    user_data: UserUpdate,
+    request: Request,
+    current_user: User = Depends(require_coordinator)
+):
+    """Mettre à jour les détails d'un utilisateur"""
+    db = request.app.state.db_session
+    user = db.query(User).filter(User.id == user_id).first()
+    
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Utilisateur introuvable"
+        )
+    
+    # Vérifier les permissions
+    if current_user.role == UserRole.COORDINATRICE and user.etablissement_id != current_user.etablissement_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Vous ne pouvez modifier que les utilisateurs de votre établissement"
+        )
+    
+    # Mise à jour des champs
+    if user_data.first_name is not None:
+        user.first_name = user_data.first_name
+    if user_data.last_name is not None:
+        user.last_name = user_data.last_name
+    if user_data.phone is not None:
+        user.phone = user_data.phone
+    if user_data.is_active is not None:
+        user.is_active = user_data.is_active
+    
+    user.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(user)
+    
+    return UserResponse.from_orm(user)
+
+
+# ============================================================================
+# SUPER ADMIN - ÉTABLISSEMENT ET COORDINATRICE
+# ============================================================================
+
+@router.post("/coordinatrices", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+async def create_coordinatrice(
+    request: Request,
+    current_user: User = Depends(require_super_admin)
+):
+    """
+    Créer une nouvelle coordinatrice et l'assigner à un établissement.
+    Super Admin uniquement.
+    """
+    db = request.app.state.db_session
+    
+    # Récupérer le body JSON
+    body = await request.json()
+    email = body.get('email')
+    first_name = body.get('first_name')
+    last_name = body.get('last_name')
+    etablissement_id = body.get('etablissement_id')
+
+    # Vérifier que l'email n'existe pas déjà
+    existing = db.query(User).filter(User.email == email).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"L'email {email} existe déjà"
+        )
+
+    # Vérifier que l'établissement existe (si fourni)
+    if etablissement_id:
+        etablissement = db.query(Etablissement).filter(Etablissement.id == etablissement_id).first()
+        if not etablissement:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Établissement non trouvé"
+            )
+
+    # Créer la coordinatrice
+    coordinatrice = User(
+        email=email,
+        first_name=first_name,
+        last_name=last_name,
+        full_name=f"{first_name} {last_name}" if first_name and last_name else email,
+        hashed_password=get_password_hash("TempPassword123!"),
+        role=UserRole.COORDINATRICE,
+        is_temp_password=True,  # Force le changement au premier login
+        is_active=True,
+        etablissement_id=etablissement_id,  # Peut être None
+        created_at=datetime.utcnow(),
+        updated_at=datetime.utcnow()
+    )
+
+    db.add(coordinatrice)
+    db.commit()
+    db.refresh(coordinatrice)
+
+    return UserResponse.from_orm(coordinatrice)
+
+
+@router.put("/coordinatrices/{coordinatrice_id}/etablissement", response_model=UserResponse)
+async def assign_coordinatrice_to_etablissement(
+    coordinatrice_id: int,
+    etablissement_id: int,
+    request: Request,
+    current_user: User = Depends(require_super_admin)
+):
+    """
+    Assigner une coordinatrice à un établissement.
+    Super Admin uniquement.
+    """
+    db = request.app.state.db_session
+
+    # Vérifier que la coordinatrice existe
+    coordinatrice = db.query(User).filter(User.id == coordinatrice_id).first()
+    if not coordinatrice:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Coordinatrice non trouvée"
+        )
+
+    # Vérifier que c'est bien une coordinatrice
+    if coordinatrice.role != UserRole.COORDINATRICE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cet utilisateur n'est pas une coordinatrice"
+        )
+
+    # Vérifier que l'établissement existe
+    etablissement = db.query(Etablissement).filter(Etablissement.id == etablissement_id).first()
+    if not etablissement:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Établissement non trouvé"
+        )
+
+    # Assigner l'établissement
+    coordinatrice.etablissement_id = etablissement_id
+    coordinatrice.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(coordinatrice)
+
+    return UserResponse.from_orm(coordinatrice)
 
