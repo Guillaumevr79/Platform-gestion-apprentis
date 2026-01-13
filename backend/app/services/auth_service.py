@@ -127,6 +127,15 @@ class AuthService:
             "is_temp_password": bool(getattr(user, "is_temp_password", False)),
             "is_active": bool(getattr(user, "is_active", False)),
             "last_login": user.last_login_at.isoformat() if getattr(user, "last_login_at", None) else None,
+            # Profile fields
+            "civility": getattr(user, "civility", None),
+            "phone": getattr(user, "phone", None),
+            "birthDate": getattr(user, "birthDate", None),
+            "nationality": getattr(user, "nationality", None),
+            "address": getattr(user, "address", None),
+            "city": getattr(user, "city", None),
+            "postalCode": getattr(user, "postalCode", None),
+            "socialSecurityNumber": getattr(user, "socialSecurityNumber", None),
         }
 
     async def send_password_reset_email(self, email: str) -> None:
