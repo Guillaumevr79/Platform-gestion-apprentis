@@ -7,6 +7,7 @@ class UserRole(str, Enum):
     Utilisez ces valeurs pour vérifier les permissions et stocker le rôle
     de l'utilisateur dans la base de données.
     """
+    SUPER_ADMIN = "super_admin"
     COORDINATRICE = "coordinatrice"
     TUTEUR_PEDAGOGIQUE = "tuteur_pedagogique"
     MAITRE_APPRENTISSAGE = "maitre_apprentissage"
@@ -21,7 +22,7 @@ class UserRole(str, Enum):
         Cette méthode accepte soit une instance `UserRole` soit la valeur
         string correspondante.
         """
-        return role == cls.COORDINATRICE
+        return role in [cls.SUPER_ADMIN, cls.COORDINATRICE]
 
     @classmethod
     def can_manage_apprenti(cls, role: str) -> bool:
@@ -35,4 +36,5 @@ class UserRole(str, Enum):
             cls.MAITRE_APPRENTISSAGE,
             cls.RH_ENTREPRISE,
             cls.COORDINATRICE,
+            cls.SUPER_ADMIN,
         ]

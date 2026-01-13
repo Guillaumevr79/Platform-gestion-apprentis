@@ -29,7 +29,7 @@ class PromotionUpdate(BaseModel):
 class PromotionResponse(PromotionBase):
     """Schema de réponse pour une promotion"""
     id: int
-    etablissement_id: int
+    etablissement_id: Optional[int] = None
     created_at: datetime
     updated_at: datetime
 

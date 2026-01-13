@@ -7,8 +7,8 @@ from app.models.role import UserRole
 class UserBase(BaseModel):
     """Schéma de base pour les utilisateurs"""
     email: str
-    first_name: str
-    last_name: str
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     role: UserRole
 
     @validator("email")
@@ -56,10 +56,11 @@ class UserInDB(UserBase):
 class UserPublic(UserBase):
     model_config = ConfigDict(populate_by_name=True)
     id: str
+    etablissement_id: Optional[int] = None
     # Indique si l'utilisateur se connecte avec un mot de passe temporaire
     # (doit forcer le changement au premier login)
-    is_temp_password: bool = False
-    is_active: bool = True
+    is_temp_password: Optional[bool] = False
+    is_active: Optional[bool] = True
     last_login: Optional[datetime] = None
     # Champs de profil détaillé (ajoutés par PROJ-10)
     full_name: Optional[str] = None
@@ -76,6 +77,25 @@ class UserPublic(UserBase):
     updated_at: Optional[datetime] = None
 
 
+class UserUpdate(BaseModel):
+    """Schéma pour mettre à jour les informations d'un utilisateur"""
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    phone: Optional[str] = None
+    is_active: Optional[bool] = None
+    
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "first_name": "Jean",
+                "last_name": "Dupont",
+                "phone": "+33612345678",
+                "is_active": True,
+            }
+        }
+    )
+
+
 class UserResponse(UserPublic):
     """Schéma de réponse pour les routes utilisateurs.
 
@@ -87,7 +107,7 @@ class UserResponse(UserPublic):
 
     @classmethod
     def from_orm(cls, obj):
-        # Handle SQLAlchemy models with integer IDs
+        # Handle SQLAchemy models with integer IDs
         if hasattr(obj, '__dict__'):
             data = obj.__dict__.copy()
             # Convert integer ID to string for Pydantic

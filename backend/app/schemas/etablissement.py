@@ -14,6 +14,7 @@ class EtablissementBase(BaseModel):
     postal_code: Optional[str] = Field(None, max_length=10)
     phone: Optional[str] = Field(None, max_length=20)
     email: Optional[str] = Field(None, max_length=255)
+    logo_url: Optional[str] = Field(None, max_length=500)
 
 
 class EtablissementCreate(EtablissementBase):
@@ -29,13 +30,14 @@ class EtablissementUpdate(BaseModel):
     postal_code: Optional[str] = Field(None, max_length=10)
     phone: Optional[str] = Field(None, max_length=20)
     email: Optional[str] = Field(None, max_length=255)
+    logo_url: Optional[str] = Field(None, max_length=500)
 
 
 class EtablissementResponse(EtablissementBase):
     """Schema de réponse pour un établissement"""
     id: int
-    created_at: datetime
-    updated_at: datetime
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True

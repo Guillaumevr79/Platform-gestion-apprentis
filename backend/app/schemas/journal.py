@@ -12,18 +12,21 @@ class JournalTemplateBase(BaseModel):
     """Base schema pour le template de journal"""
     title: str = Field(..., min_length=1, max_length=200)
     description: str = Field(..., min_length=1, max_length=2000)
+    school_level: str = Field(..., description="Niveau scolaire (Ea1-Ea5)")
     deadline: datetime = Field(..., description="Date limite pour soumettre le journal")
 
 
 class JournalTemplateCreate(JournalTemplateBase):
     """Schema pour créer un template de journal"""
     promotion_id: int
+    etablissement_id: int
 
 
 class JournalTemplateUpdate(BaseModel):
     """Schema pour mettre à jour un template de journal"""
     title: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = Field(None, min_length=1, max_length=2000)
+    school_level: Optional[str] = None
     deadline: Optional[datetime] = None
 
 
@@ -31,6 +34,7 @@ class JournalTemplateResponse(JournalTemplateBase):
     """Schema de réponse pour un template de journal"""
     id: int
     promotion_id: int
+    etablissement_id: int
     created_at: datetime
     updated_at: datetime
 

@@ -13,6 +13,7 @@ Base = declarative_base()
 
 class UserRole(str, Enum):
     """Énumération des rôles utilisateurs."""
+    SUPER_ADMIN = "super_admin"
     COORDINATRICE = "coordinatrice"
     TUTEUR_PEDAGOGIQUE = "tuteur_pedagogique"
     MAITRE_APPRENTISSAGE = "maitre_apprentissage"
@@ -54,10 +55,12 @@ class User(Base):
     is_temp_password = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
     last_login_at = Column(DateTime, nullable=True)
+    etablissement_id = Column(Integer, ForeignKey('etablissements.id', ondelete='SET NULL'), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
+    etablissement = relationship("Etablissement", back_populates="users")
     apprentis_relations = relationship(
         "User",
         secondary=apprenti_responsable_table,
@@ -104,11 +107,13 @@ class Etablissement(Base):
     postal_code = Column(String(10), nullable=True)
     phone = Column(String(20), nullable=True)
     email = Column(String(255), nullable=True)
+    logo_url = Column(String(500), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
     promotions = relationship("Promotion", back_populates="etablissement", cascade="all, delete")
+    users = relationship("User", back_populates="etablissement")
 
 
 class Promotion(Base):
@@ -148,13 +153,16 @@ class JournalTemplate(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=False)
+    etablissement_id = Column(Integer, ForeignKey('etablissements.id', ondelete='CASCADE'), nullable=False)
     title = Column(String(200), nullable=False)
     description = Column(String(2000), nullable=False)  # Instructions générales pour les apprentis
+    school_level = Column(String(10), nullable=False)  # Ea1, Ea2, Ea3, Ea4, Ea5
     deadline = Column(DateTime, nullable=False)  # Date limite pour soumettre le journal
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
+    etablissement = relationship("Etablissement")
     promotion = relationship("Promotion", back_populates="journal_templates")
     journals = relationship("JournalDeFormation", back_populates="template", cascade="all, delete")
 
