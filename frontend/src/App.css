@@ -450,6 +450,7 @@
   border-top: 1px solid rgba(102, 126, 234, 0.1);
 }
 
+.popover-profile-btn,
 .popover-copy-btn,
 .popover-logout-btn {
   border: none;
@@ -464,6 +465,18 @@
   transition: all 0.2s ease;
   flex: 1;
   justify-content: center;
+}
+
+.popover-profile-btn {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.popover-profile-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
 }
 
 .popover-copy-btn {
@@ -498,6 +511,7 @@
 }
 
 /* ensure button svg icons are visible and sized */
+.popover-profile-btn svg,
 .popover-copy-btn svg,
 .popover-logout-btn svg {
   display: block;
@@ -508,6 +522,7 @@
 }
 
 /* button labels */
+.popover-profile-btn span,
 .popover-copy-btn span,
 .popover-logout-btn span {
   font-size: 0.875rem;
