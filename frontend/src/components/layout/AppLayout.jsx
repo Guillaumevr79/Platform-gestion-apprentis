@@ -178,6 +178,13 @@ export function AppLayout() {
                   <div className="popover-value" title={user.email} style={{ wordBreak: 'normal' }}>{user.email}</div>
                 </div>
                 <div className="user-popover-actions">
+                  <button type="button" className="popover-profile-btn" onClick={(ev) => { ev.stopPropagation(); navigate('/profile'); setPopoverOpen(false); }} aria-label="Accéder au profil">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span>Profil</span>
+                  </button>
                   <button type="button" className="popover-copy-btn" onClick={handleCopyEmail} aria-label={t('copy_email')}>
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -185,13 +192,12 @@ export function AppLayout() {
                     </svg>
                     <span>Copier email</span>
                   </button>
-                  <button type="button" className="popover-logout-btn" onClick={(ev) => { ev.stopPropagation(); handleLogout(); }} aria-label={t('logout')}>
+                  <button type="button" className="popover-logout-btn" onClick={(ev) => { ev.stopPropagation(); handleLogout(); }} aria-label={t('logout')} title={t('logout')}>
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                       <polyline points="16 17 21 12 16 7"></polyline>
                       <line x1="21" y1="12" x2="9" y2="12"></line>
                     </svg>
-                    <span>Déconnexion</span>
                   </button>
                 </div>
                 {copyStatus ? <div className="copy-toast">{copyStatus === 'Copié' || copyStatus === 'Copied' ? t('copied') : t('copy_error')}</div> : null}

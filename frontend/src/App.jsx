@@ -12,6 +12,8 @@ import { CoordinatriceRelationsPage } from "./pages/CoordinatriceRelationsPage.j
 import { AdminEtablissementsPage } from "./pages/AdminEtablissementsPage.jsx";
 import { AdminPromotionsPage } from "./pages/AdminPromotionsPage.jsx";
 import { AdminJournalsPage } from "./pages/AdminJournalsPage.jsx";
+import AdminUsersPage from "./pages/AdminUsersPage.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
 import { ApprentiProfile } from "./pages/ApprentiProfile.jsx";
 import { ProfilePage } from "./pages/ProfilePage.jsx";
 import { JournalsPage } from "./pages/JournalsPage.jsx";
@@ -52,6 +54,7 @@ export default function App() {
           <Route path="/coordinatrice/etablissements" element={<AdminEtablissementsPage />} />
           <Route path="/coordinatrice/promotions" element={<AdminPromotionsPage />} />
           <Route path="/coordinatrice/journals" element={<AdminJournalsPage />} />
+          <Route path="/coordinatrice/admin/users" element={<AdminUsersPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={["tuteur", "maitre_apprentissage", "rh", "tuteur_pedagogique", "rh_entreprise"]} />}>
@@ -63,6 +66,11 @@ export default function App() {
           <Route path="/learner/journals" element={<JournalsPage />} />
           <Route path="/learner/journals/:journalId/edit" element={<JournalEditPage />} />
           <Route path="/learner/deliverables" element={<DeliverablesPage />} />
+        </Route>
+
+        {/* Super Admin routes */}
+        <Route element={<ProtectedRoute allowedRole="super_admin" />}>
+          <Route path="/super-admin/dashboard" element={<AdminDashboard />} />
         </Route>
 
         {/* Allow any authenticated user to access the change-password page (no role restriction) */}
