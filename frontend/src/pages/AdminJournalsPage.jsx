@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Plus, X, Edit2, Trash2 } from "react-feather";
 import {
   listEtablissements,
   listPromotions,
@@ -25,6 +26,7 @@ export function AdminJournalsPage() {
     promotion_id: "",
     title: "",
     description: "",
+    school_level: "Ea1",
     deadline: ""
   });
   const [formPromotions, setFormPromotions] = useState([]);
@@ -118,6 +120,7 @@ export function AdminJournalsPage() {
       promotion_id: "",
       title: "",
       description: "",
+      school_level: "Ea1",
       deadline: ""
     });
     setFormPromotions([]);
@@ -143,6 +146,7 @@ export function AdminJournalsPage() {
       promotion_id: template.promotion_id.toString(),
       title: template.title,
       description: template.description,
+      school_level: template.school_level || "Ea1",
       deadline: template.deadline.split('T')[0]
     });
     setShowForm(true);
@@ -174,6 +178,7 @@ export function AdminJournalsPage() {
         promotion_id: parseInt(formData.promotion_id),
         title: formData.title,
         description: formData.description,
+        school_level: formData.school_level,
         deadline: new Date(formData.deadline).toISOString()
       };
 
@@ -222,17 +227,22 @@ export function AdminJournalsPage() {
     <div className="admin-page">
       <div className="admin-header">
         <h1>Gestion des Templates de Journaux</h1>
-        <button className="btn-primary" onClick={() => setShowForm(!showForm)}>
-          {showForm ? "Annuler" : "Nouveau Template"}
+        <button 
+          className="icon-button icon-add" 
+          onClick={() => setShowForm(!showForm)} 
+          title={showForm ? "Annuler" : "Nouveau Template"}
+        >
+          {showForm ? <X /> : <Plus />}
         </button>
       </div>
 
       {error && <div className="error-message">{error}</div>}
 
       {showForm && (
-        <div className="admin-form-container">
-          <h2>{editingTemplate ? "Modifier" : "Créer"} un template de journal</h2>
-          <form onSubmit={handleSubmit} className="admin-form">
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h2>{editingTemplate ? "Modifier" : "Créer"} un template de journal</h2>
+            <form onSubmit={handleSubmit} className="admin-form">
             <div className="form-group">
               <label htmlFor="etablissement_id">Établissement *</label>
               <select
@@ -297,6 +307,22 @@ export function AdminJournalsPage() {
               />
             </div>
             <div className="form-group">
+              <label htmlFor="school_level">Niveau scolaire (Ea1-Ea5) *</label>
+              <select
+                id="school_level"
+                name="school_level"
+                value={formData.school_level}
+                onChange={handleInputChange}
+                required
+              >
+                <option value="Ea1">Ea1 - 1ère année</option>
+                <option value="Ea2">Ea2 - 2ème année</option>
+                <option value="Ea3">Ea3 - 3ème année</option>
+                <option value="Ea4">Ea4 - 4ème année</option>
+                <option value="Ea5">Ea5 - 5ème année</option>
+              </select>
+            </div>
+            <div className="form-group">
               <label htmlFor="description">Instructions pour les apprentis *</label>
               <textarea
                 id="description"
@@ -304,70 +330,74 @@ export function AdminJournalsPage() {
                 value={formData.description}
                 onChange={handleInputChange}
                 rows="4"
-                placeholder="Instructions pour les apprentis..."
+                placeholder="Décrivez les attentes et objectifs du journal..."
                 required
               />
             </div>
             <div className="form-actions">
-              <button type="submit" className="btn-primary">
+              <button type="submit" className="btn-primary" title={editingTemplate ? "Modifier" : "Créer"}>
                 {editingTemplate ? "Modifier" : "Créer"}
               </button>
-              <button type="button" className="btn-secondary" onClick={resetForm}>
+              <button type="button" className="btn-secondary" onClick={resetForm} title="Annuler">
                 Annuler
               </button>
             </div>
           </form>
+          </div>
         </div>
       )}
 
-      <div className="admin-filters">
-        <div className="filter-group">
-          <label>
-            Établissement:
-            <select
-              value={selectedEtablissementId}
-              onChange={(e) => setSelectedEtablissementId(e.target.value)}
-            >
-              <option value="">-- Tous les établissements --</option>
-              {etablissements.map(etab => (
-                <option key={etab.id} value={etab.id}>
-                  {etab.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+      {!showForm && (
+        <>
+          <div className="admin-filters">
+            <div className="filter-group">
+              <label>
+                Établissement:
+                <select
+                  value={selectedEtablissementId}
+                  onChange={(e) => setSelectedEtablissementId(e.target.value)}
+                >
+                  <option value="">-- Tous les établissements --</option>
+                  {etablissements.map(etab => (
+                    <option key={etab.id} value={etab.id}>
+                      {etab.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
-        <div className="filter-group">
-          <label>
-            Promotion:
-            <select
-              value={selectedPromotionId}
-              onChange={(e) => setSelectedPromotionId(e.target.value)}
-              disabled={!selectedEtablissementId && filteredPromotions.length > 0}
-            >
-              <option value="">
-                {selectedEtablissementId
-                  ? "-- Toutes les promotions de l'établissement --"
-                  : "-- Toutes les promotions --"}
-              </option>
-              {filteredPromotions.map(promo => (
-                <option key={promo.id} value={promo.id}>
-                  {promo.name} ({promo.year})
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </div>
+            <div className="filter-group">
+              <label>
+                Promotion:
+                <select
+                  value={selectedPromotionId}
+                  onChange={(e) => setSelectedPromotionId(e.target.value)}
+                  disabled={!selectedEtablissementId && filteredPromotions.length > 0}
+                >
+                  <option value="">
+                    {selectedEtablissementId
+                      ? "-- Toutes les promotions de l'établissement --"
+                      : "-- Toutes les promotions --"}
+                  </option>
+                  {filteredPromotions.map(promo => (
+                    <option key={promo.id} value={promo.id}>
+                      {promo.name} ({promo.year})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
 
-      <div className="admin-table-container">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Titre</th>
+          <div className="admin-table-container">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Titre</th>
               <th>Promotion</th>
               <th>Établissement</th>
+              <th>Niveau scolaire</th>
               <th>Date limite</th>
               <th>Actions</th>
             </tr>
@@ -375,7 +405,7 @@ export function AdminJournalsPage() {
           <tbody>
             {templates.length === 0 ? (
               <tr>
-                <td colSpan="5" className="no-data">Aucun template trouvé</td>
+                <td colSpan="6" className="no-data">Aucun template trouvé</td>
               </tr>
             ) : (
               templates.map(template => (
@@ -383,29 +413,34 @@ export function AdminJournalsPage() {
                   <td>{template.title}</td>
                   <td>{getPromotionName(template.promotion_id)}</td>
                   <td>{getEtablissementName(template.promotion_id)}</td>
+                  <td>{template.school_level}</td>
                   <td>{formatDate(template.deadline)}</td>
                   <td className="actions-cell">
-                    <button
-                      className="btn-edit"
-                      onClick={() => handleEdit(template)}
-                      title="Modifier"
-                    >
-                      ✏️
-                    </button>
-                    <button
-                      className="btn-delete"
-                      onClick={() => handleDelete(template.id)}
-                      title="Supprimer"
-                    >
-                      🗑️
-                    </button>
+                    <div className="table-actions">
+                      <button
+                        className="icon-button icon-edit"
+                        onClick={() => handleEdit(template)}
+                        title="Modifier"
+                      >
+                        <Edit2 />
+                      </button>
+                      <button
+                        className="icon-button icon-delete"
+                        onClick={() => handleDelete(template.id)}
+                        title="Supprimer"
+                      >
+                        <Trash2 />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
             )}
-          </tbody>
-        </table>
-      </div>
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Plus, X, Edit2, Trash2 } from "react-feather";
 import {
   listPromotions,
   createPromotion,
@@ -136,17 +137,22 @@ export function AdminPromotionsPage() {
     <div className="admin-page">
       <div className="admin-header">
         <h1>Gestion des Promotions</h1>
-        <button className="btn-primary" onClick={() => setShowForm(!showForm)}>
-          {showForm ? "Annuler" : "Nouvelle Promotion"}
+        <button 
+          className="icon-button icon-add" 
+          onClick={() => setShowForm(!showForm)} 
+          title={showForm ? "Annuler" : "Nouvelle Promotion"}
+        >
+          {showForm ? <X /> : <Plus />}
         </button>
       </div>
 
       {error && <div className="error-message">{error}</div>}
 
       {showForm && (
-        <div className="admin-form-container">
-          <h2>{editingId ? "Modifier la promotion" : "Nouvelle promotion"}</h2>
-          <form onSubmit={handleSubmit} className="admin-form">
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h2>{editingId ? "Modifier la promotion" : "Nouvelle promotion"}</h2>
+            <form onSubmit={handleSubmit} className="admin-form">
             <div className="form-group">
               <label htmlFor="name">Nom *</label>
               <input
@@ -155,6 +161,7 @@ export function AdminPromotionsPage() {
                 name="name"
                 value={formData.name}
                 onChange={handleInputChange}
+                placeholder="Ex: Promo 2024"
                 required
               />
             </div>
@@ -168,6 +175,7 @@ export function AdminPromotionsPage() {
                 max="2100"
                 value={formData.year}
                 onChange={handleInputChange}
+                placeholder="2024"
                 required
               />
             </div>
@@ -180,7 +188,7 @@ export function AdminPromotionsPage() {
                 onChange={handleInputChange}
                 required
               >
-                <option value="">-- Sélectionner --</option>
+                <option value="">-- Sélectionner un établissement --</option>
                 {etablissements.map(etab => (
                   <option key={etab.id} value={etab.id}>
                     {etab.name}
@@ -195,75 +203,83 @@ export function AdminPromotionsPage() {
                 name="description"
                 value={formData.description}
                 onChange={handleInputChange}
+                placeholder="Description de la promotion (optionnel)"
                 rows="3"
               />
             </div>
             <div className="form-actions">
-              <button type="submit" className="btn-primary">
+              <button type="submit" className="btn-primary" title={editingId ? "Modifier" : "Créer"}>
                 {editingId ? "Modifier" : "Créer"}
               </button>
-              <button type="button" className="btn-secondary" onClick={resetForm}>
+              <button type="button" className="btn-secondary" onClick={resetForm} title="Annuler">
                 Annuler
               </button>
             </div>
           </form>
+          </div>
         </div>
       )}
 
-      <div className="admin-filters">
-        <label>
-          Filtrer par établissement:
-          <select
-            value={filterEtablissementId}
-            onChange={(e) => setFilterEtablissementId(e.target.value)}
-          >
-            <option value="">Tous les établissements</option>
-            {etablissements.map(etab => (
-              <option key={etab.id} value={etab.id}>
-                {etab.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      {!showForm && (
+        <>
+          <div className="admin-filters">
+            <label>
+              Filtrer par établissement:
+              <select
+                value={filterEtablissementId}
+                onChange={(e) => setFilterEtablissementId(e.target.value)}
+              >
+                <option value="">Tous les établissements</option>
+                {etablissements.map(etab => (
+                  <option key={etab.id} value={etab.id}>
+                    {etab.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-      <div className="admin-table-container">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Nom</th>
-              <th>Année</th>
-              <th>Établissement</th>
-              <th>Description</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {promotions.length === 0 ? (
-              <tr>
-                <td colSpan="5" className="no-data">Aucune promotion trouvée</td>
-              </tr>
-            ) : (
-              promotions.map(promo => (
-                <tr key={promo.id}>
-                  <td>{promo.name}</td>
-                  <td>{promo.year}</td>
-                  <td>{getEtablissementName(promo.etablissement_id)}</td>
-                  <td>{promo.description || "-"}</td>
-                  <td className="actions">
-                    <button className="btn-edit" onClick={() => handleEdit(promo)}>
-                      Modifier
-                    </button>
-                    <button className="btn-delete" onClick={() => handleDelete(promo.id)}>
-                      Supprimer
-                    </button>
-                  </td>
+          <div className="admin-table-container">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Année</th>
+                  <th>Établissement</th>
+                  <th>Description</th>
+                  <th>Actions</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {promotions.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="no-data">Aucune promotion trouvée</td>
+                  </tr>
+                ) : (
+                  promotions.map(promo => (
+                    <tr key={promo.id}>
+                      <td>{promo.name}</td>
+                      <td>{promo.year}</td>
+                      <td>{getEtablissementName(promo.etablissement_id)}</td>
+                      <td>{promo.description || "-"}</td>
+                      <td className="actions">
+                        <div className="table-actions">
+                          <button className="icon-button icon-edit" onClick={() => handleEdit(promo)} title="Modifier">
+                            <Edit2 />
+                          </button>
+                          <button className="icon-button icon-delete" onClick={() => handleDelete(promo.id)} title="Supprimer">
+                            <Trash2 />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

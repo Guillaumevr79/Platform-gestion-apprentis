@@ -6,8 +6,8 @@ import { useAuth } from "../hooks/useAuth";
 export function ManagerPage() {
   const { user } = useAuth();
   
-  // Si l'utilisateur est un maître d'apprentissage, afficher le dashboard MA en plein écran
-  if (user?.role === 'maitre_apprentissage') {
+  // Si l'utilisateur est un maître d'apprentissage ou tuteur pédagogique, afficher le dashboard MA en plein écran
+  if (user?.role === 'maitre_apprentissage' || user?.role === 'tuteur_pedagogique') {
     return <MADashboard />;
   }
   
