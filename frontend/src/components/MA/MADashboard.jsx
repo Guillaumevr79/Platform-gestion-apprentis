@@ -7,6 +7,7 @@ import DeliverablesList from './DeliverablesList';
 import CompetencesList from './CompetencesList';
 import NewCompetenceView from './NewCompetenceView';
 import CalendarView from './CalendarView';
+import MAStatistics from './MAStatistics';
 import './MADashboard.css';
 
 /**
@@ -281,7 +282,9 @@ const MADashboard = () => {
       {/* Contenu des onglets */}
       <div className="tab-content">
         {activeTab === 'apprentis' && (
-          viewMode === 'cards' ? (
+          <>
+            <MAStatistics apprentis={filteredApprentis} selectedApprenti={selectedApprenti} />
+            {viewMode === 'cards' ? (
             <div className="apprentis-grid">
               {filteredApprentis.length > 0 ? (
                 filteredApprentis.map(apprenti => (
@@ -314,7 +317,8 @@ const MADashboard = () => {
             </div>
           ) : (
             <TutorApprentis />
-          )
+          )}
+          </>
         )}
         {activeTab === 'journals' && selectedApprenti && (
           <JournalsList key={`journals-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} />
