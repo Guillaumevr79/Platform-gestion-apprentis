@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getApprentiJournals } from '../../api/journals';
-import { getJournalComments, createComment } from '../../api/comments';
+import { getJournalComments } from '../../api/comments';
+import CommentsSection from './CommentsSection';
 import './JournalsList.css';
 
 /**
@@ -11,9 +12,6 @@ const JournalsList = ({ apprentiId, token }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedJournal, setSelectedJournal] = useState(null);
-  const [comments, setComments] = useState([]);
-  const [newComment, setNewComment] = useState('');
-  const [submittingComment, setSubmittingComment] = useState(false);
 
   useEffect(() => {
     if (token && apprentiId) {
@@ -35,38 +33,8 @@ const JournalsList = ({ apprentiId, token }) => {
     }
   };
 
-  const loadComments = async (journalId) => {
-    try {
-      const data = await getJournalComments(journalId, token);
-      setComments(data);
-    } catch (err) {
-      console.error('Erreur lors du chargement des commentaires:', err);
-    }
-  };
-
   const handleJournalClick = (journal) => {
     setSelectedJournal(journal);
-    loadComments(journal.id);
-  };
-
-  const handleAddComment = async (e) => {
-    e.preventDefault();
-    if (!newComment.trim()) return;
-
-    try {
-      setSubmittingComment(true);
-      await createComment({
-        content: newComment,
-        journal_id: selectedJournal.id
-      }, token);
-      setNewComment('');
-      loadComments(selectedJournal.id);
-    } catch (err) {
-      console.error('Erreur lors de l\'ajout du commentaire:', err);
-      alert('Erreur lors de l\'ajout du commentaire');
-    } finally {
-      setSubmittingComment(false);
-    }
   };
 
   const formatDate = (dateString) => {
@@ -154,35 +122,13 @@ const JournalsList = ({ apprentiId, token }) => {
           </div>
 
           <div className="comments-section">
-            <h4>Commentaires ({comments.length})</h4>
-            <div className="comments-list">
-              {comments.map(comment => (
-                <div key={comment.id} className="comment">
-                  <div className="comment-header">
-                    <strong>{comment.author?.prenom} {comment.author?.nom}</strong>
-                    <span className="comment-date">{formatDate(comment.created_at)}</span>
-                  </div>
-                  <p>{comment.content}</p>
-                </div>
-              ))}
-            </div>
-
-            <form className="comment-form" onSubmit={handleAddComment}>
-              <textarea
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Ajouter un commentaire..."
-                rows="3"
-                disabled={submittingComment}
-              />
-              <button
-                type="submit"
-                className="btn-submit"
-                disabled={submittingComment || !newComment.trim()}
-              >
-                {submittingComment ? 'Envoi...' : 'Commenter'}
-              </button>
-            </form>
+            <CommentsSection
+              targetId={selectedJournal.id}
+              targetType="journal"
+              initialComments={[]}
+              token={token}
+              currentUser={{}}
+            />
           </div>
         </div>
       )}
