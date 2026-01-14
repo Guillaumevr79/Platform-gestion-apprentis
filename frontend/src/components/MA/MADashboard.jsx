@@ -12,7 +12,23 @@ import './MADashboard.css';
 
 /**
  * Dashboard du Maître d'Apprentissage (MA)
- * Permet de consulter et gérer les apprentis
+ * 
+ * Composant principal permettant aux maîtres d'apprentissage de :
+ * - Consulter la liste de leurs apprentis assignés
+ * - Visualiser les journaux de formation des apprentis
+ * - Accéder aux livrables et compétences
+ * - Gérer les évaluations des apprentis
+ * - Consulter le calendrier scolaire
+ * 
+ * Fonctionnalités principales :
+ * - Recherche dynamique des apprentis par nom ou email
+ * - Toggle entre vue liste et vue grille
+ * - Affichage des statistiques (total, actifs, inactifs)
+ * - Accessibilité complète (ARIA attributes)
+ * - Interface responsive sur tous les appareils
+ * 
+ * @component
+ * @returns {JSX.Element} Dashboard avec onglets et contenu dynamique
  */
 const MADashboard = () => {
   const { user, token } = useAuth();
