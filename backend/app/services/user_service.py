@@ -44,15 +44,41 @@ class UserService:
         last_name: str,
         role: UserRole,
         created_by: str,
+        etablissement_id: int = None,
+        promotion_id: int = None,
     ) -> tuple[User, str]:
         """Crée un nouvel utilisateur et retourne un tuple (user, temp_password).
 
         Vérifie que l'utilisateur `created_by` est une coordinatrice.
+        Valide la cohérence `promotion` ↔ `etablissement` si fournie.
         """
         # Vérifier si l'utilisateur créateur est une coordinatrice
         creator = self.user_repository.get_by_id(created_by)
         if not creator or creator.role != UserRole.COORDINATRICE:
             raise PermissionError("Seule une coordinatrice peut créer des utilisateurs")
+
+        # Si l'etablissement n'est pas fourni, par défaut prendre celui de la coordinatrice
+        if role == UserRole.APPRENTI and not etablissement_id:
+            etablissement_id = creator.etablissement_id
+
+        # Vérifier que l'établissement existe (si fourni)
+        if etablissement_id is not None:
+            from app.db.sql_models import Etablissement
+            etab = self.user_repository.db.query(Etablissement).filter(Etablissement.id == etablissement_id).first()
+            if not etab:
+                raise ValueError("Établissement introuvable")
+            # Une coordinatrice ne peut créer un utilisateur pour un autre établissement
+            if creator.role == UserRole.COORDINATRICE and creator.etablissement_id and creator.etablissement_id != etablissement_id:
+                raise PermissionError("Vous ne pouvez créer des utilisateurs que pour votre établissement")
+
+        # Vérifier que la promotion existe (si fournie) et qu'elle appartient à l'établissement
+        if promotion_id is not None:
+            from app.db.sql_models import Promotion
+            promo = self.user_repository.db.query(Promotion).filter(Promotion.id == promotion_id).first()
+            if not promo:
+                raise ValueError("Promotion introuvable")
+            if etablissement_id is not None and promo.etablissement_id != etablissement_id:
+                raise ValueError("La promotion n'appartient pas à l'établissement sélectionné")
 
         # Générer un mot de passe temporaire
         temp_password = self.generate_temp_password()
@@ -65,6 +91,8 @@ class UserService:
             role=role,
             hashed_password=get_password_hash(temp_password),
             is_temp_password=True,
+            etablissement_id=etablissement_id,
+            promotion_id=promotion_id,
         )
 
         # Try to send credentials by email; log failure but do not block creation

@@ -18,7 +18,7 @@ class UserRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def create(self, email: str, first_name: str, last_name: str, role: UserRole, hashed_password: str, is_temp_password: bool = False) -> User:
+    def create(self, email: str, first_name: str, last_name: str, role: UserRole, hashed_password: str, is_temp_password: bool = False, etablissement_id: int = None, promotion_id: int = None) -> User:
         """Create a new user"""
         user = User(
             email=email,
@@ -27,6 +27,8 @@ class UserRepository:
             role=role,
             hashed_password=hashed_password,
             is_temp_password=is_temp_password,
+            etablissement_id=etablissement_id,
+            promotion_id=promotion_id,
             created_at=datetime.utcnow(),
             is_active=True
         )
@@ -66,6 +68,18 @@ class UserRepository:
             return None
         user.hashed_password = hashed_password
         user.is_temp_password = False
+        self.db.commit()
+        self.db.refresh(user)
+        return user
+
+    def update_user(self, user_id: str, **kwargs) -> Optional[User]:
+        """Update arbitrary user fields (admin use)."""
+        user = self.get_by_id(user_id)
+        if not user:
+            return None
+        for k, v in kwargs.items():
+            if hasattr(user, k) and v is not None:
+                setattr(user, k, v)
         self.db.commit()
         self.db.refresh(user)
         return user
@@ -384,6 +398,147 @@ class DeliverableRepository:
         ).offset(skip).limit(limit)
         result = self.db.execute(stmt)
         return result.scalars().all()
+
+
+# ===========================
+# Repositories pour les zones de dépôt (CA7)
+# ===========================
+class DepositZoneTemplateRepository:
+    """Repository pour les templates de zones de dépôt"""
+
+    def __init__(self, db):
+        self.db = db
+
+    def create(self, name: str, promotion_id: int, deposit_type: str, description: str = None, start_date=None, end_date=None, created_by: int = None):
+        from app.db.sql_models import DepositZoneTemplate
+        template = DepositZoneTemplate(
+            name=name,
+            description=description,
+            deposit_type=deposit_type,
+            promotion_id=promotion_id,
+            start_date=start_date,
+            end_date=end_date,
+            created_by=created_by,
+            created_at=datetime.utcnow()
+        )
+        self.db.add(template)
+        self.db.commit()
+        self.db.refresh(template)
+        return template
+
+    def list_all(self, skip: int = 0, limit: int = 100):
+        from app.db.sql_models import DepositZoneTemplate
+        stmt = select(DepositZoneTemplate).order_by(DepositZoneTemplate.created_at.desc()).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def get_by_id(self, template_id: int):
+        from app.db.sql_models import DepositZoneTemplate
+        stmt = select(DepositZoneTemplate).where(DepositZoneTemplate.id == template_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def update(self, template_id: int, **kwargs):
+        template = self.get_by_id(template_id)
+        if not template:
+            return None
+        for k, v in kwargs.items():
+            if hasattr(template, k) and v is not None:
+                setattr(template, k, v)
+        template.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(template)
+        return template
+
+    def delete(self, template_id: int) -> bool:
+        template = self.get_by_id(template_id)
+        if not template:
+            return False
+        self.db.delete(template)
+        self.db.commit()
+        return True
+
+
+class DepositZoneRepository:
+    """Repository pour les zones individuelles"""
+
+    def __init__(self, db):
+        self.db = db
+
+    def create(self, template_id: int, apprenti_id: int, is_open: bool = True, closure_message: str = None):
+        from app.db.sql_models import DepositZone
+        zone = DepositZone(
+            template_id=template_id,
+            apprenti_id=apprenti_id,
+            is_open=is_open,
+            closure_message=closure_message,
+            created_at=datetime.utcnow()
+        )
+        self.db.add(zone)
+        self.db.commit()
+        self.db.refresh(zone)
+        return zone
+
+    def list_by_template(self, template_id: int):
+        from app.db.sql_models import DepositZone
+        stmt = select(DepositZone).where(DepositZone.template_id == template_id).order_by(DepositZone.apprenti_id)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def get_by_id(self, zone_id: int):
+        from app.db.sql_models import DepositZone
+        stmt = select(DepositZone).where(DepositZone.id == zone_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def update(self, zone_id: int, **kwargs):
+        zone = self.get_by_id(zone_id)
+        if not zone:
+            return None
+        for k, v in kwargs.items():
+            if hasattr(zone, k) and v is not None:
+                setattr(zone, k, v)
+        zone.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(zone)
+        return zone
+
+    def toggle_status(self, zone_id: int, is_open: bool, closure_message: str, modified_by: int):
+        zone = self.get_by_id(zone_id)
+        if not zone:
+            return None
+        zone.is_open = is_open
+        zone.closure_message = closure_message
+        zone.last_modified_by = modified_by
+        zone.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(zone)
+        return zone
+
+    def toggle_all_by_template(self, template_id: int, is_open: bool, closure_message: str, modified_by: int) -> int:
+        from app.db.sql_models import DepositZone
+        stmt = select(DepositZone).where(DepositZone.template_id == template_id)
+        result = self.db.execute(stmt)
+        zones = result.scalars().all()
+        count = 0
+        for z in zones:
+            z.is_open = is_open
+            z.closure_message = closure_message
+            z.last_modified_by = modified_by
+            z.updated_at = datetime.utcnow()
+            count += 1
+        self.db.commit()
+        return count
+
+    def get_zone_for_user(self, apprenti_id: int, deposit_type: str):
+        """Retourne la zone d'un apprenti pour le type de dépôt demandé (jointure template)."""
+        from app.db.sql_models import DepositZone, DepositZoneTemplate
+        stmt = select(DepositZone).join(DepositZoneTemplate, DepositZone.template_id == DepositZoneTemplate.id).where(
+            DepositZone.apprenti_id == apprenti_id,
+            DepositZoneTemplate.deposit_type.in_([deposit_type, 'both'])
+        )
+        result = self.db.execute(stmt)
+        return result.scalars().first()
 
     def update_status(self, deliverable_id: int, status: str, reviewed_date: Optional[datetime] = None) -> Optional[Deliverable]:
         """Mettre à jour le statut d'un livrable"""

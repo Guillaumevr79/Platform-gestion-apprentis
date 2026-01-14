@@ -121,3 +121,88 @@ export async function deleteJournalTemplate(id) {
     token
   });
 }
+
+// ===========================
+// Deposit Zone Templates & Zones (Admin / Apprentis)
+// ===========================
+
+export async function listDepositZoneTemplates(promotionId = null) {
+  const token = localStorage.getItem("sigl_token");
+  const params = promotionId ? `?promotion_id=${promotionId}` : "";
+  return apiFetch(`/deposit-zone-templates${params}`, { token });
+}
+
+export async function createDepositZoneTemplate(data) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch("/deposit-zone-templates", {
+    method: "POST",
+    body: JSON.stringify(data),
+    token
+  });
+}
+
+export async function getDepositZoneTemplate(id) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch(`/deposit-zone-templates/${id}`, { token });
+}
+
+export async function updateDepositZoneTemplate(id, data) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch(`/deposit-zone-templates/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+    token
+  });
+}
+
+export async function deleteDepositZoneTemplate(id) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch(`/deposit-zone-templates/${id}`, {
+    method: "DELETE",
+    token
+  });
+}
+
+export async function toggleAllZones(templateId, data) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch(`/deposit-zone-templates/${templateId}/toggle-all`, {
+    method: "POST",
+    body: JSON.stringify(data),
+    token
+  });
+}
+
+export async function listZonesByTemplate(templateId) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch(`/deposit-zone-templates/${templateId}/zones`, { token });
+}
+
+export async function getDepositZone(id) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch(`/deposit-zones/${id}`, { token });
+}
+
+export async function updateDepositZone(id, data) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch(`/deposit-zones/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+    token
+  });
+}
+
+export async function toggleDepositZone(id, data) {
+  const token = localStorage.getItem("sigl_token");
+  return apiFetch(`/deposit-zones/${id}/toggle`, {
+    method: "POST",
+    body: JSON.stringify(data),
+    token
+  });
+}
+
+// Endpoint used by apprentis to check if they can deposit for a given type (e.g., "journal" or "deliverable")
+export async function getDepositStatus(depositType) {
+  const token = localStorage.getItem("sigl_token");
+  const params = depositType ? `?deposit_type=${encodeURIComponent(depositType)}` : "";
+  return apiFetch(`/deposit-zones/status${params}`, { token });
+}

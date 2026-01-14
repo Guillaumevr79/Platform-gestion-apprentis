@@ -54,7 +54,9 @@ async def create_user(
             first_name=user_data.first_name,
             last_name=user_data.last_name,
             role=user_data.role,
-            created_by=str(current_user.id)
+            created_by=str(current_user.id),
+            etablissement_id=getattr(user_data, 'etablissement_id', None),
+            promotion_id=getattr(user_data, 'promotion_id', None)
         )
         user_response = UserResponse.from_orm(user)
         # Ajouter le mot de passe temporaire à la réponse

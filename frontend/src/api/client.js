@@ -24,8 +24,8 @@ export async function apiFetch(path, { token, headers, skipAuthHandling = false,
     if (response.status === 401 && token && !skipAuthHandling) {
       await notifyUnauthorized();
     }
-    const detail = typeof data === "string" ? data : data?.detail;
-    throw new Error(detail || JSON.stringify(data) || "Une erreur est survenue");
+    const errorMessage = typeof data === "string" ? data : (data?.detail ? JSON.stringify(data.detail) : JSON.stringify(data));
+    throw new Error(errorMessage || "Une erreur est survenue");
   }
 
   return data;

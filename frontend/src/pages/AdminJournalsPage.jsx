@@ -70,7 +70,11 @@ export function AdminJournalsPage() {
 
       setError(null);
     } catch (err) {
-      setError("Erreur lors du chargement des données");
+      if (err?.message === 'Failed to fetch') {
+        setError("Impossible de joindre le backend (Failed to fetch). Vérifiez qu'il est démarré et que VITE_API_URL pointe vers http://localhost:8000/api");
+      } else {
+        setError(`Erreur lors du chargement des données: ${err?.message || err}`);
+      }
       console.error(err);
     } finally {
       setLoading(false);
@@ -176,6 +180,7 @@ export function AdminJournalsPage() {
     try {
       const payload = {
         promotion_id: parseInt(formData.promotion_id),
+        etablissement_id: parseInt(formData.etablissement_id),
         title: formData.title,
         description: formData.description,
         school_level: formData.school_level,
@@ -197,7 +202,8 @@ export function AdminJournalsPage() {
       resetForm();
       setError(null);
     } catch (err) {
-      setError(`Erreur lors de ${editingTemplate ? 'la modification' : 'la création'} du template`);
+      const serverMsg = err?.message || String(err);
+      setError(`Erreur lors de ${editingTemplate ? 'la modification' : 'la création'} du template: ${serverMsg}`);
       console.error(err);
     }
   }

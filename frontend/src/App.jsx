@@ -1,3 +1,4 @@
+
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { LoginPage } from "./pages/LoginPage.jsx";
@@ -12,6 +13,7 @@ import { CoordinatriceRelationsPage } from "./pages/CoordinatriceRelationsPage.j
 import { AdminEtablissementsPage } from "./pages/AdminEtablissementsPage.jsx";
 import { AdminPromotionsPage } from "./pages/AdminPromotionsPage.jsx";
 import { AdminJournalsPage } from "./pages/AdminJournalsPage.jsx";
+import CoordinatriceDepositZonesPage from "./pages/CoordinatriceDepositZonesPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import { ApprentiProfile } from "./pages/ApprentiProfile.jsx";
@@ -54,6 +56,7 @@ export default function App() {
           <Route path="/coordinatrice/etablissements" element={<AdminEtablissementsPage />} />
           <Route path="/coordinatrice/promotions" element={<AdminPromotionsPage />} />
           <Route path="/coordinatrice/journals" element={<AdminJournalsPage />} />
+          <Route path="/coordinatrice/deposit-zones" element={<CoordinatriceDepositZonesPage />} />
           <Route path="/coordinatrice/admin/users" element={<AdminUsersPage />} />
         </Route>
 
