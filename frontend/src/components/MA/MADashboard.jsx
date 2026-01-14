@@ -212,6 +212,9 @@ const MADashboard = () => {
         <button
           className={`tab ${activeTab === 'apprentis' ? 'active' : ''}`}
           onClick={() => setActiveTab('apprentis')}
+          role="tab"
+          aria-selected={activeTab === 'apprentis'}
+          aria-controls="apprentis-panel"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -225,6 +228,9 @@ const MADashboard = () => {
         <button
           className={`tab ${activeTab === 'journals' ? 'active' : ''}`}
           onClick={() => setActiveTab('journals')}
+          role="tab"
+          aria-selected={activeTab === 'journals'}
+          aria-controls="journals-panel"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -238,6 +244,9 @@ const MADashboard = () => {
         <button
           className={`tab ${activeTab === 'deliverables' ? 'active' : ''}`}
           onClick={() => setActiveTab('deliverables')}
+          role="tab"
+          aria-selected={activeTab === 'deliverables'}
+          aria-controls="deliverables-panel"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -248,6 +257,9 @@ const MADashboard = () => {
         <button
           className={`tab ${activeTab === 'competences' ? 'active' : ''}`}
           onClick={() => setActiveTab('competences')}
+          role="tab"
+          aria-selected={activeTab === 'competences'}
+          aria-controls="competences-panel"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -259,6 +271,9 @@ const MADashboard = () => {
         <button
           className={`tab ${activeTab === 'new-competences' ? 'active' : ''}`}
           onClick={() => setActiveTab('new-competences')}
+          role="tab"
+          aria-selected={activeTab === 'new-competences'}
+          aria-controls="new-competences-panel"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
@@ -268,6 +283,9 @@ const MADashboard = () => {
         <button
           className={`tab ${activeTab === 'calendar' ? 'active' : ''}`}
           onClick={() => setActiveTab('calendar')}
+          role="tab"
+          aria-selected={activeTab === 'calendar'}
+          aria-controls="calendar-panel"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -280,7 +298,7 @@ const MADashboard = () => {
       </div>
 
       {/* Contenu des onglets */}
-      <div className="tab-content">
+      <div className="tab-content" role="tabpanel" id={`${activeTab}-panel`}>
         {activeTab === 'apprentis' && (
           <>
             <MAStatistics apprentis={filteredApprentis} selectedApprenti={selectedApprenti} />
