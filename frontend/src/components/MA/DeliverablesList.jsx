@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getApprentiDeliverables, approveDeliverable, rejectDeliverable, resetDeliverable } from '../../api/deliverables';
-import { getDeliverableComments, createComment } from '../../api/comments';
+import { getDeliverableComments } from '../../api/comments';
+import CommentsSection from './CommentsSection';
 import ConfirmModal from '../common/ConfirmModal';
 import './DeliverablesList.css';
 
@@ -17,9 +18,6 @@ const DeliverablesList = ({ apprentiId, token }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedDeliverable, setSelectedDeliverable] = useState(null);
-  const [comments, setComments] = useState([]);
-  const [newComment, setNewComment] = useState('');
-  const [submittingComment, setSubmittingComment] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   
   // États pour les modales de confirmation
@@ -52,38 +50,8 @@ const DeliverablesList = ({ apprentiId, token }) => {
     }
   };
 
-  const loadComments = async (deliverableId) => {
-    try {
-      const data = await getDeliverableComments(deliverableId, token);
-      setComments(data);
-    } catch (err) {
-      console.error('Erreur lors du chargement des commentaires:', err);
-    }
-  };
-
   const handleDeliverableClick = (deliverable) => {
     setSelectedDeliverable(deliverable);
-    loadComments(deliverable.id);
-  };
-
-  const handleAddComment = async (e) => {
-    e.preventDefault();
-    if (!newComment.trim()) return;
-
-    try {
-      setSubmittingComment(true);
-      await createComment({
-        content: newComment,
-        deliverable_id: selectedDeliverable.id
-      }, token);
-      setNewComment('');
-      loadComments(selectedDeliverable.id);
-    } catch (err) {
-      console.error('Erreur lors de l\'ajout du commentaire:', err);
-      alert('Erreur lors de l\'ajout du commentaire');
-    } finally {
-      setSubmittingComment(false);
-    }
   };
 
   const handleApprove = () => {
@@ -372,35 +340,13 @@ const DeliverablesList = ({ apprentiId, token }) => {
           </div>
 
           <div className="comments-section">
-            <h4>Commentaires ({comments.length})</h4>
-            <div className="comments-list">
-              {comments.map(comment => (
-                <div key={comment.id} className="comment">
-                  <div className="comment-header">
-                    <strong>{comment.author?.prenom} {comment.author?.nom}</strong>
-                    <span className="comment-date">{formatDate(comment.created_at)}</span>
-                  </div>
-                  <p>{comment.content}</p>
-                </div>
-              ))}
-            </div>
-
-            <form className="comment-form" onSubmit={handleAddComment}>
-              <textarea
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Ajouter un commentaire..."
-                rows="3"
-                disabled={submittingComment}
-              />
-              <button
-                type="submit"
-                className="btn-submit"
-                disabled={submittingComment || !newComment.trim()}
-              >
-                {submittingComment ? 'Envoi...' : 'Commenter'}
-              </button>
-            </form>
+            <CommentsSection
+              targetId={selectedDeliverable.id}
+              targetType="deliverable"
+              initialComments={[]}
+              token={token}
+              currentUser={{}}
+            />
           </div>
         </div>
       )}
