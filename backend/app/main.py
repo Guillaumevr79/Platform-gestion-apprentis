@@ -14,11 +14,12 @@ from app.repositories.sql_repositories import (
     UserRepository, RevokedTokenRepository, JournalRepository,
     DeliverableRepository, CommentRepository, CompetenceRepository,
     SchoolCalendarRepository, CompetenceTemplateRepository,
-    CompetenceEvaluationRepository
+    CompetenceEvaluationRepository, DepositZoneTemplateRepository,
+    DepositZoneRepository
 )
 from app.routes import (
     auth, health, resources, users, relations, journals, deliverables,
-    comments, competences, calendar, competence_evaluations, competence_templates, admin
+    comments, competences, calendar, competence_evaluations, competence_templates, admin, super_admin, deposit_zones
 )
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
@@ -30,6 +31,7 @@ from app.services.competence_service import CompetenceService
 from app.services.calendar_service import CalendarService
 from app.services.competence_evaluation_service import CompetenceEvaluationService
 from app.services.competence_template_service import CompetenceTemplateService
+from app.services.deposit_zone_service import DepositZoneService
 
 
 @asynccontextmanager
@@ -70,6 +72,10 @@ async def lifespan(app: FastAPI):
             competence_template_repository,
             user_repository
         )
+        # Deposit zones repositories & service
+        deposit_zone_template_repository = DepositZoneTemplateRepository(db)
+        deposit_zone_repository = DepositZoneRepository(db)
+        deposit_zone_service = DepositZoneService(deposit_zone_template_repository, deposit_zone_repository, user_repository)
         
         # State management
         app.state.db = db
@@ -86,6 +92,7 @@ async def lifespan(app: FastAPI):
         app.state.calendar_service = calendar_service
         app.state.competence_evaluation_service = competence_evaluation_service
         app.state.competence_template_service = competence_template_service
+        app.state.deposit_zone_service = deposit_zone_service
 
         # Create admin user if configured
         if settings.admin_email and settings.admin_password:
@@ -128,6 +135,7 @@ app.include_router(relations.router, prefix=settings.api_prefix)
 app.include_router(journals.router, prefix=settings.api_prefix)
 app.include_router(deliverables.router, prefix=settings.api_prefix)
 app.include_router(comments.router, prefix=settings.api_prefix)
+app.include_router(deposit_zones.router, prefix=settings.api_prefix)
 # Nouveau système de compétences (grille partagée) - AVANT l'ancien router
 app.include_router(competence_templates.router, prefix=settings.api_prefix)
 app.include_router(competence_evaluations.router, prefix=settings.api_prefix)
@@ -136,6 +144,7 @@ app.include_router(competences.router, prefix=settings.api_prefix)
 app.include_router(calendar.router, prefix=settings.api_prefix)
 # Routes d'administration
 app.include_router(admin.router, prefix=settings.api_prefix, tags=["admin"])
+app.include_router(super_admin.router, prefix=settings.api_prefix, tags=["super-admin"])
 
 
 @app.middleware("http")

@@ -35,6 +35,9 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     """Schéma pour la création d'un utilisateur par la coordinatrice"""
+    etablissement_id: Optional[int] = None
+    promotion_id: Optional[int] = None
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -42,6 +45,8 @@ class UserCreate(UserBase):
                 "first_name": "Jean",
                 "last_name": "Dupont",
                 "role": "apprenti",
+                "etablissement_id": 1,
+                "promotion_id": 2
             }
         }
     )
@@ -57,6 +62,7 @@ class UserPublic(UserBase):
     model_config = ConfigDict(populate_by_name=True)
     id: str
     etablissement_id: Optional[int] = None
+    promotion_id: Optional[int] = None
     # Indique si l'utilisateur se connecte avec un mot de passe temporaire
     # (doit forcer le changement au premier login)
     is_temp_password: Optional[bool] = False
@@ -83,6 +89,8 @@ class UserUpdate(BaseModel):
     last_name: Optional[str] = None
     phone: Optional[str] = None
     is_active: Optional[bool] = None
+    etablissement_id: Optional[int] = None
+    promotion_id: Optional[int] = None
     
     model_config = ConfigDict(
         json_schema_extra={
@@ -91,6 +99,8 @@ class UserUpdate(BaseModel):
                 "last_name": "Dupont",
                 "phone": "+33612345678",
                 "is_active": True,
+                "etablissement_id": 1,
+                "promotion_id": 2
             }
         }
     )

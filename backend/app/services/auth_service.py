@@ -127,6 +127,9 @@ class AuthService:
             "is_temp_password": bool(getattr(user, "is_temp_password", False)),
             "is_active": bool(getattr(user, "is_active", False)),
             "last_login": user.last_login_at.isoformat() if getattr(user, "last_login_at", None) else None,
+            # Assignment fields
+            "etablissement_id": getattr(user, "etablissement_id", None),
+            "promotion_id": getattr(user, "promotion_id", None),
             # Profile fields
             "civility": getattr(user, "civility", None),
             "phone": getattr(user, "phone", None),

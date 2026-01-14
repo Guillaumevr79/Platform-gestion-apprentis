@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { createUser } from "../../api/users";
+import { listEtablissements } from "../../api/admin";
+import { listPromotions } from "../../api/admin";
 import "./Dashboard.css";
 
 const ROLES = [
@@ -13,12 +15,14 @@ const ROLES = [
 ];
 
 export default function CreateUserForm({ onUserCreated }) {
-  const { token } = useAuth();
+  const { token, user: currentUser } = useAuth();
   const [formData, setFormData] = useState({
     email: "",
     firstName: "",
     lastName: "",
     role: "apprenti",
+    etablissement_id: "",
+    promotion_id: ""
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -26,6 +30,55 @@ export default function CreateUserForm({ onUserCreated }) {
   const [tempPassword, setTempPassword] = useState(null);
   const [toast, setToast] = useState(null);
   const [copyStatus, setCopyStatus] = useState(null);
+  const [etablissements, setEtablissements] = useState([]);
+  const [promotions, setPromotions] = useState([]);
+  const [etabDisabled, setEtabDisabled] = useState(false);
+
+  // Load etablissements
+  React.useEffect(() => {
+    let mounted = true;
+    async function fetchEtabs() {
+      try {
+        const data = await listEtablissements();
+        if (mounted) {
+          // If current user is a coordinatrice, restrict to her etablissement
+          if (currentUser && currentUser.role === 'coordinatrice') {
+            // If coordinator has an etablissement_id, use only that
+            if (currentUser.etablissement_id) {
+              setEtablissements(data.filter(e => e.id === currentUser.etablissement_id));
+              setFormData(prev => ({ ...prev, etablissement_id: String(currentUser.etablissement_id) }));
+              setEtabDisabled(true);
+              // Load promotions for the coordinator's etab
+              fetchPromotionsForEtab(String(currentUser.etablissement_id));
+            } else {
+              // Coordinator without etablissement (edge case) - show full list but keep select enabled
+              setEtablissements(data);
+            }
+          } else {
+            setEtablissements(data);
+          }
+        }
+      } catch (err) {
+        // ignore
+      }
+    }
+    fetchEtabs();
+    return () => { mounted = false };
+  }, [currentUser]);
+
+  // Fetch promotions for a given etablissement
+  async function fetchPromotionsForEtab(etabId) {
+    try {
+      if (!etabId) {
+        setPromotions([]);
+        return;
+      }
+      const promos = await listPromotions(parseInt(etabId));
+      setPromotions(promos || []);
+    } catch (err) {
+      setPromotions([]);
+    }
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -46,6 +99,12 @@ export default function CreateUserForm({ onUserCreated }) {
         last_name: formData.lastName,
         role: formData.role,
       };
+
+      if (formData.role === 'apprenti') {
+        if (formData.etablissement_id) payload.etablissement_id = parseInt(formData.etablissement_id);
+        if (formData.promotion_id) payload.promotion_id = parseInt(formData.promotion_id);
+      }
+
       const response = await createUser(token, payload);
       setSuccess("Utilisateur créé avec succès !");
       if (response.temporary_password) {
@@ -59,7 +118,10 @@ export default function CreateUserForm({ onUserCreated }) {
         firstName: "",
         lastName: "",
         role: "apprenti",
+        etablissement_id: "",
+        promotion_id: ""
       });
+      setPromotions([]);
       if (onUserCreated) {
         onUserCreated();
       }
@@ -78,6 +140,12 @@ export default function CreateUserForm({ onUserCreated }) {
       ...prev,
       [id]: value
     }));
+
+    // When etablissement changes, load promotions for it and reset promotion selection
+    if (id === 'etablissement_id') {
+      setFormData(prev => ({ ...prev, promotion_id: '' }));
+      fetchPromotionsForEtab(value);
+    }
   };
 
   return (
@@ -135,12 +203,53 @@ export default function CreateUserForm({ onUserCreated }) {
             ))}
           </select>
         </div>
+
+        {formData.role === 'apprenti' && (
+          <>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label htmlFor="etablissement_id">Établissement</label>
+              {etabDisabled ? (
+                // Show readonly field for coordinatrice assigned etablissement
+                <input className="form-control" type="text" value={(etablissements[0] && etablissements[0].name) || ''} disabled />
+              ) : (
+                <select
+                  className="form-control"
+                  id="etablissement_id"
+                  value={formData.etablissement_id}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">-- Sélectionner un établissement --</option>
+                  {etablissements.map(e => (
+                    <option key={e.id} value={e.id}>{e.name}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label htmlFor="promotion_id">Promotion</label>
+              <select
+                className="form-control"
+                id="promotion_id"
+                value={formData.promotion_id}
+                onChange={handleChange}
+              >
+                <option value="">-- Sélectionner une promotion (optionnel) --</option>
+                {promotions.map(p => (
+                  <option key={p.id} value={p.id}>{p.name} ({p.year})</option>
+                ))}
+              </select>
+            </div>
+
+          </>
+        )}
         
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem' }}>
           <button className="btn" type="submit" disabled={loading} style={{ width: 'auto' }}>
             {loading ? "Création en cours..." : "Créer l'utilisateur"}
           </button>
-        </div>
+        </div> 
 
         {error && <div className="alert alert-error">{error}</div>}
         {success && (

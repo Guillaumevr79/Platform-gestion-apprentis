@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from datetime import datetime, timedelta
 
 from app.dependencies.auth import get_current_user
-from app.db.sql_models import User, UserRole, Etablissement, Promotion, JournalTemplate
+from app.db.sql_models import User, UserRole, Etablissement, Promotion, JournalTemplate, JournalDeFormation
 from app.schemas.etablissement import EtablissementCreate, EtablissementUpdate, EtablissementResponse
 from app.schemas.promotion import PromotionCreate, PromotionUpdate, PromotionResponse
 from app.schemas.journal import (
@@ -373,6 +373,38 @@ async def create_journal_template(
     db.commit()
     db.refresh(template)
 
+    # Créer un journal en brouillon pour chaque apprenti de la promotion
+    from app.db.sql_models import User as UserModel
+    apprentis = db.query(UserModel).filter(
+        UserModel.role == UserRole.APPRENTI,
+        UserModel.promotion_id == template.promotion_id
+    ).all()
+
+    created = 0
+    from app.db.sql_models import JournalDeFormation as JournalModel
+    for apprenti in apprentis:
+        # Eviter de créer un doublon si un journal existe déjà pour ce template et cet apprenti
+        existing = db.query(JournalModel).filter(
+            JournalModel.template_id == template.id,
+            JournalModel.apprenti_id == apprenti.id
+        ).first()
+        if existing:
+            continue
+
+        journal = JournalModel(
+            template_id=template.id,
+            apprenti_id=apprenti.id,
+            date=datetime.utcnow(),
+            status='draft',
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow()
+        )
+        db.add(journal)
+        created += 1
+
+    if created:
+        db.commit()
+
     return JournalTemplateResponse.model_validate(template)
 
 
@@ -541,6 +573,29 @@ async def update_user(
         user.phone = user_data.phone
     if user_data.is_active is not None:
         user.is_active = user_data.is_active
+
+    # Allow updating etablissement_id and promotion_id (with validation)
+    if getattr(user_data, 'etablissement_id', None) is not None:
+        etab = db.query(Etablissement).filter(Etablissement.id == user_data.etablissement_id).first()
+        if not etab:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Établissement introuvable")
+        if current_user.role == UserRole.COORDINATRICE and etab.id != current_user.etablissement_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Vous ne pouvez affecter des utilisateurs qu'à votre établissement")
+        user.etablissement_id = user_data.etablissement_id
+
+    if getattr(user_data, 'promotion_id', None) is not None:
+        promo = db.query(Promotion).filter(Promotion.id == user_data.promotion_id).first()
+        if not promo:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Promotion introuvable")
+        # If an etablissement_id was provided, verify the promotion belongs to it
+        if user.etablissement_id and promo.etablissement_id != user.etablissement_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La promotion n'appartient pas à l'établissement sélectionné")
+        # If etablissement not set but promo provides one, set user's etablissement to promotion's
+        if not user.etablissement_id:
+            if current_user.role == UserRole.COORDINATRICE and promo.etablissement_id != current_user.etablissement_id:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Vous ne pouvez affecter des utilisateurs à une promotion hors de votre établissement")
+            user.etablissement_id = promo.etablissement_id
+        user.promotion_id = user_data.promotion_id
     
     user.updated_at = datetime.utcnow()
     db.commit()

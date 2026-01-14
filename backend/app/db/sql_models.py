@@ -56,11 +56,14 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     last_login_at = Column(DateTime, nullable=True)
     etablissement_id = Column(Integer, ForeignKey('etablissements.id', ondelete='SET NULL'), nullable=True)
+    # Optional relation to Promotion (an apprenti may belong to a promotion)
+    promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='SET NULL'), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
     etablissement = relationship("Etablissement", back_populates="users")
+    promotion = relationship("Promotion")
     apprentis_relations = relationship(
         "User",
         secondary=apprenti_responsable_table,
@@ -132,6 +135,48 @@ class Promotion(Base):
     etablissement = relationship("Etablissement", back_populates="promotions")
     journal_templates = relationship("JournalTemplate", back_populates="promotion", cascade="all, delete")
     calendar_events = relationship("SchoolCalendar", back_populates="promotion")
+
+
+# ===========================
+# Zones de dépôt (CA7)
+# ===========================
+class DepositZoneTemplate(Base):
+    """Modèle pour les templates de zones de dépôt créés par la coordinatrice pour une promotion."""
+    __tablename__ = 'deposit_zone_templates'
+
+    id = Column(Integer, primary_key=True, index=True)
+    promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=False)
+    name = Column(String(255), nullable=False)
+    description = Column(String(1000), nullable=True)
+    deposit_type = Column(String(50), nullable=False)  # 'journal', 'deliverable', 'both'
+    start_date = Column(DateTime, nullable=True)
+    end_date = Column(DateTime, nullable=True)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    promotion = relationship("Promotion")
+    creator = relationship("User", foreign_keys=[created_by])
+    zones = relationship("DepositZone", back_populates="template", cascade="all, delete")
+
+
+class DepositZone(Base):
+    """Modèle pour les zones individuelles basées sur un template (par apprenti)."""
+    __tablename__ = 'deposit_zones'
+
+    id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey('deposit_zone_templates.id', ondelete='CASCADE'), nullable=False)
+    apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    is_open = Column(Boolean, default=True)
+    closure_message = Column(String(500), nullable=True)
+    last_modified_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    template = relationship("DepositZoneTemplate", back_populates="zones")
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
 
 
 class Entreprise(Base):

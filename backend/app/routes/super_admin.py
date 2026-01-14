@@ -12,8 +12,7 @@ from app.db.sql_models import User, UserRole, Etablissement
 from app.schemas.etablissement import (
     EtablissementCreate,
     EtablissementUpdate,
-    EtablissementResponse,
-    CoordinatriceAssignment
+    EtablissementResponse
 )
 
 router = APIRouter()

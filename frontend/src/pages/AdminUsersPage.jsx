@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../hooks/useAuth.js';
 import { Edit2, Trash2, Plus } from 'react-feather';
+import { listEtablissements, listPromotions } from '../api/admin';
 
 const styles = `
   .admin-page {
@@ -229,15 +231,27 @@ const styles = `
 `;
 
 export default function AdminUsersPage() {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
   const [showForm, setShowForm] = useState(false);
+  const [etablissements, setEtablissements] = useState([]);
+  const [promotions, setPromotions] = useState([]);
 
   useEffect(() => {
     fetchUsers();
+    // load etablissements
+    (async function(){
+      try {
+        const data = await listEtablissements();
+        setEtablissements(data || []);
+      } catch (e) {
+        // ignore
+      }
+    })();
   }, []);
 
   const fetchUsers = async () => {
@@ -245,7 +259,7 @@ export default function AdminUsersPage() {
       setLoading(true);
       const response = await fetch('http://localhost:8000/api/users', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('sigl_token')}`
         }
       });
 
@@ -262,14 +276,29 @@ export default function AdminUsersPage() {
     }
   };
 
-  const startEdit = (user) => {
+  const startEdit = async (user) => {
     setEditingId(user.id);
     setEditData({
       first_name: user.first_name || '',
       last_name: user.last_name || '',
       phone: user.phone || '',
-      is_active: user.is_active !== false
+      is_active: user.is_active !== false,
+      etablissement_id: user.etablissement_id || '',
+      promotion_id: user.promotion_id || ''
     });
+
+    // Load promotions for this user's etablissement
+    if (user.etablissement_id) {
+      try {
+        const res = await fetch(`http://localhost:8000/api/promotions?etablissement_id=${user.etablissement_id}`);
+        const data = await res.json();
+        setPromotions(data || []);
+      } catch (e) {
+        setPromotions([]);
+      }
+    } else {
+      setPromotions([]);
+    }
   };
 
   const cancelEdit = () => {
@@ -279,13 +308,20 @@ export default function AdminUsersPage() {
 
   const saveEdit = async (userId) => {
     try {
-      const response = await fetch(`http://localhost:8000/api/users/${userId}`, {
+      const payload = { ...editData };
+    // Convert empty strings to null for optional fields
+    if (payload.etablissement_id === '') payload.etablissement_id = null;
+    if (payload.promotion_id === '') payload.promotion_id = null;
+    if (payload.etablissement_id !== null && payload.etablissement_id !== undefined) payload.etablissement_id = parseInt(payload.etablissement_id);
+    if (payload.promotion_id !== null && payload.promotion_id !== undefined) payload.promotion_id = payload.promotion_id === null ? null : parseInt(payload.promotion_id);
+
+    const response = await fetch(`http://localhost:8000/api/users/${userId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('sigl_token')}`
         },
-        body: JSON.stringify(editData)
+        body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
@@ -311,6 +347,17 @@ export default function AdminUsersPage() {
       'super_admin': 'Super Admin'
     };
     return roleMap[role] || role;
+  };
+
+  const getEtablissementName = (etabId) => {
+    const etab = etablissements.find(e => String(e.id) === String(etabId));
+    return etab ? etab.name : '-';
+  };
+
+  const getPromotionDisplay = (promoId) => {
+    if (!promoId) return '-';
+    const promo = promotions.find(p => String(p.id) === String(promoId));
+    return promo ? `${promo.name} (${promo.year})` : `#${promoId}`;
   };
 
   if (loading) return <div className="admin-page"><p>Chargement...</p></div>;
@@ -354,6 +401,53 @@ export default function AdminUsersPage() {
                   onChange={(e) => setEditData({...editData, phone: e.target.value})}
                   className="form-input"
                 />
+                <div>
+                  <label>Établissement</label>
+                  <select
+                    value={editData.etablissement_id}
+                    onChange={async (e) => {
+                      const val = e.target.value;
+                      setEditData({...editData, etablissement_id: val, promotion_id: ''});
+                      if (val) {
+                        try {
+                          const res = await fetch(`http://localhost:8000/api/promotions?etablissement_id=${val}`);
+                          const data = await res.json();
+                          setPromotions(data || []);
+                        } catch (err) {
+                          setPromotions([]);
+                        }
+                      } else {
+                        setPromotions([]);
+                      }
+                    }}
+                    className="form-input"
+                  >
+                    <option value="">-- Aucun --</option>
+                    { (currentUser && currentUser.role === 'coordinatrice') ? (
+                      // Coordinatrice can only assign within her etablissement
+                      etablissements.filter(e => e.id === currentUser.etablissement_id).map(e => (
+                        <option key={e.id} value={e.id}>{e.name}</option>
+                      ))
+                    ) : (
+                      etablissements.map(e => (
+                        <option key={e.id} value={e.id}>{e.name}</option>
+                      ))
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label>Promotion</label>
+                  <select
+                    value={editData.promotion_id}
+                    onChange={(e) => setEditData({...editData, promotion_id: e.target.value})}
+                    className="form-input"
+                  >
+                    <option value="">-- Aucun --</option>
+                    {promotions.map(p => (
+                      <option key={p.id} value={p.id}>{p.name} ({p.year})</option>
+                    ))}
+                  </select>
+                </div>
                 <label className="checkbox-label">
                   <input
                     type="checkbox"
@@ -378,6 +472,8 @@ export default function AdminUsersPage() {
                   <p className="user-email">{user.email}</p>
                   <p className="user-role">{getRoleDisplay(user.role)}</p>
                   {user.phone && <p className="user-phone">{user.phone}</p>}
+                  {user.etablissement_id && <p className="user-meta">Établissement: {getEtablissementName(user.etablissement_id)}</p>}
+                  {user.promotion_id && <p className="user-meta">Promotion: {getPromotionDisplay(user.promotion_id)}</p>}
                   <p className={`user-status ${user.is_active ? 'active' : 'inactive'}`}>
                     {user.is_active ? 'Actif' : 'Inactif'}
                   </p>
