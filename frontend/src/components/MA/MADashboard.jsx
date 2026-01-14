@@ -20,6 +20,8 @@ const MADashboard = () => {
   const [activeTab, setActiveTab] = useState('apprentis'); // apprentis, journals, deliverables, competences, new-competences, calendar
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState('selector'); // selector ou cards
 
   useEffect(() => {
     if (token && user) {
@@ -50,6 +52,14 @@ const MADashboard = () => {
     console.log('Changement d\'apprenti:', apprenti);
     setSelectedApprenti(apprenti);
   };
+
+  // Filtrer les apprentis selon la recherche
+  const filteredApprentis = apprentis.filter(a => {
+    const fullName = `${a.first_name} ${a.last_name}`.toLowerCase();
+    const email = a.email.toLowerCase();
+    const query = searchQuery.toLowerCase();
+    return fullName.includes(query) || email.includes(query);
+  });
 
   // Log pour debug
   useEffect(() => {
@@ -102,28 +112,98 @@ const MADashboard = () => {
   return (
     <div className="ma-dashboard">
       <div className="ma-dashboard-header">
-        <h2>Suivi des Apprentis</h2>
-        <div className="apprenti-selector">
-          <label htmlFor="apprenti-select">Sélectionner un apprenti</label>
-          <select
-            id="apprenti-select"
-            value={selectedApprenti?.id?.toString() || ''}
-            onChange={(e) => {
-              const selectedId = e.target.value;
-              const apprenti = apprentis.find(a => a.id.toString() === selectedId);
-              if (apprenti) {
-                handleApprentiChange(apprenti);
-              }
-            }}
-          >
-            {apprentis.map(apprenti => (
-              <option key={apprenti.id} value={apprenti.id.toString()}>
-                {apprenti.first_name} {apprenti.last_name} - {apprenti.email}
-              </option>
-            ))}
-          </select>
-          <span className="apprenti-count">{apprentis.length} apprenti{apprentis.length > 1 ? 's' : ''}</span>
+        <div className="header-top">
+          <h2>Suivi des Apprentis</h2>
+          <div className="view-toggle">
+            <button 
+              className={`view-btn ${viewMode === 'selector' ? 'active' : ''}`}
+              onClick={() => setViewMode('selector')}
+              title="Vue liste"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+            </button>
+            <button 
+              className={`view-btn ${viewMode === 'cards' ? 'active' : ''}`}
+              onClick={() => setViewMode('cards')}
+              title="Vue grille"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+            </button>
+          </div>
         </div>
+
+        {viewMode === 'selector' ? (
+          <div className="apprenti-selector">
+            <div className="search-box">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.35-4.35"></path>
+              </svg>
+              <input
+                type="text"
+                placeholder="Rechercher un apprenti..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="search-input"
+              />
+              {searchQuery && (
+                <button className="clear-search" onClick={() => setSearchQuery('')}>✕</button>
+              )}
+            </div>
+            <select
+              className="apprenti-select"
+              value={selectedApprenti?.id?.toString() || ''}
+              onChange={(e) => {
+                const selectedId = e.target.value;
+                const apprenti = filteredApprentis.find(a => a.id.toString() === selectedId);
+                if (apprenti) {
+                  handleApprentiChange(apprenti);
+                }
+              }}
+            >
+              <option value="">Sélectionner un apprenti</option>
+              {filteredApprentis.map(apprenti => (
+                <option key={apprenti.id} value={apprenti.id.toString()}>
+                  {apprenti.first_name} {apprenti.last_name} - {apprenti.email}
+                </option>
+              ))}
+            </select>
+            <span className="apprenti-count">
+              {filteredApprentis.length}/{apprentis.length}
+            </span>
+          </div>
+        ) : (
+          <div className="apprenti-search">
+            <div className="search-box">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.35-4.35"></path>
+              </svg>
+              <input
+                type="text"
+                placeholder="Rechercher un apprenti..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="search-input"
+              />
+              {searchQuery && (
+                <button className="clear-search" onClick={() => setSearchQuery('')}>✕</button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Onglets */}
@@ -139,6 +219,7 @@ const MADashboard = () => {
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
           Mes apprentis
+          {viewMode === 'cards' && <span className="tab-count">{filteredApprentis.length}</span>}
         </button>
         <button
           className={`tab ${activeTab === 'journals' ? 'active' : ''}`}
@@ -200,22 +281,80 @@ const MADashboard = () => {
       {/* Contenu des onglets */}
       <div className="tab-content">
         {activeTab === 'apprentis' && (
-          <TutorApprentis />
+          viewMode === 'cards' ? (
+            <div className="apprentis-grid">
+              {filteredApprentis.length > 0 ? (
+                filteredApprentis.map(apprenti => (
+                  <div
+                    key={apprenti.id}
+                    className={`apprenti-card ${selectedApprenti?.id === apprenti.id ? 'selected' : ''}`}
+                    onClick={() => handleApprentiChange(apprenti)}
+                  >
+                    <div className="apprenti-card-header">
+                      <div className="apprenti-avatar">
+                        {apprenti.first_name?.charAt(0)}{apprenti.last_name?.charAt(0)}
+                      </div>
+                      <div className="apprenti-info">
+                        <h3>{apprenti.first_name} {apprenti.last_name}</h3>
+                        <p>{apprenti.email}</p>
+                      </div>
+                    </div>
+                    {selectedApprenti?.id === apprenti.id && (
+                      <div className="card-footer">
+                        <span className="selected-badge">Sélectionné</span>
+                      </div>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div className="no-results">
+                  <p>Aucun apprenti trouvé</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <TutorApprentis />
+          )
         )}
         {activeTab === 'journals' && selectedApprenti && (
           <JournalsList key={`journals-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} />
         )}
+        {activeTab === 'journals' && !selectedApprenti && (
+          <div className="empty-state">
+            <p>Sélectionnez un apprenti pour voir ses journaux</p>
+          </div>
+        )}
         {activeTab === 'deliverables' && selectedApprenti && (
           <DeliverablesList key={`deliverables-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} />
+        )}
+        {activeTab === 'deliverables' && !selectedApprenti && (
+          <div className="empty-state">
+            <p>Sélectionnez un apprenti pour voir ses livrables</p>
+          </div>
         )}
         {activeTab === 'competences' && selectedApprenti && (
           <CompetencesList key={`competences-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} />
         )}
+        {activeTab === 'competences' && !selectedApprenti && (
+          <div className="empty-state">
+            <p>Sélectionnez un apprenti pour voir ses compétences</p>
+          </div>
+        )}
         {activeTab === 'new-competences' && selectedApprenti && (
           <NewCompetenceView key={`new-competences-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} />
         )}
+        {activeTab === 'new-competences' && !selectedApprenti && (
+          <div className="empty-state">
+            <p>Sélectionnez un apprenti pour voir ses évaluations</p>
+          </div>
+        )}
         {activeTab === 'calendar' && selectedApprenti && (
           <CalendarView key={`calendar-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} />
+        )}
+        {activeTab === 'calendar' && !selectedApprenti && (
+          <div className="empty-state">
+            <p>Sélectionnez un apprenti pour voir son calendrier</p>
+          </div>
         )}
       </div>
     </div>
