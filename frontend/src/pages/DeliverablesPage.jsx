@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { apiFetch } from "../api/client";
+import { getDepositStatus } from "../api/admin.js";
 import "../styles/deliverables.css";
 
 export function DeliverablesPage() {
@@ -8,12 +9,23 @@ export function DeliverablesPage() {
   const [deliverables, setDeliverables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [depositStatus, setDepositStatus] = useState(null);
 
   useEffect(() => {
     if (token) {
       fetchDeliverables();
+      fetchDepositStatus();
     }
   }, [token]);
+
+  const fetchDepositStatus = async () => {
+    try {
+      const status = await getDepositStatus('deliverable');
+      setDepositStatus(status);
+    } catch (err) {
+      console.error('Erreur lors de la récupération du statut des zones de dépôt:', err);
+    }
+  };
 
   const fetchDeliverables = async () => {
     try {
@@ -58,6 +70,12 @@ export function DeliverablesPage() {
         <h1>Mes Livrables</h1>
         <p>Suivez l'état de vos livrables et documents</p>
       </div>
+
+      {depositStatus && !depositStatus.is_open && (
+        <div className="alert alert-error" style={{ marginTop: '12px' }}>
+          {depositStatus.message || `Les dépôts sont actuellement fermés (${depositStatus.zone_name || 'zone'}).`}
+        </div>
+      )}
 
       {deliverables.length === 0 ? (
         <div className="empty-state">

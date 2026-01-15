@@ -23,6 +23,20 @@ def get_deposit_zone_service(request: Request) -> DepositZoneService:
     return request.app.state.deposit_zone_service
 
 
+@router.get("/deposit-zones/my-zones", response_model=List[DepositZoneResponse])
+async def get_my_deposit_zones(
+    request: Request,
+    current_user: User = Depends(get_current_user)
+):
+    """Retourne toutes les zones de dépôt de l'utilisateur connecté (apprenti)."""
+    try:
+        service: DepositZoneService = get_deposit_zone_service(request)
+        zones = service.zone_repo.list_by_apprenti(current_user.id)
+        return [service._enrich_zone_with_template(z) for z in zones]
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
 @router.post("/deposit-zone-templates", status_code=status.HTTP_201_CREATED, response_model=DepositZoneTemplateResponse)
 async def create_deposit_zone_template(
     template_data: DepositZoneTemplateCreate,

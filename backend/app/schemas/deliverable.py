@@ -13,7 +13,7 @@ class DeliverableBase(BaseModel):
     file_url: Optional[str] = Field(None, max_length=1000)
     file_name: Optional[str] = Field(None, max_length=255)
     file_type: Optional[str] = Field(None, max_length=50)
-    status: str = Field(default="submitted", pattern="^(submitted|reviewed|approved|rejected)$")
+    status: str = Field(default="draft", pattern="^(draft|submitted|reviewed|approved|rejected)$")
 
 
 class DeliverableCreate(DeliverableBase):
@@ -28,7 +28,7 @@ class DeliverableUpdate(BaseModel):
     file_url: Optional[str] = Field(None, max_length=1000)
     file_name: Optional[str] = Field(None, max_length=255)
     file_type: Optional[str] = Field(None, max_length=50)
-    status: Optional[str] = Field(None, pattern="^(submitted|reviewed|approved|rejected)$")
+    status: Optional[str] = Field(None, pattern="^(draft|submitted|reviewed|approved|rejected)$")
 
 
 class DeliverableResponse(DeliverableBase):
