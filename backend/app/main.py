@@ -19,7 +19,7 @@ from app.repositories.sql_repositories import (
 )
 from app.routes import (
     auth, health, resources, users, relations, journals, deliverables,
-    comments, competences, calendar, competence_evaluations, competence_templates, admin, super_admin, deposit_zones, upload
+    comments, competences, calendar, competence_evaluations, competence_templates, admin, super_admin, deposit_zones, upload, defense
 )
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
@@ -32,6 +32,7 @@ from app.services.calendar_service import CalendarService
 from app.services.competence_evaluation_service import CompetenceEvaluationService
 from app.services.competence_template_service import CompetenceTemplateService
 from app.services.deposit_zone_service import DepositZoneService
+from app.services.defense_service import DefenseService
 
 
 @asynccontextmanager
@@ -77,6 +78,9 @@ async def lifespan(app: FastAPI):
         deposit_zone_repository = DepositZoneRepository(db)
         deposit_zone_service = DepositZoneService(deposit_zone_template_repository, deposit_zone_repository, user_repository)
         
+        # Defense service
+        defense_service = DefenseService(db)
+        
         # State management
         app.state.db = db
         app.state.db_session = db  # Alias pour les routes admin
@@ -93,6 +97,7 @@ async def lifespan(app: FastAPI):
         app.state.competence_evaluation_service = competence_evaluation_service
         app.state.competence_template_service = competence_template_service
         app.state.deposit_zone_service = deposit_zone_service
+        app.state.defense_service = defense_service
 
         # Create admin user if configured
         if settings.admin_email and settings.admin_password:
@@ -144,6 +149,8 @@ app.include_router(competence_evaluations.router, prefix=settings.api_prefix)
 # Ancien système de compétences (deprecated) - APRÈS pour éviter les conflits
 app.include_router(competences.router, prefix=settings.api_prefix)
 app.include_router(calendar.router, prefix=settings.api_prefix)
+# Routes pour les défenses et soutenances
+app.include_router(defense.router, prefix=settings.api_prefix)
 # Routes d'administration
 app.include_router(admin.router, prefix=settings.api_prefix, tags=["admin"])
 app.include_router(super_admin.router, prefix=settings.api_prefix, tags=["super-admin"])
