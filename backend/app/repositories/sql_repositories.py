@@ -530,6 +530,14 @@ class DepositZoneRepository:
         self.db.commit()
         return count
 
+    def list_by_apprenti(self, apprenti_id: int):
+        """Lister toutes les zones de dépôt d'un apprenti avec les infos du template."""
+        from app.db.sql_models import DepositZone
+        from sqlalchemy.orm import joinedload
+        stmt = select(DepositZone).options(joinedload(DepositZone.template)).where(DepositZone.apprenti_id == apprenti_id).order_by(DepositZone.created_at.desc())
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
     def get_zone_for_user(self, apprenti_id: int, deposit_type: str):
         """Retourne la zone d'un apprenti pour le type de dépôt demandé (jointure template)."""
         from app.db.sql_models import DepositZone, DepositZoneTemplate
