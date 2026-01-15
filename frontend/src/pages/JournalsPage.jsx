@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { apiFetch } from "../api/client";
+import { getDepositStatus } from "../api/admin.js";
 import "../styles/journals.css";
 
 export function JournalsPage() {
@@ -11,12 +12,23 @@ export function JournalsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedJournal, setSelectedJournal] = useState(null);
+  const [depositStatus, setDepositStatus] = useState(null);
 
   useEffect(() => {
     if (token) {
       fetchJournals();
+      fetchDepositStatus();
     }
   }, [token]);
+
+  const fetchDepositStatus = async () => {
+    try {
+      const status = await getDepositStatus('journal');
+      setDepositStatus(status);
+    } catch (err) {
+      console.error('Erreur lors de la récupération du statut des zones de dépôt:', err);
+    }
+  };
 
   const fetchJournals = async () => {
     try {
@@ -52,6 +64,12 @@ export function JournalsPage() {
         <h1>Mes Journaux de Formation</h1>
         <p>Remplissez vos journaux et suivez vos périodes</p>
       </div>
+
+      {depositStatus && !depositStatus.is_open && (
+        <div className="alert alert-error" style={{ marginTop: '12px' }}>
+          {depositStatus.message || `Les dépôts sont actuellement fermés (${depositStatus.zone_name || 'zone'}).`}
+        </div>
+      )}
 
       {journals.length === 0 ? (
         <div className="empty-state">
@@ -142,14 +160,18 @@ export function JournalsPage() {
               </div>
             </div>
             <div className="modal-footer">
-              {selectedJournal.status === 'draft' && (
+              {selectedJournal.status === 'draft' && (depositStatus && depositStatus.can_modify === false ? (
+                <button className="btn primary" disabled title={depositStatus.message || 'Modification non autorisée'}>
+                  Éditer (fermé)
+                </button>
+              ) : (
                 <button
                   className="btn primary"
                   onClick={() => navigate(`/learner/journals/${selectedJournal.id}/edit`)}
                 >
                   Éditer
                 </button>
-              )}
+              ))}
               <button className="btn ghost" onClick={() => setSelectedJournal(null)}>Fermer</button>
             </div>
           </div>

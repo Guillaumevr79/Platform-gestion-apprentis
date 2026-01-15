@@ -1,3 +1,4 @@
+import { MyDepositZonesPage } from "./pages/MyDepositZonesPage.jsx";
 
 import { Navigate, Route, Routes } from "react-router-dom";
 
@@ -60,6 +61,9 @@ export default function App() {
           <Route path="/coordinatrice/admin/users" element={<AdminUsersPage />} />
         </Route>
 
+          <Route element={<ProtectedRoute allowedRole="apprenti" />}> 
+            <Route path="/mes-zones-depot" element={<MyDepositZonesPage />} />
+          </Route>
         <Route element={<ProtectedRoute allowedRoles={["tuteur", "maitre_apprentissage", "rh", "tuteur_pedagogique", "rh_entreprise"]} />}>
           <Route path="/manager" element={<ManagerPage />} />
         </Route>
