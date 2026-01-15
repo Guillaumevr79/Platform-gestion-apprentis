@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { apiFetch } from "../api/client";
 import { getDepositStatus } from "../api/admin.js";
+import { Calendar } from 'react-feather';
 import "../styles/journals.css";
 
 export function JournalsPage() {
@@ -105,7 +106,9 @@ export function JournalsPage() {
               </p>
               <div className="journal-footer">
                 {journal.deadline && (
-                  <span className="journal-deadline">📅 Échéance: {new Date(journal.deadline).toLocaleDateString("fr-FR")}</span>
+                  <span className="journal-deadline">
+                    <Calendar size={16} />
+                  </span>
                 )}
               </div>
             </div>

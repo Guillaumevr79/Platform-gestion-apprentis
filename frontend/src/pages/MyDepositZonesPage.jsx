@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { apiFetch } from "../api/client";
+import { Folder, FileText } from 'react-feather';
 import "../styles/depositZones.css";
 
 export function MyDepositZonesPage() {
@@ -28,7 +29,11 @@ export function MyDepositZonesPage() {
     try {
       setLoading(true);
       const data = await apiFetch("/deposit-zones/my-zones", { token });
-      setZones(data || []);
+      // Filtrer pour ne garder que les zones de type "journal" ou "both"
+      const filteredZones = (data || []).filter(zone => 
+        zone.deposit_type === 'journal' || zone.deposit_type === 'both'
+      );
+      setZones(filteredZones);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -179,7 +184,7 @@ export function MyDepositZonesPage() {
               </p>
               <div className="zone-footer">
                 <span className="zone-type">
-                  📁 {getDepositTypeLabel(zone.deposit_type)}
+                  <Folder size={16} />
                 </span>
               </div>
             </div>
@@ -284,7 +289,8 @@ export function MyDepositZonesPage() {
                       />
                       {formData.file && (
                         <div className="file-preview">
-                          📄 {formData.file.name}
+                          <FileText size={16} />
+                          {formData.file.name}
                         </div>
                       )}
                     </div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { apiFetch } from "../api/client";
+import { Calendar } from 'react-feather';
 import "../styles/journals.css";
 
 export function JournalEditPage() {
@@ -112,7 +113,9 @@ export function JournalEditPage() {
         <h1>Éditer mon journal</h1>
         <p>{journal.template_title}</p>
         {journal.deadline && (
-          <p className="deadline-notice">📅 À rendre avant le {new Date(journal.deadline).toLocaleDateString("fr-FR")}</p>
+          <p className="deadline-notice">
+            <Calendar size={16} />
+          </p>
         )}
       </div>
 

@@ -19,7 +19,7 @@ from app.repositories.sql_repositories import (
 )
 from app.routes import (
     auth, health, resources, users, relations, journals, deliverables,
-    comments, competences, calendar, competence_evaluations, competence_templates, admin, super_admin, deposit_zones
+    comments, competences, calendar, competence_evaluations, competence_templates, admin, super_admin, deposit_zones, upload
 )
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
@@ -136,6 +136,8 @@ app.include_router(journals.router, prefix=settings.api_prefix)
 app.include_router(deliverables.router, prefix=settings.api_prefix)
 app.include_router(comments.router, prefix=settings.api_prefix)
 app.include_router(deposit_zones.router, prefix=settings.api_prefix)
+# Upload de fichiers
+app.include_router(upload.router, prefix=f"{settings.api_prefix}/uploads", tags=["uploads"])
 # Nouveau système de compétences (grille partagée) - AVANT l'ancien router
 app.include_router(competence_templates.router, prefix=settings.api_prefix)
 app.include_router(competence_evaluations.router, prefix=settings.api_prefix)

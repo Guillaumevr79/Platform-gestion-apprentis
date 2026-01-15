@@ -33,8 +33,9 @@ export function AuthProvider({ children }) {
         const profile = await fetchProfile(savedToken);
         setState({ user: profile, token: savedToken, loading: false, error: null });
       } catch (error) {
+        console.error("Erreur lors du chargement du profil:", error);
         window.localStorage.removeItem("sigl_token");
-        setState((prev) => ({ ...prev, loading: false }));
+        setState({ user: null, token: null, loading: false, error: null });
       }
     };
 
@@ -59,24 +60,25 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(
     async ({ reason = null } = {}) => {
-      const tokenToRevoke =
-        state.token || (typeof window !== "undefined" ? window.localStorage.getItem("sigl_token") : null);
-
-      if (tokenToRevoke) {
-        try {
-          await logoutRequest(tokenToRevoke);
-        } catch (error) {
-          console.warn("Erreur de déconnexion", error);
+      setState((prevState) => {
+        const tokenToRevoke = prevState.token || (typeof window !== "undefined" ? window.localStorage.getItem("sigl_token") : null);
+        
+        // Effectuer la révocation de manière asynchrone sans bloquer
+        if (tokenToRevoke) {
+          logoutRequest(tokenToRevoke).catch((error) => {
+            console.warn("Erreur de déconnexion", error);
+          });
         }
-      }
 
-      if (typeof window !== "undefined") {
-        window.localStorage.removeItem("sigl_token");
-      }
-      setState({ user: null, token: null, loading: false, error: null });
-      setAutoLogoutMessage(reason);
+        if (typeof window !== "undefined") {
+          window.localStorage.removeItem("sigl_token");
+        }
+        
+        setAutoLogoutMessage(reason);
+        return { user: null, token: null, loading: false, error: null };
+      });
     },
-    [] // Remove state.token dependency to prevent infinite loops
+    []
   );
 
   const clearAutoLogoutMessage = useCallback(() => setAutoLogoutMessage(null), []);

@@ -217,21 +217,19 @@ export function LoginForm() {
 
           <form className="modern-form" onSubmit={handleSubmit}>
             <div className="form-group">
-              <label htmlFor="email">Adresse email</label>
               <input
                 id="email"
                 type="email"
                 name="email"
                 value={form.email}
                 onChange={handleChange}
-                placeholder="prenom.nom@entreprise.com"
+                placeholder="Username or Email"
                 required
                 autoComplete="email"
               />
             </div>
 
             <div className="form-group">
-              <label htmlFor="password">Mot de passe</label>
               <div className="password-input-wrapper">
                 <input
                   id="password"
@@ -239,7 +237,7 @@ export function LoginForm() {
                   name="password"
                   value={form.password}
                   onChange={handleChange}
-                  placeholder="Entrez votre mot de passe"
+                  placeholder="Password"
                   required
                   autoComplete="current-password"
                 />

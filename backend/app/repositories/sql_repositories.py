@@ -351,7 +351,8 @@ class DeliverableRepository:
 
     def create(self, apprenti_id: int, title: str, description: Optional[str] = None, 
                file_url: Optional[str] = None, file_name: Optional[str] = None, 
-               file_type: Optional[str] = None, status: str = "submitted") -> Deliverable:
+               file_type: Optional[str] = None, status: str = "draft", 
+               template_id: Optional[int] = None) -> Deliverable:
         """Créer un livrable"""
         deliverable = Deliverable(
             apprenti_id=apprenti_id,
@@ -361,6 +362,7 @@ class DeliverableRepository:
             file_name=file_name,
             file_type=file_type,
             status=status,
+            template_id=template_id,
             submitted_date=datetime.utcnow(),
             created_at=datetime.utcnow()
         )

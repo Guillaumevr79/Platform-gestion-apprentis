@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getApprentiEvents, searchCalendarEvents } from '../../api/calendar';
+import { Book, FileText, XCircle, Award, Calendar as CalendarIcon, Clock } from 'react-feather';
 import './CalendarView.css';
 
 /**
@@ -67,12 +68,12 @@ const CalendarView = ({ apprentiId, token }) => {
 
   const getEventTypeIcon = (eventType) => {
     const icons = {
-      course: '📚',
-      exam: '📝',
-      absence: '🚫',
-      holiday: '🎉'
+      course: <Book size={16} />,
+      exam: <FileText size={16} />,
+      absence: <XCircle size={16} />,
+      holiday: <Award size={16} />
     };
-    return icons[eventType] || '📅';
+    return icons[eventType] || <CalendarIcon size={16} />;
   };
 
   const getEventTypeLabel = (eventType) => {
@@ -163,11 +164,13 @@ const CalendarView = ({ apprentiId, token }) => {
                       </div>
                       {!event.is_all_day && (
                         <div className="event-time">
-                          ⏰ {formatTime(event.start_date)} - {formatTime(event.end_date)}
+                          <Clock size={14} />
                         </div>
                       )}
                       {event.is_all_day && (
-                        <div className="event-time">📅 Toute la journée</div>
+                        <div className="event-time">
+                          <CalendarIcon size={14} />
+                        </div>
                       )}
                       {event.location && (
                         <div className="event-location">📍 {event.location}</div>
@@ -228,19 +231,19 @@ const CalendarView = ({ apprentiId, token }) => {
         <div className="legend-items">
           <div className="legend-item">
             <span className="legend-color event-type-course"></span>
-            <span>📚 Cours</span>
+            <Book size={14} />
           </div>
           <div className="legend-item">
             <span className="legend-color event-type-exam"></span>
-            <span>📝 Examen</span>
+            <FileText size={14} />
           </div>
           <div className="legend-item">
             <span className="legend-color event-type-absence"></span>
-            <span>🚫 Absence</span>
+            <XCircle size={14} />
           </div>
           <div className="legend-item">
             <span className="legend-color event-type-holiday"></span>
-            <span>🎉 Vacances</span>
+            <Award size={14} />
           </div>
         </div>
       </div>

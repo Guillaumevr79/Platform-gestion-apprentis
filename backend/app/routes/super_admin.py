@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from datetime import datetime
 
 from app.dependencies.auth import get_current_user
-from app.db.sql_models import User, UserRole, Etablissement
+from app.db.sql_models import User, UserRole, Etablissement, Deliverable
 from app.schemas.etablissement import (
     EtablissementCreate,
     EtablissementUpdate,
@@ -316,3 +316,41 @@ async def get_coordinatrice_etablissements(
         )
     
     return [EtablissementResponse.model_validate(e) for e in coordinatrice.etablissements_assignes]
+
+
+# ===========================
+# Gestion des livrables
+# ===========================
+
+@router.delete("/deliverables/submitted")
+async def delete_submitted_deliverables(
+    request: Request,
+    current_user: User = Depends(require_super_admin)
+):
+    """Supprimer tous les livrables avec status 'submitted'"""
+    db = request.app.state.db_session
+    
+    try:
+        # Récupérer tous les livrables submitted
+        deliverables = db.query(Deliverable).filter(Deliverable.status == 'submitted').all()
+        count = len(deliverables)
+        
+        if count == 0:
+            return {"message": "Aucun livrable 'submitted' trouvé."}
+        
+        # Supprimer les livrables
+        for d in deliverables:
+            db.delete(d)
+        
+        db.commit()
+        return {
+            "message": f"{count} livrables 'submitted' ont été supprimés avec succès.",
+            "count": count
+        }
+        
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erreur lors de la suppression: {str(e)}"
+        )

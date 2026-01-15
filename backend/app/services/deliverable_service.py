@@ -15,6 +15,29 @@ class DeliverableService:
         self.deliverable_repository = deliverable_repository
         self.user_repository = user_repository
 
+    def _enrich_deliverable_with_template(self, deliverable) -> DeliverableResponse:
+        """Enrichit un livrable avec les informations du template"""
+        from app.db.sql_models import DeliverableTemplate
+        from sqlalchemy import select
+
+        # Créer la réponse
+        response = DeliverableResponse.model_validate(deliverable)
+
+        # Ajouter les infos du template si disponible
+        if deliverable.template_id:
+            stmt = select(DeliverableTemplate).where(DeliverableTemplate.id == deliverable.template_id)
+            result = self.deliverable_repository.db.execute(stmt)
+            template = result.scalars().first()
+
+            if template:
+                response.deadline = template.deadline
+                response.template_title = template.title
+                response.template_description = template.description
+                # Ajouter un flag pour indiquer si le livrable est encore éditable
+                response.can_edit = datetime.utcnow() < template.deadline if template.deadline else False
+
+        return response
+
     async def create_deliverable(self, deliverable_data: DeliverableCreate, current_user: User) -> DeliverableResponse:
         """
         Créer un livrable (upload de PDF).
@@ -34,6 +57,21 @@ class DeliverableService:
         if not apprenti or apprenti.role != UserRole.APPRENTI:
             raise ValueError("Apprenti introuvable")
 
+        # Vérification du template si fourni
+        if deliverable_data.template_id:
+            from app.db.sql_models import DeliverableTemplate
+            from sqlalchemy import select
+            stmt = select(DeliverableTemplate).where(DeliverableTemplate.id == deliverable_data.template_id)
+            result = self.deliverable_repository.db.execute(stmt)
+            template = result.scalars().first()
+
+            if not template:
+                raise ValueError("Template de livrable introuvable")
+
+            # Vérifier que l'apprenti fait partie de la promotion du template
+            if apprenti.promotion_id != template.promotion_id:
+                raise ValueError("Ce template n'est pas accessible pour cet apprenti (promotion différente)")
+
         deliverable = self.deliverable_repository.create(
             apprenti_id=deliverable_data.apprenti_id,
             title=deliverable_data.title,
@@ -41,9 +79,10 @@ class DeliverableService:
             file_url=deliverable_data.file_url,
             file_name=deliverable_data.file_name,
             file_type=deliverable_data.file_type,
-            status=deliverable_data.status or "submitted"
+            status=deliverable_data.status or "draft",
+            template_id=deliverable_data.template_id
         )
-        return DeliverableResponse.model_validate(deliverable)
+        return self._enrich_deliverable_with_template(deliverable)
 
     async def get_deliverable(self, deliverable_id: int, current_user: User) -> Optional[DeliverableResponse]:
         """Récupérer un livrable par ID"""
@@ -55,7 +94,7 @@ class DeliverableService:
         if not self._can_access_deliverable(deliverable, current_user):
             raise PermissionError("Accès refusé à ce livrable")
         
-        return DeliverableResponse.model_validate(deliverable)
+        return self._enrich_deliverable_with_template(deliverable)
 
     async def list_deliverables_by_apprenti(self, apprenti_id: int, current_user: User, 
                                            skip: int = 0, limit: int = 100) -> List[DeliverableResponse]:
@@ -65,7 +104,7 @@ class DeliverableService:
             raise PermissionError("Accès refusé aux livrables de cet apprenti")
 
         deliverables = self.deliverable_repository.list_by_apprenti(apprenti_id, skip, limit)
-        return [DeliverableResponse.model_validate(d) for d in deliverables]
+        return [self._enrich_deliverable_with_template(d) for d in deliverables]
 
     async def list_my_apprentis_deliverables(self, current_user: User, 
                                             skip: int = 0, limit: int = 100) -> List[DeliverableResponse]:
@@ -73,7 +112,7 @@ class DeliverableService:
         if current_user.role == UserRole.APPRENTI:
             # Un apprenti récupère ses propres livrables
             deliverables = self.deliverable_repository.list_by_apprenti(current_user.id, skip, limit)
-            return [DeliverableResponse.model_validate(d) for d in deliverables]
+            return [self._enrich_deliverable_with_template(d) for d in deliverables]
         
         elif current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             # Récupérer les IDs des apprentis assignés
@@ -83,12 +122,12 @@ class DeliverableService:
                 return []
 
             deliverables = self.deliverable_repository.list_by_apprentis(apprenti_ids, skip, limit)
-            return [DeliverableResponse.model_validate(d) for d in deliverables]
+            return [self._enrich_deliverable_with_template(d) for d in deliverables]
         
         elif current_user.role == UserRole.COORDINATRICE:
             # La coordinatrice peut voir tous les livrables
             deliverables = self.deliverable_repository.list_all(skip, limit)
-            return [DeliverableResponse.model_validate(d) for d in deliverables]
+            return [self._enrich_deliverable_with_template(d) for d in deliverables]
         
         else:
             raise PermissionError("Seuls les apprentis, maîtres d'apprentissage et coordinatrices peuvent accéder à cette ressource")
@@ -182,13 +221,29 @@ class DeliverableService:
     def _can_edit_deliverable(self, deliverable, current_user: User) -> bool:
         """
         Vérifier si l'utilisateur peut éditer le livrable.
-        - Apprenti: NE PEUT PAS éditer après soumission
+        - Apprenti: PEUT éditer tant que la deadline n'est pas passée, NE PEUT PAS éditer après la deadline
         - Tuteur/MA: peuvent changer le status (reviewed, approved, rejected)
         - Coordinatrice: peut tout modifier
         """
-        # Apprenti: NE PEUT PAS éditer les livrables (upload seulement à la création)
+        # Apprenti: PEUT éditer uniquement ses propres livrables avant la deadline
         if current_user.role == UserRole.APPRENTI:
-            return False
+            if deliverable.apprenti_id != current_user.id:
+                return False
+            
+            # Vérifier si le template a une deadline
+            if deliverable.template_id:
+                from app.db.sql_models import DeliverableTemplate
+                from sqlalchemy import select
+                stmt = select(DeliverableTemplate).where(DeliverableTemplate.id == deliverable.template_id)
+                result = self.deliverable_repository.db.execute(stmt)
+                template = result.scalars().first()
+                
+                if template and template.deadline:
+                    # Autoriser l'édition si la deadline n'est pas encore passée
+                    return datetime.utcnow() < template.deadline
+            
+            # Si pas de template ou pas de deadline, autoriser l'édition uniquement des brouillons
+            return deliverable.status == "draft"
         
         # Tuteur: peut changer le status de ses apprentis
         if current_user.role == UserRole.TUTEUR_PEDAGOGIQUE:

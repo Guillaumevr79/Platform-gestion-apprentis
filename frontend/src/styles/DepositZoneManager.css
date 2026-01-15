@@ -1,14 +1,19 @@
 .deposit-zone-manager {
-  padding: 20px;
+  padding: 10px 20px;
   max-width: 1400px;
   margin: 0 auto;
+  min-height: auto;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .manager-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
+  margin-bottom: 15px;
 }
 
 .manager-header h2 {

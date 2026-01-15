@@ -134,6 +134,7 @@ class Promotion(Base):
     # Relations
     etablissement = relationship("Etablissement", back_populates="promotions")
     journal_templates = relationship("JournalTemplate", back_populates="promotion", cascade="all, delete")
+    deliverable_templates = relationship("DeliverableTemplate", back_populates="promotion", cascade="all, delete")
     calendar_events = relationship("SchoolCalendar", back_populates="promotion")
 
 
@@ -287,24 +288,46 @@ class NoteMensuelle(Base):
 # NOUVEAUX MODÈLES POUR USER STORIES MA1-MA5
 # ============================================================================
 
+class DeliverableTemplate(Base):
+    """Modèle pour les templates de livrables créés par la coordinatrice pour une promotion."""
+    __tablename__ = 'deliverable_templates'
+
+    id = Column(Integer, primary_key=True, index=True)
+    promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=False)
+    etablissement_id = Column(Integer, ForeignKey('etablissements.id', ondelete='CASCADE'), nullable=False)
+    title = Column(String(200), nullable=False)
+    description = Column(String(2000), nullable=False)  # Instructions générales pour les apprentis
+    school_level = Column(String(10), nullable=False)  # Ea1, Ea2, Ea3, Ea4, Ea5
+    deadline = Column(DateTime, nullable=False)  # Date limite pour soumettre le livrable
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    etablissement = relationship("Etablissement")
+    promotion = relationship("Promotion", back_populates="deliverable_templates")
+    deliverables = relationship("Deliverable", back_populates="template", cascade="all, delete")
+
+
 class Deliverable(Base):
     """Modèle pour les livrables (MA2: Consulter leurs livrables)."""
     __tablename__ = 'deliverables'
 
     id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey('deliverable_templates.id', ondelete='CASCADE'), nullable=True)
     apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     title = Column(String(500), nullable=False)
     description = Column(String(2000), nullable=True)
     file_url = Column(String(1000), nullable=True)  # Lien vers fichier (S3, local, etc.)
     file_name = Column(String(255), nullable=True)
     file_type = Column(String(50), nullable=True)  # pdf, docx, etc.
-    status = Column(String(50), default='submitted')  # submitted, reviewed, approved, rejected
+    status = Column(String(50), default='draft')  # draft, submitted, reviewed, approved, rejected
     submitted_date = Column(DateTime, default=datetime.utcnow)
     reviewed_date = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
+    template = relationship("DeliverableTemplate", back_populates="deliverables")
     apprenti = relationship("User", foreign_keys=[apprenti_id])
     comments = relationship("Comment", back_populates="deliverable", cascade="all, delete")
 

@@ -68,6 +68,8 @@ async def list_deposit_zone_templates(
     except PermissionError as e:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     except Exception as e:
+        import traceback
+        print(f"ERROR in list_deposit_zone_templates: {traceback.format_exc()}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 
