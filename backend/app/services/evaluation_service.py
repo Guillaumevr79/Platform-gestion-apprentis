@@ -65,7 +65,7 @@ class EvaluationService:
         skip: int = 0,
         limit: int = 50
     ) -> List[EvaluationResponse]:
-        """Récupérer toutes les évaluations données par un MA."""
+        """Récupérer toutes les évaluations données par un tuteur pédagogique."""
         evaluations = self.repo.get_by_ma(ma_id, skip, limit)
         return [EvaluationResponse.from_orm(e) for e in evaluations]
 
@@ -80,9 +80,9 @@ class EvaluationService:
         if not evaluation:
             return None
         
-        # Vérifier que c'est le MA qui a créé l'évaluation
+        # Vérifier que c'est le tuteur pédagogique qui a créé l'évaluation
         if evaluation.ma_id != current_user.id and current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Vous ne pouvez modifier que vos propres évaluations")
+            raise PermissionError("Seul le tuteur pédagogique (ou la coordinatrice) peut modifier cette évaluation")
         
         # Vérifier le score
         if not 0 <= evaluation_data.score <= 20:
@@ -101,9 +101,9 @@ class EvaluationService:
         if not evaluation:
             return False
         
-        # Vérifier que c'est le MA qui a créé l'évaluation
+        # Vérifier que c'est le tuteur pédagogique qui a créé l'évaluation
         if evaluation.ma_id != current_user.id and current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Vous ne pouvez supprimer que vos propres évaluations")
+            raise PermissionError("Seul le tuteur pédagogique (ou la coordinatrice) peut supprimer cette évaluation")
         
         return self.repo.delete(evaluation_id)
 
