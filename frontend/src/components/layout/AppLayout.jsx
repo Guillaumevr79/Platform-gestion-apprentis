@@ -6,6 +6,7 @@ import { useAuth } from "../../hooks/useAuth.js";
 import { Footer } from "./Footer.jsx";
 import { WelcomeModal } from "../common/WelcomeModal.jsx";
 import { Navbar } from "./Navbar.jsx";
+import { ChatProvider } from "../../context/ChatContext.jsx";
 
 export function AppLayout() {
   const { user, logout, autoLogoutMessage, clearAutoLogoutMessage, loading } = useAuth();
@@ -139,19 +140,20 @@ export function AppLayout() {
   const formattedLastLogin = user && user.last_login ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(user.last_login)) : '—';
 
   return (
-    <div className="app-shell">
-      {showWelcome && user && <WelcomeModal user={user} onClose={() => setShowWelcome(false)} />}
-      {autoLogoutMessage ? (
-        <div className="toast" role="status">
-          <span>{autoLogoutMessage}</span>
-          <button type="button" onClick={clearAutoLogoutMessage}>
-            Compris
-          </button>
-        </div>
-      ) : null}
-      <Navbar renderUserProfile={() => (
-        user ? (
-          <div className="user-actions">
+    <ChatProvider>
+      <div className="app-shell">
+        {showWelcome && user && <WelcomeModal user={user} onClose={() => setShowWelcome(false)} />}
+        {autoLogoutMessage ? (
+          <div className="toast" role="status">
+            <span>{autoLogoutMessage}</span>
+            <button type="button" onClick={clearAutoLogoutMessage}>
+              Compris
+            </button>
+          </div>
+        ) : null}
+        <Navbar renderUserProfile={() => (
+          user ? (
+            <div className="user-actions">
             <div 
               className={`user-summary ${popoverOpen ? 'open' : ''}`} 
               title="Infos utilisateur"
@@ -212,11 +214,12 @@ export function AppLayout() {
               </div>
             </div>
             {/* logout moved into popover actions; no dev-only simulate button */}
-          </div>
-        ) : null
-      )} />
-      <main><Outlet /></main>
-      <Footer />
-    </div>
+            </div>
+          ) : null
+        )} />
+        <main><Outlet /></main>
+        <Footer />
+      </div>
+    </ChatProvider>
   );
 }
