@@ -132,7 +132,7 @@ class NotificationService:
             user_id=apprenti_id,
             type="evaluated",
             title="Vous avez une nouvelle évaluation",
-            message="Le maître d'apprentissage vous a évalué",
+            message="Votre tuteur pédagogique vous a évalué",
             related_type="evaluation",
             related_id=evaluation_id
         )
