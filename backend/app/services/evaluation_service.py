@@ -20,9 +20,9 @@ class EvaluationService:
         current_user: User
     ) -> EvaluationResponse:
         """Créer une évaluation."""
-        # Vérifier que l'utilisateur est MA ou tuteur
-        if current_user.role not in [UserRole.MAITRE_APPRENTISSAGE, UserRole.TUTEUR_PEDAGOGIQUE]:
-            raise PermissionError("Seul un MA ou tuteur peut créer une évaluation")
+        # Seul le tuteur pédagogique peut évaluer
+        if current_user.role != UserRole.TUTEUR_PEDAGOGIQUE:
+            raise PermissionError("Seul un tuteur pédagogique peut créer une évaluation")
         
         # Au moins un type de rendu doit être fourni
         if not evaluation_data.deliverable_id and not evaluation_data.journal_id:

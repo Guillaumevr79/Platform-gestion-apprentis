@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { EvaluationPanel } from '../components/EvaluationPanel'
 import { getApprentiJournals } from '../api/journals'
-import './MAEvaluationsPage.css'
+import './TuteurEvaluationsPage.css'
 
-export const MAEvaluationsPage = () => {
+export const TuteurEvaluationsPage = () => {
   const { user, token } = useAuth()
   const [apprentices, setApprentices] = useState([])
   const [selectedApprentiId, setSelectedApprentiId] = useState(null)
@@ -24,7 +24,7 @@ export const MAEvaluationsPage = () => {
       // This is a workaround to get the list of apprentices
       const journals = await getApprentiJournals(1, token)
       // For now, we'll use a simplified approach
-      // In a real app, you'd have a proper endpoint to list apprentices for a MA
+      // In a real app, you'd have a proper endpoint to list apprentices for a tuteur
       setApprentices([])
     } catch (error) {
       console.error('Failed to fetch apprentices:', error)
@@ -41,8 +41,8 @@ export const MAEvaluationsPage = () => {
   )
 
   return (
-    <div className="ma-evaluations-page">
-      <h1>Évaluation des apprentis</h1>
+    <div className="tuteur-evaluations-page">
+      <h1>Évaluation des apprentis (Tuteur Pédagogique)</h1>
 
       <div className="evaluations-container">
         <div className="apprentices-list-sidebar">
@@ -103,4 +103,4 @@ export const MAEvaluationsPage = () => {
   )
 }
 
-export default MAEvaluationsPage
+export default TuteurEvaluationsPage

@@ -1,5 +1,5 @@
 import { MyDepositZonesPage } from "./pages/MyDepositZonesPage.jsx";
-import { MAEvaluationsPage } from "./pages/MAEvaluationsPage.jsx";
+import { TuteurEvaluationsPage } from "./pages/TuteurEvaluationsPage.jsx";
 
 import { Navigate, Route, Routes } from "react-router-dom";
 
@@ -73,7 +73,7 @@ export default function App() {
         <Route element={<ProtectedRoute allowedRoles={["tuteur", "maitre_apprentissage", "rh", "tuteur_pedagogique", "rh_entreprise"]} />}>
           <Route path="/manager" element={<ManagerPage />} />
           <Route path="/manager/calendar" element={<CalendarPage />} />
-          <Route path="/manager/evaluations" element={<MAEvaluationsPage />} />
+          <Route path="/manager/evaluations" element={<TuteurEvaluationsPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRole="apprenti" />}>

@@ -31,7 +31,7 @@ async def create_evaluation(
     notification_service: NotificationService = Depends(get_notification_service),
     db: Session = Depends(get_db)
 ):
-    """Créer une évaluation."""
+    """Créer une évaluation (tuteur pédagogique uniquement)."""
     try:
         evaluation = await evaluation_service.create_evaluation(evaluation_data, current_user)
         
