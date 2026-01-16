@@ -3,10 +3,12 @@ import { useAuth } from '../hooks/useAuth';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getMyJournals, createJournal, updateJournal, deleteJournal } from '../api/journals';
 import { getMyDeliverables } from '../api/deliverables';
-import { 
-  ChartIcon, DocumentIcon, PackageIcon, UserIcon, CalendarIcon, 
-  ClockIcon, CheckIcon, ListIcon, LoadingIcon, SaveIcon, AlertIcon, StarIcon 
+import { createCalendarEvent } from '../api/calendar';
+import {
+  ChartIcon, DocumentIcon, PackageIcon, UserIcon, CalendarIcon,
+  ClockIcon, CheckIcon, ListIcon, LoadingIcon, SaveIcon, AlertIcon, StarIcon
 } from '../components/icons/Icons';
+import { Users } from 'react-feather';
 import '../components/icons/icons.css';
 import '../styles/apprenti-dashboard.css';
 
@@ -56,6 +58,20 @@ export function ApprentiDashboard() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
+
+  // Meeting modal states
+  const [showMeetingModal, setShowMeetingModal] = useState(false);
+  const [meetingForm, setMeetingForm] = useState({
+    title: '',
+    description: '',
+    start_date: '',
+    start_time: '09:00',
+    end_date: '',
+    end_time: '10:00'
+  });
+  const [meetingSubmitting, setMeetingSubmitting] = useState(false);
+  const [meetingError, setMeetingError] = useState(null);
+  const [meetingSuccess, setMeetingSuccess] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -137,6 +153,62 @@ export function ApprentiDashboard() {
     setShowForm(true);
   };
 
+  // Ouvrir le modal de création de réunion
+  const openMeetingModal = () => {
+    const today = new Date().toISOString().split('T')[0];
+    setMeetingForm({
+      title: '',
+      description: '',
+      start_date: today,
+      start_time: '09:00',
+      end_date: today,
+      end_time: '10:00'
+    });
+    setMeetingError(null);
+    setMeetingSuccess(false);
+    setShowMeetingModal(true);
+  };
+
+  // Soumettre une réunion
+  const handleMeetingSubmit = async (e) => {
+    e.preventDefault();
+    setMeetingSubmitting(true);
+    setMeetingError(null);
+
+    try {
+      const startDateTime = new Date(`${meetingForm.start_date}T${meetingForm.start_time}:00`);
+      const endDateTime = new Date(`${meetingForm.end_date}T${meetingForm.end_time}:00`);
+
+      if (endDateTime <= startDateTime) {
+        setMeetingError('La date/heure de fin doit être après la date/heure de début');
+        setMeetingSubmitting(false);
+        return;
+      }
+
+      await createCalendarEvent({
+        title: meetingForm.title,
+        description: meetingForm.description || null,
+        event_type: 'meeting',
+        start_date: startDateTime.toISOString(),
+        end_date: endDateTime.toISOString(),
+        is_all_day: false,
+        location: null,
+        meeting_link: null
+      }, token);
+
+      setMeetingSuccess(true);
+      setTimeout(() => {
+        setShowMeetingModal(false);
+        setMeetingSuccess(false);
+      }, 1500);
+    } catch (err) {
+      console.error('Erreur création réunion:', err);
+      setMeetingError('Erreur lors de la création de la réunion');
+    } finally {
+      setMeetingSubmitting(false);
+    }
+  };
+
   const stats = {
     totalJournals: journals.length,
     hoursWorked: journals.reduce((sum, j) => sum + (j.hours || 0), 0),
@@ -165,7 +237,10 @@ export function ApprentiDashboard() {
                 <h1>Bienvenue, {user?.first_name}!</h1>
                 <p>Gérez votre parcours de formation et suivez votre progression</p>
               </div>
-              <div className="welcome-meta">
+              <div className="welcome-actions">
+                <button className="btn-meeting" onClick={openMeetingModal}>
+                  <Users size={16} /> Planifier une réunion
+                </button>
                 <span className="meta-item"><CalendarIcon /> {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
               </div>
             </div>
@@ -529,6 +604,102 @@ export function ApprentiDashboard() {
           </div>
         )}
       </div>
+
+      {/* Modal création de réunion */}
+      {showMeetingModal && (
+        <div className="meeting-modal-backdrop" onClick={() => setShowMeetingModal(false)}>
+          <div className="meeting-modal" onClick={e => e.stopPropagation()}>
+            <div className="meeting-modal-header">
+              <h3><Users size={20} /> Planifier une réunion</h3>
+              <button className="btn-close-modal" onClick={() => setShowMeetingModal(false)}>×</button>
+            </div>
+
+            {meetingSuccess ? (
+              <div className="meeting-success">
+                <CheckIcon className="icon-success" />
+                <p>Réunion créée avec succès !</p>
+                <p className="success-detail">Votre tuteur et maître d'apprentissage pourront la voir et ajouter le lien Teams.</p>
+              </div>
+            ) : (
+              <form onSubmit={handleMeetingSubmit} className="meeting-form">
+                {meetingError && <div className="alert alert-error">{meetingError}</div>}
+
+                <div className="form-group">
+                  <label>Titre de la réunion *</label>
+                  <input
+                    type="text"
+                    value={meetingForm.title}
+                    onChange={(e) => setMeetingForm({...meetingForm, title: e.target.value})}
+                    placeholder="Ex: Point mensuel, Revue de projet..."
+                    required
+                  />
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Date de début *</label>
+                    <input
+                      type="date"
+                      value={meetingForm.start_date}
+                      onChange={(e) => setMeetingForm({...meetingForm, start_date: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Heure de début *</label>
+                    <input
+                      type="time"
+                      value={meetingForm.start_time}
+                      onChange={(e) => setMeetingForm({...meetingForm, start_time: e.target.value})}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Date de fin *</label>
+                    <input
+                      type="date"
+                      value={meetingForm.end_date}
+                      onChange={(e) => setMeetingForm({...meetingForm, end_date: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Heure de fin *</label>
+                    <input
+                      type="time"
+                      value={meetingForm.end_time}
+                      onChange={(e) => setMeetingForm({...meetingForm, end_time: e.target.value})}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Description (optionnel)</label>
+                  <textarea
+                    value={meetingForm.description}
+                    onChange={(e) => setMeetingForm({...meetingForm, description: e.target.value})}
+                    placeholder="Ordre du jour, points à aborder..."
+                    rows={3}
+                  />
+                </div>
+
+                <div className="form-actions">
+                  <button type="button" className="btn-secondary" onClick={() => setShowMeetingModal(false)}>
+                    Annuler
+                  </button>
+                  <button type="submit" className="btn-primary" disabled={meetingSubmitting}>
+                    {meetingSubmitting ? <><LoadingIcon className="icon-loading" /> Création...</> : 'Créer la réunion'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

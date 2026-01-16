@@ -714,7 +714,7 @@ class SchoolCalendarRepository:
     def create(self, title: str, start_date: datetime, end_date: datetime, event_type: str,
                description: Optional[str] = None, apprenti_id: Optional[int] = None,
                promotion_id: Optional[int] = None, is_all_day: bool = False,
-               location: Optional[str] = None) -> SchoolCalendar:
+               location: Optional[str] = None, meeting_link: Optional[str] = None) -> SchoolCalendar:
         """Créer un événement de calendrier"""
         event = SchoolCalendar(
             title=title,
@@ -726,6 +726,7 @@ class SchoolCalendarRepository:
             promotion_id=promotion_id,
             is_all_day=is_all_day,
             location=location,
+            meeting_link=meeting_link,
             created_at=datetime.utcnow()
         )
         self.db.add(event)

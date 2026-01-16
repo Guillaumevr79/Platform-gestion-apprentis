@@ -15,6 +15,7 @@ import { AdminEtablissementsPage } from "./pages/AdminEtablissementsPage.jsx";
 import { AdminPromotionsPage } from "./pages/AdminPromotionsPage.jsx";
 import { AdminJournalsPage } from "./pages/AdminJournalsPage.jsx";
 import CoordinatriceDepositZonesPage from "./pages/CoordinatriceDepositZonesPage.jsx";
+import CoordinatriceCalendarPage from "./pages/CoordinatriceCalendarPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import { ApprentiProfile } from "./pages/ApprentiProfile.jsx";
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="/coordinatrice/promotions" element={<AdminPromotionsPage />} />
           <Route path="/coordinatrice/journals" element={<AdminJournalsPage />} />
           <Route path="/coordinatrice/deposit-zones" element={<CoordinatriceDepositZonesPage />} />
+          <Route path="/coordinatrice/calendar" element={<CoordinatriceCalendarPage />} />
           <Route path="/coordinatrice/admin/users" element={<AdminUsersPage />} />
         </Route>
 
@@ -66,6 +68,7 @@ export default function App() {
           </Route>
         <Route element={<ProtectedRoute allowedRoles={["tuteur", "maitre_apprentissage", "rh", "tuteur_pedagogique", "rh_entreprise"]} />}>
           <Route path="/manager" element={<ManagerPage />} />
+          <Route path="/manager/calendar" element={<CoordinatriceCalendarPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRole="apprenti" />}>
@@ -73,6 +76,7 @@ export default function App() {
           <Route path="/learner/journals" element={<JournalsPage />} />
           <Route path="/learner/journals/:journalId/edit" element={<JournalEditPage />} />
           <Route path="/learner/deliverables" element={<DeliverablesPage />} />
+          <Route path="/learner/calendar" element={<CoordinatriceCalendarPage />} />
         </Route>
 
         {/* Super Admin routes */}
