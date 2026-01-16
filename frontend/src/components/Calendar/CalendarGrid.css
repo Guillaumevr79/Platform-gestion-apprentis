@@ -1,0 +1,271 @@
+/* ============================================
+   CALENDAR GRID COMPONENT STYLES
+   ============================================ */
+
+.calendar-grid-container {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 1.5rem;
+}
+
+/* Header avec navigation */
+.calendar-grid-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #ecf0f1;
+}
+
+.calendar-month-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #2c3e50;
+  text-transform: capitalize;
+  margin: 0;
+}
+
+.calendar-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: #f8f9fa;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #2c3e50;
+  transition: all 0.2s ease;
+}
+
+.calendar-nav-btn:hover {
+  background: #e9ecef;
+  transform: scale(1.05);
+}
+
+.calendar-nav-btn:active {
+  transform: scale(0.95);
+}
+
+/* Jours de la semaine */
+.calendar-grid-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 0.5rem;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-weight: 600;
+  color: #7f8c8d;
+  font-size: 0.85rem;
+  padding: 0.75rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Grille des jours */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  background: #ecf0f1;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Cellule jour */
+.calendar-day {
+  background: white;
+  min-height: 100px;
+  padding: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-day:hover {
+  background: #f8f9fa;
+}
+
+.calendar-day-other-month {
+  background: #fafafa;
+}
+
+.calendar-day-other-month .calendar-day-number {
+  color: #bdc3c7;
+}
+
+.calendar-day-today {
+  background: #e3f2fd;
+}
+
+.calendar-day-today .calendar-day-number {
+  background: #3498db;
+  color: white;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-day-selected {
+  background: #fff3e0 !important;
+  box-shadow: inset 0 0 0 2px #f39c12;
+}
+
+/* Numéro du jour */
+.calendar-day-number {
+  font-weight: 500;
+  color: #2c3e50;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+/* Événements du jour */
+.calendar-day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Pilule événement */
+.calendar-event-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.calendar-event-pill:hover {
+  transform: scale(1.02);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.calendar-event-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-more-events {
+  font-size: 0.7rem;
+  color: #7f8c8d;
+  font-weight: 500;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.calendar-more-events:hover {
+  color: #3498db;
+}
+
+/* Légende */
+.calendar-legend {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #ecf0f1;
+}
+
+.calendar-legend h4 {
+  font-size: 0.9rem;
+  color: #7f8c8d;
+  margin: 0 0 0.75rem 0;
+  font-weight: 500;
+}
+
+.calendar-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.calendar-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #2c3e50;
+}
+
+.calendar-legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 768px) {
+  .calendar-grid-container {
+    padding: 1rem;
+  }
+
+  .calendar-month-title {
+    font-size: 1.2rem;
+  }
+
+  .calendar-day {
+    min-height: 70px;
+    padding: 4px;
+  }
+
+  .calendar-day-number {
+    font-size: 0.8rem;
+  }
+
+  .calendar-event-pill {
+    font-size: 0.6rem;
+    padding: 2px 4px;
+  }
+
+  .calendar-legend-items {
+    gap: 0.5rem;
+  }
+
+  .calendar-legend-item {
+    font-size: 0.7rem;
+  }
+
+  .calendar-weekday {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .calendar-day {
+    min-height: 50px;
+  }
+
+  .calendar-event-pill {
+    display: none;
+  }
+
+  .calendar-day-events {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  /* En mobile, afficher juste des points colorés */
+  .calendar-day-events::before {
+    content: '';
+  }
+}

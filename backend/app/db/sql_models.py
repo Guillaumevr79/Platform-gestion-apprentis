@@ -422,13 +422,14 @@ class SchoolCalendar(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(500), nullable=False)
     description = Column(String(2000), nullable=True)
-    event_type = Column(String(100), nullable=False)  # course, exam, absence, holiday
+    event_type = Column(String(100), nullable=False)  # course, exam, absence, holiday, school_period, company_period, meeting
     start_date = Column(DateTime, nullable=False)
     end_date = Column(DateTime, nullable=False)
     apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=True)  # Null = tous
     promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=True)
     is_all_day = Column(Boolean, default=False)
     location = Column(String(500), nullable=True)
+    meeting_link = Column(String(500), nullable=True)  # Lien Teams/Zoom pour les réunions
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
