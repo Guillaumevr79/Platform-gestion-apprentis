@@ -1231,3 +1231,183 @@ class CompetenceEvaluationRepository:
             self.db.commit()
             return True
         return False
+
+
+class EvaluationRepository:
+    """Evaluation (rendus) operations with SQLAlchemy ORM"""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def create(self, ma_id: int, apprenti_id: int, deliverable_id: Optional[int] = None,
+               journal_id: Optional[int] = None, score: int = 0, comment: Optional[str] = None) -> "Evaluation":
+        """Créer une évaluation"""
+        from app.db.sql_models import Evaluation
+        evaluation = Evaluation(
+            ma_id=ma_id,
+            apprenti_id=apprenti_id,
+            deliverable_id=deliverable_id,
+            journal_id=journal_id,
+            score=score,
+            comment=comment,
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow()
+        )
+        self.db.add(evaluation)
+        self.db.commit()
+        self.db.refresh(evaluation)
+        return evaluation
+
+    def get_by_id(self, evaluation_id: int) -> Optional["Evaluation"]:
+        """Récupérer une évaluation par ID"""
+        from app.db.sql_models import Evaluation
+        stmt = select(Evaluation).where(Evaluation.id == evaluation_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def get_by_apprenti(self, apprenti_id: int, skip: int = 0, limit: int = 50) -> List["Evaluation"]:
+        """Récupérer les évaluations d'un apprenti"""
+        from app.db.sql_models import Evaluation
+        stmt = select(Evaluation).where(
+            Evaluation.apprenti_id == apprenti_id
+        ).order_by(Evaluation.created_at.desc()).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def get_by_ma(self, ma_id: int, skip: int = 0, limit: int = 50) -> List["Evaluation"]:
+        """Récupérer les évaluations données par un MA"""
+        from app.db.sql_models import Evaluation
+        stmt = select(Evaluation).where(
+            Evaluation.ma_id == ma_id
+        ).order_by(Evaluation.created_at.desc()).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def get_by_deliverable(self, deliverable_id: int) -> List["Evaluation"]:
+        """Récupérer les évaluations d'un livrable"""
+        from app.db.sql_models import Evaluation
+        stmt = select(Evaluation).where(Evaluation.deliverable_id == deliverable_id)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def get_by_journal(self, journal_id: int) -> List["Evaluation"]:
+        """Récupérer les évaluations d'un journal"""
+        from app.db.sql_models import Evaluation
+        stmt = select(Evaluation).where(Evaluation.journal_id == journal_id)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def update(self, evaluation_id: int, data) -> Optional["Evaluation"]:
+        """Mettre à jour une évaluation"""
+        from app.db.sql_models import Evaluation
+        evaluation = self.get_by_id(evaluation_id)
+        if not evaluation:
+            return None
+        if hasattr(data, 'score'):
+            evaluation.score = data.score
+        if hasattr(data, 'comment'):
+            evaluation.comment = data.comment
+        evaluation.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(evaluation)
+        return evaluation
+
+    def delete(self, evaluation_id: int) -> bool:
+        """Supprimer une évaluation"""
+        evaluation = self.get_by_id(evaluation_id)
+        if evaluation:
+            self.db.delete(evaluation)
+            self.db.commit()
+            return True
+        return False
+
+class NotificationRepository:
+    """Notification operations with SQLAlchemy ORM"""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def create(self, user_id: int, type: str, title: str, message: Optional[str] = None, 
+               related_type: Optional[str] = None, related_id: Optional[int] = None) -> "Notification":
+        """Créer une notification"""
+        from app.db.sql_models import Notification
+        notification = Notification(
+            user_id=user_id,
+            type=type,
+            title=title,
+            message=message,
+            related_type=related_type,
+            related_id=related_id,
+            is_read=False,
+            created_at=datetime.utcnow()
+        )
+        self.db.add(notification)
+        self.db.commit()
+        self.db.refresh(notification)
+        return notification
+
+    def get_by_id(self, notification_id: int) -> Optional["Notification"]:
+        """Récupérer une notification par ID"""
+        from app.db.sql_models import Notification
+        stmt = select(Notification).where(Notification.id == notification_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def get_user_notifications(self, user_id: int, skip: int = 0, limit: int = 50) -> List["Notification"]:
+        """Récupérer les notifications d'un utilisateur"""
+        from app.db.sql_models import Notification
+        stmt = select(Notification).where(
+            Notification.user_id == user_id
+        ).order_by(Notification.created_at.desc()).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def get_unread_count(self, user_id: int) -> int:
+        """Compter les notifications non lues"""
+        from app.db.sql_models import Notification
+        stmt = select(func.count(Notification.id)).where(
+            and_(Notification.user_id == user_id, Notification.is_read == False)
+        )
+        result = self.db.execute(stmt)
+        return result.scalar() or 0
+
+    def mark_as_read(self, notification_id: int) -> bool:
+        """Marquer une notification comme lue"""
+        from app.db.sql_models import Notification
+        notification = self.get_by_id(notification_id)
+        if notification:
+            notification.is_read = True
+            self.db.commit()
+            return True
+        return False
+
+    def mark_all_as_read(self, user_id: int) -> int:
+        """Marquer toutes les notifications comme lues"""
+        from app.db.sql_models import Notification
+        stmt = select(Notification).where(
+            and_(Notification.user_id == user_id, Notification.is_read == False)
+        )
+        notifications = self.db.execute(stmt).scalars().all()
+        for notification in notifications:
+            notification.is_read = True
+        self.db.commit()
+        return len(notifications)
+
+    def delete(self, notification_id: int) -> bool:
+        """Supprimer une notification"""
+        notification = self.get_by_id(notification_id)
+        if notification:
+            self.db.delete(notification)
+            self.db.commit()
+            return True
+        return False
+
+    def delete_by_user(self, user_id: int) -> int:
+        """Supprimer toutes les notifications d'un utilisateur"""
+        from app.db.sql_models import Notification
+        stmt = select(Notification).where(Notification.user_id == user_id)
+        notifications = self.db.execute(stmt).scalars().all()
+        for notification in notifications:
+            self.db.delete(notification)
+        self.db.commit()
+        return len(notifications)

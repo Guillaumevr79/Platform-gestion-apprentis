@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth.js";
 import { useChat } from "../../context/ChatContext.jsx";
+import { NotificationsDropdown } from "../NotificationsDropdown.jsx";
 import "./Navbar.css";
 
 export function Navbar({ renderUserProfile }) {
@@ -10,6 +11,7 @@ export function Navbar({ renderUserProfile }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openCategory, setOpenCategory] = useState(null);
 
   // Navigation links based on user role
   const getNavLinks = () => {
@@ -116,6 +118,29 @@ export function Navbar({ renderUserProfile }) {
           label: "Calendrier", 
           icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
         },
+        { 
+          path: "/manager/evaluations", 
+          label: "Évaluations", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 18 0A9 9 0 1 0 3 12z"></path><path d="M12 6v6l4 2"></path></svg>
+        },
+      ],
+      // Only show evaluations navigation for tuteur pédagogique
+      tuteur_pedagogique: [
+        { 
+          path: "/manager", 
+          label: "Tableau de bord", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        },
+        { 
+          path: "/manager/calendar", 
+          label: "Calendrier", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        },
+        { 
+          path: "/manager/evaluations", 
+          label: "Évaluations", 
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 18 0A9 9 0 1 0 3 12z"></path><path d="M12 6v6l4 2"></path></svg>
+        },
       ],
       learner: [
         { 
@@ -164,6 +189,77 @@ export function Navbar({ renderUserProfile }) {
   };
 
   const navLinks = getNavLinks();
+
+  // Catégories de liens par rôle
+  const categoriesByRole = {
+    coordinatrice: {
+      "Administration": [
+        "/coordinatrice/users",
+        "/coordinatrice/etablissements",
+        "/coordinatrice/promotions",
+      ],
+      "Suivi": [
+        "/coordinatrice/journals",
+        "/coordinatrice/relations",
+        "/coordinatrice/deposit-zones",
+        "/coordinatrice/calendar",
+      ],
+    },
+    admin: {
+      "Administration": [
+        "/coordinatrice/admin/users",
+        "/coordinatrice/etablissements",
+        "/coordinatrice/promotions",
+      ],
+      "Suivi": [
+        "/coordinatrice/journals",
+        "/coordinatrice/relations",
+        "/coordinatrice/calendar",
+      ],
+    },
+    manager: {
+      "Suivi": [
+        "/manager/learners",
+        "/manager/reports",
+        "/manager/evaluations",
+      ],
+      "Agenda": [
+        "/manager/calendar",
+      ],
+    },
+    tuteur_pedagogique: {
+      "Suivi": [
+        "/manager/evaluations",
+      ],
+      "Agenda": [
+        "/manager/calendar",
+      ],
+    },
+    apprenti: {
+      "Travail": [
+        "/learner/journals",
+        "/learner/deliverables",
+        "/mes-zones-depot",
+      ],
+      "Agenda": [
+        "/learner/calendar",
+      ],
+    },
+  };
+
+  const primaryLinkByRole = {
+    coordinatrice: "/coordinatrice",
+    admin: "/coordinatrice",
+    manager: "/manager",
+    tuteur_pedagogique: "/manager",
+    learner: "/learner",
+    apprenti: "/learner",
+    super_admin: "/super-admin/dashboard",
+  };
+
+  const primaryLinkPath = primaryLinkByRole[user?.role];
+  const primaryLink = navLinks.find(l => l.path === primaryLinkPath);
+  const roleCategories = categoriesByRole[user?.role] || {};
 
   // Common link for chat
   if (user && !navLinks.find(l => l.path === "/chat")) {
@@ -270,7 +366,8 @@ export function Navbar({ renderUserProfile }) {
         {/* Center: Navigation Links */}
         <div className={`navbar-center ${mobileMenuOpen ? 'mobile-open' : ''}`}>
           <div className="navbar-links">
-            {navLinks.map((link) => {
+            {primaryLink && (() => {
+              const link = primaryLink;
               // Déterminer si le lien est actif en vérifiant le pathname et les query params
               const isLinkActive = () => {
                 const [linkPath, linkQuery] = link.path.split('?');
@@ -295,19 +392,72 @@ export function Navbar({ renderUserProfile }) {
                   to={link.path}
                   end
                   className={({ isActive }) => {
-                    // Pour les liens avec query params, utiliser notre logique personnalisée
                     const hasQueryParams = link.path.includes('?');
                     const shouldBeActive = hasQueryParams ? isLinkActive() : isActive;
                     return `nav-link ${shouldBeActive ? 'active' : ''}`;
                   }}
-                  onClick={closeMobileMenu}
+                  onClick={() => { closeMobileMenu(); setOpenCategory(null); }}
                 >
                   <span className="nav-icon">{link.icon}</span>
                   <span className="nav-label">{link.label}</span>
-                  {link.path === "/chat" && unreadCount > 0 && (
-                    <span className="notification-badge nav-badge">{unreadCount}</span>
-                  )}
                 </NavLink>
+              );
+            })()}
+
+            {Object.entries(roleCategories).map(([categoryName, paths]) => {
+              const categoryLinks = navLinks.filter(l => paths.includes(l.path));
+              if (categoryLinks.length === 0) return null;
+              const isOpen = openCategory === categoryName;
+              return (
+                <div key={categoryName} className="category-menu">
+                  <button
+                    className="nav-link category-menu-btn"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenCategory(isOpen ? null : categoryName)}
+                  >
+                    <span className="nav-icon">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 8v8M8 12h8"></path>
+                      </svg>
+                    </span>
+                    <span className="nav-label">{categoryName}</span>
+                  </button>
+                  {isOpen && (
+                    <div className="category-menu-dropdown">
+                      <div className="category-menu-title">{categoryName}</div>
+                      {categoryLinks.map((link) => {
+                        const isLinkActive = () => {
+                          const [linkPath, linkQuery] = link.path.split('?');
+                          const currentPath = location.pathname;
+                          const currentSearch = location.search;
+                          if (!linkQuery) {
+                            return currentPath === linkPath;
+                          }
+                          const linkParams = new URLSearchParams(linkQuery);
+                          const currentParams = new URLSearchParams(currentSearch);
+                          return currentPath === linkPath && linkParams.get('section') === currentParams.get('section');
+                        };
+                        return (
+                          <NavLink
+                            key={link.path}
+                            to={link.path}
+                            end
+                            className={({ isActive }) => {
+                              const hasQueryParams = link.path.includes('?');
+                              const shouldBeActive = hasQueryParams ? isLinkActive() : isActive;
+                              return `nav-link ${shouldBeActive ? 'active' : ''}`;
+                            }}
+                            onClick={() => { closeMobileMenu(); setOpenCategory(null); }}
+                          >
+                            <span className="nav-icon">{link.icon}</span>
+                            <span className="nav-label">{link.label}</span>
+                          </NavLink>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -316,18 +466,7 @@ export function Navbar({ renderUserProfile }) {
         {/* Right: Actions and User Profile - will be injected by AppLayout */}
         <div className="navbar-right" id="navbar-right-slot">
           {/* Notifications */}
-          <button 
-            className="navbar-action-btn" 
-            aria-label="Notifications" 
-            title="Notifications"
-            onClick={handleNotificationsClick}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-            <span className="notification-badge">3</span>
-          </button>
+          <NotificationsDropdown />
 
           {/* Help */}
           <button 
