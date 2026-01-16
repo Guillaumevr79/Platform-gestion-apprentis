@@ -43,11 +43,13 @@ Ce système permet aux maîtres d'apprentissage (MA) et tuteurs pédagogiques d'
 ### Évaluations
 
 #### POST /api/evaluations/
+
 Créer une nouvelle évaluation.
 
 **Permissions**: MA ou Tuteur pédagogique
 
 **Body**:
+
 ```json
 {
   "ma_id": 5,
@@ -61,44 +63,53 @@ Créer une nouvelle évaluation.
 **Response**: `201 Created` + Evaluation object
 
 #### GET /api/evaluations/{evaluation_id}
+
 Récupérer une évaluation spécifique.
 
 **Response**: `200 OK` + Evaluation object
 
 #### GET /api/evaluations/apprenti/{apprenti_id}
+
 Lister toutes les évaluations d'un apprenti.
 
 **Query params**:
+
 - `skip` (default: 0)
 - `limit` (default: 50)
 
 **Response**: `200 OK` + List[Evaluation]
 
 #### GET /api/evaluations/ma/{ma_id}
+
 Lister toutes les évaluations données par un MA.
 
 **Query params**:
+
 - `skip` (default: 0)
 - `limit` (default: 50)
 
 **Response**: `200 OK` + List[Evaluation]
 
 #### GET /api/evaluations/deliverable/{deliverable_id}
+
 Lister toutes les évaluations d'un livrable.
 
 **Response**: `200 OK` + List[Evaluation]
 
 #### GET /api/evaluations/journal/{journal_id}
+
 Lister toutes les évaluations d'un journal.
 
 **Response**: `200 OK` + List[Evaluation]
 
 #### PUT /api/evaluations/{evaluation_id}
+
 Mettre à jour une évaluation.
 
 **Permissions**: MA qui a créé l'évaluation
 
 **Body**:
+
 ```json
 {
   "score": 18,
@@ -109,6 +120,7 @@ Mettre à jour une évaluation.
 **Response**: `200 OK` + Updated Evaluation object
 
 #### DELETE /api/evaluations/{evaluation_id}
+
 Supprimer une évaluation.
 
 **Permissions**: MA qui a créé l'évaluation
@@ -118,9 +130,11 @@ Supprimer une évaluation.
 ### Notifications
 
 #### GET /api/notifications/
+
 Récupérer les notifications de l'utilisateur actuel.
 
 **Query params**:
+
 - `skip` (default: 0)
 - `limit` (default: 50)
 - `unread_only` (default: false) - Uniquement les non lues
@@ -128,9 +142,11 @@ Récupérer les notifications de l'utilisateur actuel.
 **Response**: `200 OK` + List[Notification]
 
 #### GET /api/notifications/unread-count
+
 Récupérer le nombre de notifications non lues.
 
 **Response**: `200 OK`
+
 ```json
 {
   "count": 5
@@ -138,14 +154,17 @@ Récupérer le nombre de notifications non lues.
 ```
 
 #### POST /api/notifications/{notification_id}/read
+
 Marquer une notification comme lue.
 
 **Response**: `200 OK` + Updated Notification object
 
 #### POST /api/notifications/read-all
+
 Marquer toutes les notifications de l'utilisateur comme lues.
 
 **Response**: `200 OK`
+
 ```json
 {
   "message": "Toutes les notifications ont été marquées comme lues"
@@ -153,6 +172,7 @@ Marquer toutes les notifications de l'utilisateur comme lues.
 ```
 
 #### DELETE /api/notifications/{notification_id}
+
 Supprimer une notification.
 
 **Response**: `204 No Content`
@@ -167,6 +187,7 @@ Supprimer une notification.
 ## Exemples d'utilisation
 
 ### Créer une évaluation
+
 ```bash
 curl -X POST http://localhost:8000/api/evaluations/ \
   -H "Authorization: Bearer YOUR_TOKEN" \
@@ -181,12 +202,14 @@ curl -X POST http://localhost:8000/api/evaluations/ \
 ```
 
 ### Récupérer les notifications
+
 ```bash
 curl -X GET 'http://localhost:8000/api/notifications/?unread_only=true' \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 ### Marquer comme lu
+
 ```bash
 curl -X POST http://localhost:8000/api/notifications/1/read \
   -H "Authorization: Bearer YOUR_TOKEN"
@@ -195,6 +218,7 @@ curl -X POST http://localhost:8000/api/notifications/1/read \
 ## Frontend Components
 
 ### NotificationsDropdown
+
 Composant dropdown affichant les notifications avec badge de compte non lu.
 
 **Props**: None (utilise le contexte AuthContext)
@@ -202,17 +226,21 @@ Composant dropdown affichant les notifications avec badge de compte non lu.
 **Placement**: Navbar
 
 ### EvaluationPanel
+
 Composant permettant au MA d'évaluer les livrables et journaux d'un apprenti.
 
 **Props**:
+
 - `apprentiId` (number) - ID de l'apprenti
 - `maId` (number) - ID du MA
 
-**Onglets**: 
+**Onglets**:
+
 - Livrables
 - Journaux
 
 ### MAEvaluationsPage
+
 Page complète pour que le MA gère les évaluations de ses apprentis.
 
 **Route**: `/manager/evaluations`

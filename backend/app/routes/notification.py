@@ -3,11 +3,20 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from typing import List
+from pydantic import BaseModel
 from app.db.database import get_db
 from app.db.sql_models import User
-from app.core.security import get_current_user
+from app.dependencies.auth import get_current_user
 from app.services.notification_service import NotificationService
 from app.schemas.evaluation import NotificationResponse
+
+
+class UnreadCountResponse(BaseModel):
+    count: int
+
+
+class MessageResponse(BaseModel):
+    message: str
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -32,14 +41,14 @@ async def get_notifications(
     return notifications
 
 
-@router.get("/unread-count", response_model={"count": int})
+@router.get("/unread-count", response_model=UnreadCountResponse)
 async def get_unread_count(
     current_user: User = Depends(get_current_user),
     notification_service: NotificationService = Depends(get_notification_service)
 ):
     """Récupérer le nombre de notifications non lues."""
     count = await notification_service.get_unread_count(current_user.id)
-    return {"count": count}
+    return UnreadCountResponse(count=count)
 
 
 @router.post("/{notification_id}/read", status_code=status.HTTP_200_OK)
@@ -58,7 +67,7 @@ async def mark_notification_as_read(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
 
 
-@router.post("/read-all", status_code=status.HTTP_200_OK)
+@router.post("/read-all", status_code=status.HTTP_200_OK, response_model=MessageResponse)
 async def mark_all_notifications_as_read(
     current_user: User = Depends(get_current_user),
     notification_service: NotificationService = Depends(get_notification_service)
@@ -67,7 +76,7 @@ async def mark_all_notifications_as_read(
     success = await notification_service.mark_all_as_read(current_user.id)
     if not success:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Erreur lors de la mise à jour")
-    return {"message": "Toutes les notifications ont été marquées comme lues"}
+    return MessageResponse(message="Toutes les notifications ont été marquées comme lues")
 
 
 @router.delete("/{notification_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from app.db.database import get_db
 from app.db.sql_models import User
-from app.core.security import get_current_user
+from app.dependencies.auth import get_current_user
 from app.services.evaluation_service import EvaluationService
 from app.services.notification_service import NotificationService
 from app.schemas.evaluation import EvaluationCreate, EvaluationUpdate, EvaluationResponse
