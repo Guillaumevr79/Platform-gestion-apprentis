@@ -1,0 +1,307 @@
+.pedago-docs-page {
+  min-height: 100vh;
+  padding: 32px 24px 48px;
+  background: radial-gradient(circle at top left, #eef1fb 0%, #f8fafc 45%, #ffffff 100%);
+  color: #1f2a44;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.pedago-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pedago-hero h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.pedago-hero p {
+  margin: 6px 0 0;
+  color: #4b5a76;
+  font-weight: 600;
+}
+
+.view-toggle {
+  display: inline-flex;
+  background: #e7ecfb;
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.view-toggle button {
+  border: none;
+  background: transparent;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: #1f3b8b;
+  cursor: pointer;
+}
+
+.view-toggle button.active {
+  background: #1f3b8b;
+  color: #fff;
+}
+
+.pedago-alert {
+  background: #fdeaea;
+  color: #b1252a;
+  border: 1px solid #f5b7b8;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  font-weight: 600;
+}
+
+.pedago-form-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 10px 24px rgba(20, 28, 68, 0.08);
+  margin-bottom: 28px;
+}
+
+.pedago-form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pedago-form-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-field.wide {
+  grid-column: span 2;
+}
+
+.form-field label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: #4b5a76;
+}
+
+.form-field input[type="text"],
+.form-field input[type="file"],
+.form-field textarea {
+  border: 1px solid #d6dbea;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: #f8fafc;
+}
+
+.form-field input[type="file"] {
+  padding: 6px;
+  background: #f5f7ff;
+}
+
+.form-field input[type="file"]::file-selector-button {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-right: 12px;
+  background: #1f3b8b;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form-field input[type="file"]::file-selector-button:hover {
+  background: #243f99;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #f4f6fd;
+  border-radius: 12px;
+  border: 1px solid #e1e6f5;
+}
+
+.toggle-row span {
+  font-weight: 600;
+  color: #1f3b8b;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.form-actions .primary,
+.form-actions .secondary,
+.pedago-form-header .ghost {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form-actions .primary {
+  background: #1f3b8b;
+  color: #fff;
+}
+
+.form-actions .secondary,
+.pedago-form-header .ghost {
+  background: #eef1fb;
+  color: #1f3b8b;
+}
+
+.pedago-docs-list {
+  margin-top: 10px;
+}
+
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.doc-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(31, 59, 139, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.doc-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.doc-card-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.status.published {
+  background: #e7f8ef;
+  color: #18794e;
+}
+
+.status.draft {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.doc-desc {
+  margin: 0;
+  color: #4b5a76;
+  line-height: 1.5;
+}
+
+.doc-comment {
+  margin: 0;
+  padding: 10px 12px;
+  background: #f3f5fb;
+  border-radius: 12px;
+  font-style: italic;
+  color: #1f3b8b;
+}
+
+.doc-meta {
+  display: flex;
+  justify-content: space-between;
+  color: #7a879b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.doc-actions button {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.doc-actions .ghost {
+  background: #eef1fb;
+  color: #1f3b8b;
+}
+
+.doc-actions .danger {
+  background: #fdeaea;
+  color: #b1252a;
+}
+
+.empty-state {
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px;
+  text-align: center;
+  color: #6b778c;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+@media (max-width: 720px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-field.wide {
+    grid-column: span 1;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .pedago-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

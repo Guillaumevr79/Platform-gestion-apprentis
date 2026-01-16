@@ -23,6 +23,8 @@ import { ProfilePage } from "./pages/ProfilePage.jsx";
 import { JournalsPage } from "./pages/JournalsPage.jsx";
 import { JournalEditPage } from "./pages/JournalEditPage.jsx";
 import { DeliverablesPage } from "./pages/DeliverablesPage.jsx";
+import PedagogicalDocumentsPage from "./pages/PedagogicalDocumentsPage.jsx";
+import ChatPage from "./pages/ChatPage.jsx";
 import { ProtectedRoute } from "./components/routing/ProtectedRoute.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { AppLayout } from "./components/layout/AppLayout.jsx";
@@ -88,11 +90,17 @@ export default function App() {
         <Route element={<ProtectedRoute />}> 
           <Route path="/change-password" element={<ChangePasswordPage />} />
         </Route>
-        <Route element={<ProtectedRoute />}> 
+        <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route element={<ProtectedRoute />}> 
           <Route path="/apprenti/:id" element={<ApprentiProfile />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/documents-pedagogiques" element={<PedagogicalDocumentsPage />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/chat" element={<ChatPage />} />
         </Route>
       </Route>
 
