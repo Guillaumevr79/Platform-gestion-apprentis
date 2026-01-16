@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { EvaluationPanel } from '../components/EvaluationPanel'
-import { getApprentiJournals } from '../api/journals'
+import { getResponsableApprentis } from '../api/relations'
 import './TuteurEvaluationsPage.css'
 
 export const TuteurEvaluationsPage = () => {
   const { user, token } = useAuth()
   const [apprentices, setApprentices] = useState([])
-  const [selectedApprentiId, setSelectedApprentiId] = useState(null)
+  const [selectedApprenti, setSelectedApprenti] = useState(null)
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -20,25 +20,26 @@ export const TuteurEvaluationsPage = () => {
   const fetchApprentices = async () => {
     try {
       setLoading(true)
-      // Get apprentices - get their journals to find unique apprentices
-      // This is a workaround to get the list of apprentices
-      const journals = await getApprentiJournals(1, token)
-      // For now, we'll use a simplified approach
-      // In a real app, you'd have a proper endpoint to list apprentices for a tuteur
-      setApprentices([])
+      if (!user || !token) return
+      const list = await getResponsableApprentis(token, user.id)
+      setApprentices(list || [])
+      if (list && list.length > 0 && !selectedApprenti) {
+        setSelectedApprenti(list[0])
+      }
     } catch (error) {
       console.error('Failed to fetch apprentices:', error)
-      // Set empty list if there's an error
       setApprentices([])
     } finally {
       setLoading(false)
     }
   }
 
-  const filteredApprentices = apprentices.filter(a =>
-    (a.full_name && a.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (a.email && a.email.toLowerCase().includes(searchTerm.toLowerCase()))
-  )
+  const filteredApprentices = apprentices.filter(a => {
+    const fullName = `${a.first_name || ''} ${a.last_name || ''}`.trim().toLowerCase()
+    const email = (a.email || '').toLowerCase()
+    const query = searchTerm.toLowerCase()
+    return fullName.includes(query) || email.includes(query)
+  })
 
   return (
     <div className="tuteur-evaluations-page">
@@ -59,37 +60,26 @@ export const TuteurEvaluationsPage = () => {
             {loading ? (
               <div className="loading">Chargement...</div>
             ) : apprentices.length === 0 ? (
-              <div className="empty">Aucun apprenti trouvé. Entrez un ID d'apprenti manuellement ou utilisez la zone ci-dessous.</div>
+              <div className="empty">Aucun apprenti assigné</div>
             ) : (
               filteredApprentices.map(apprenti => (
                 <div
                   key={apprenti.id}
-                  className={`apprentice-item ${selectedApprentiId === apprenti.id ? 'active' : ''}`}
-                  onClick={() => setSelectedApprentiId(apprenti.id)}
+                  className={`apprentice-item ${selectedApprenti?.id === apprenti.id ? 'active' : ''}`}
+                  onClick={() => setSelectedApprenti(apprenti)}
                 >
-                  <div className="apprentice-name">{apprenti.full_name}</div>
+                  <div className="apprentice-name">{apprenti.first_name} {apprenti.last_name}</div>
                   <div className="apprentice-email">{apprenti.email}</div>
                 </div>
               ))
             )}
           </div>
-
-          <div className="manual-input">
-            <input
-              type="number"
-              placeholder="Ou entrez l'ID de l'apprenti"
-              onChange={e => {
-                const id = parseInt(e.target.value)
-                if (id > 0) setSelectedApprentiId(id)
-              }}
-            />
-          </div>
         </div>
 
         <div className="evaluation-panel-container">
-          {selectedApprentiId && user ? (
+          {selectedApprenti && user ? (
             <EvaluationPanel 
-              apprentiId={selectedApprentiId} 
+              apprentiId={selectedApprenti.id} 
               maId={user.id}
             />
           ) : (
