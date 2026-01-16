@@ -86,7 +86,9 @@ def seed_shared_dataset():
 
         # --- Users (deterministic passwords) ---
         admin_email = settings.admin_email or "admin@example.com"
-        admin_password = settings.admin_password or "Admin2025sig1!"
+        admin_password = settings.admin_password or "Admin2025!"
+        print(f"DEBUG: admin_password from settings: {admin_password}")
+        print(f"DEBUG: admin_password length: {len(admin_password) if admin_password else 0}")
         users = {
             "admin": User(
                 email=admin_email,
