@@ -1,0 +1,525 @@
+.calendar-container {
+  padding: 10px 0;
+}
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.calendar-header h2 {
+  color: #2c3e50;
+  margin: 0;
+  text-transform: capitalize;
+  font-size: 24px;
+}
+
+.btn-nav {
+  padding: 10px 20px;
+  background: #3498db;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.3s ease;
+}
+
+.btn-nav:hover {
+  background: #2980b9;
+}
+
+/* Timeline des événements */
+.events-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.date-group {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.date-header {
+  background: #ecf0f1;
+  padding: 15px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #bdc3c7;
+}
+
+.date-label {
+  color: #2c3e50;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.event-count {
+  color: #7f8c8d;
+  font-size: 14px;
+}
+
+.events-list {
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Carte événement */
+.event-card {
+  display: flex;
+  gap: 15px;
+  padding: 15px;
+  border-radius: 8px;
+  border-left: 4px solid #3498db;
+  background: #f8f9fa;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.event-card:hover {
+  transform: translateX(5px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.event-card.selected {
+  background: rgba(52, 152, 219, 0.1);
+  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+.event-icon {
+  font-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.event-content {
+  flex: 1;
+}
+
+.event-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 10px;
+}
+
+.event-header h4 {
+  color: #2c3e50;
+  margin: 0;
+  font-size: 16px;
+}
+
+.event-type-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.event-time,
+.event-location {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin-top: 5px;
+}
+
+/* Types d'événements */
+.event-type-course {
+  border-left-color: #3498db;
+}
+
+.event-type-course .event-type-badge {
+  background: #cce5ff;
+  color: #004085;
+}
+
+.event-type-exam {
+  border-left-color: #e67e22;
+}
+
+.event-type-exam .event-type-badge {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.event-type-absence {
+  border-left-color: #e74c3c;
+}
+
+.event-type-absence .event-type-badge {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.event-type-holiday {
+  border-left-color: #9b59b6;
+}
+
+.event-type-holiday .event-type-badge {
+  background: #e8daef;
+  color: #6c3483;
+}
+
+/* Nouveaux types d'événements */
+.event-type-school_period {
+  border-left-color: #2ecc71;
+}
+
+.event-type-school_period .event-type-badge {
+  background: #d5f5e3;
+  color: #1e8449;
+}
+
+.event-type-company_period {
+  border-left-color: #1abc9c;
+}
+
+.event-type-company_period .event-type-badge {
+  background: #d1f2eb;
+  color: #148f77;
+}
+
+.event-type-meeting {
+  border-left-color: #f39c12;
+}
+
+.event-type-meeting .event-type-badge {
+  background: #fef9e7;
+  color: #b7950b;
+}
+
+/* Indicateur lien meeting dans la liste */
+.event-meeting-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #3498db;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+/* Modal de détail */
+.event-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 8px;
+  padding: 30px;
+  max-width: 600px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 2px solid #ecf0f1;
+}
+
+.modal-header h3 {
+  color: #2c3e50;
+  margin: 0;
+  font-size: 20px;
+}
+
+.btn-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #7f8c8d;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.btn-close:hover {
+  background: #ecf0f1;
+  color: #2c3e50;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.detail-row strong {
+  color: #2c3e50;
+  font-size: 14px;
+}
+
+.detail-row p {
+  color: #34495e;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Section lien meeting dans le modal */
+.meeting-link-section {
+  margin-top: 10px;
+  padding-top: 15px;
+  border-top: 1px solid #ecf0f1;
+}
+
+.meeting-link-section strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.meeting-link-display {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.teams-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, #5b5fc7, #4b4aa8);
+  color: white;
+  text-decoration: none;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.teams-link:hover {
+  background: linear-gradient(135deg, #4b4aa8, #3b3a98);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(91, 95, 199, 0.3);
+}
+
+.no-link {
+  color: #95a5a6;
+  font-style: italic;
+  font-size: 14px;
+}
+
+.btn-edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #ecf0f1;
+  color: #2c3e50;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+
+.btn-edit-link:hover {
+  background: #dfe6e9;
+}
+
+.meeting-link-edit {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+
+.meeting-link-input {
+  flex: 1;
+  min-width: 200px;
+  padding: 10px 12px;
+  border: 2px solid #3498db;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+}
+
+.meeting-link-input:focus {
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+}
+
+.meeting-link-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-save-link,
+.btn-cancel-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-save-link {
+  background: #27ae60;
+  color: white;
+}
+
+.btn-save-link:hover:not(:disabled) {
+  background: #219a52;
+}
+
+.btn-cancel-link {
+  background: #ecf0f1;
+  color: #7f8c8d;
+}
+
+.btn-cancel-link:hover:not(:disabled) {
+  background: #dfe6e9;
+  color: #2c3e50;
+}
+
+.btn-save-link:disabled,
+.btn-cancel-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Légende */
+.calendar-legend {
+  margin-top: 30px;
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.calendar-legend h4 {
+  color: #2c3e50;
+  margin: 0 0 15px 0;
+  font-size: 16px;
+}
+
+.legend-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #2c3e50;
+}
+
+.legend-color {
+  width: 20px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.legend-color.event-type-course {
+  background: #3498db;
+}
+
+.legend-color.event-type-exam {
+  background: #e67e22;
+}
+
+.legend-color.event-type-absence {
+  background: #e74c3c;
+}
+
+.legend-color.event-type-holiday {
+  background: #9b59b6;
+}
+
+.legend-color.event-type-school_period {
+  background: #2ecc71;
+}
+
+.legend-color.event-type-company_period {
+  background: #1abc9c;
+}
+
+.legend-color.event-type-meeting {
+  background: #f39c12;
+}
+
+/* États */
+.loading,
+.error,
+.no-data {
+  padding: 40px;
+  text-align: center;
+  color: #7f8c8d;
+}
+
+.error {
+  color: #e74c3c;
+  background: #fee;
+  border-radius: 8px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .calendar-header {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .btn-nav {
+    width: 100%;
+  }
+
+  .event-card {
+    flex-direction: column;
+  }
+
+  .legend-items {
+    grid-template-columns: 1fr;
+  }
+}
