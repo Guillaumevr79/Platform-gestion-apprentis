@@ -139,3 +139,32 @@ async def delete_journal(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+@router.post("/{journal_id}/submit", response_model=JournalResponse)
+async def submit_journal(
+    journal_id: int,
+    current_user: User = Depends(get_current_user),
+    journal_service: JournalService = Depends(get_journal_service)
+):
+    """
+    Soumettre un journal (change le statut de draft à submitted).
+    """
+    try:
+        # Récupérer le journal
+        journal = journal_service.journal_repository.get_by_id(journal_id)
+        if not journal:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Journal introuvable")
+        
+        # Vérifier les permissions
+        if journal.apprenti_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Vous pouvez seulement soumettre vos propres journaux")
+        
+        # Mettre à jour le statut
+        journal.status = 'submitted'
+        journal_service.journal_repository.db.commit()
+        
+        return journal_service._enrich_journal_with_template(journal)
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

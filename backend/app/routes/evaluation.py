@@ -60,6 +60,17 @@ async def get_evaluation(
     return evaluation
 
 
+@router.get("/my-evaluations", response_model=List[EvaluationResponse])
+async def get_my_evaluations(
+    skip: int = 0,
+    limit: int = 50,
+    current_user: User = Depends(get_current_user),
+    evaluation_service: EvaluationService = Depends(get_evaluation_service)
+):
+    """Récupérer mes propres évaluations (apprenti uniquement)."""
+    return await evaluation_service.get_apprenti_evaluations(current_user.id, skip, limit)
+
+
 @router.get("/apprenti/{apprenti_id}", response_model=List[EvaluationResponse])
 async def get_apprenti_evaluations(
     apprenti_id: int,

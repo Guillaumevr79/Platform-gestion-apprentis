@@ -104,13 +104,18 @@ class DeliverableService:
             raise PermissionError("Accès refusé aux livrables de cet apprenti")
 
         deliverables = self.deliverable_repository.list_by_apprenti(apprenti_id, skip, limit)
+        
+        # Filtrer les brouillons pour les responsables (sauf si c'est l'apprenti lui-même)
+        if current_user.role != UserRole.APPRENTI and current_user.id != apprenti_id:
+            deliverables = [d for d in deliverables if d.status != 'draft']
+        
         return [self._enrich_deliverable_with_template(d) for d in deliverables]
 
     async def list_my_apprentis_deliverables(self, current_user: User, 
                                             skip: int = 0, limit: int = 100) -> List[DeliverableResponse]:
         """Lister les livrables de tous mes apprentis (pour MA) ou mes propres livrables (apprenti)"""
         if current_user.role == UserRole.APPRENTI:
-            # Un apprenti récupère ses propres livrables
+            # Un apprenti récupère ses propres livrables (tous les statuts)
             deliverables = self.deliverable_repository.list_by_apprenti(current_user.id, skip, limit)
             return [self._enrich_deliverable_with_template(d) for d in deliverables]
         
@@ -122,15 +127,23 @@ class DeliverableService:
                 return []
 
             deliverables = self.deliverable_repository.list_by_apprentis(apprenti_ids, skip, limit)
+            # Filtrer les brouillons pour le MA
+            deliverables = [d for d in deliverables if d.status != 'draft']
+            return [self._enrich_deliverable_with_template(d) for d in deliverables]
+        
+        elif current_user.role == UserRole.TUTEUR_PEDAGOGIQUE:
+            # Le tuteur pédagogique récupère les livrables de tous les apprentis (pas de brouillons)
+            deliverables = self.deliverable_repository.list_all(skip, limit)
+            deliverables = [d for d in deliverables if d.status != 'draft']
             return [self._enrich_deliverable_with_template(d) for d in deliverables]
         
         elif current_user.role == UserRole.COORDINATRICE:
-            # La coordinatrice peut voir tous les livrables
+            # La coordinatrice peut voir tous les livrables (y compris les brouillons)
             deliverables = self.deliverable_repository.list_all(skip, limit)
             return [self._enrich_deliverable_with_template(d) for d in deliverables]
         
         else:
-            raise PermissionError("Seuls les apprentis, maîtres d'apprentissage et coordinatrices peuvent accéder à cette ressource")
+            raise PermissionError("Seuls les apprentis, maîtres d'apprentissage, tuteurs pédagogiques et coordinatrices peuvent accéder à cette ressource")
 
     async def update_deliverable(self, deliverable_id: int, deliverable_data: DeliverableUpdate, 
                                 current_user: User) -> Optional[DeliverableResponse]:

@@ -41,6 +41,7 @@ class EvaluationService:
             journal_id=evaluation_data.journal_id,
             score=evaluation_data.score,
             comment=evaluation_data.comment
+        )
         
         # Envoyer une notification par email à l'apprenti
         try:
@@ -55,7 +56,6 @@ class EvaluationService:
         except Exception as e:
             print(f"[evaluation_service] Error sending email notification: {e}")
         
-        )
         return EvaluationResponse.from_orm(evaluation)
 
     async def get_evaluation(self, evaluation_id: int) -> Optional[EvaluationResponse]:

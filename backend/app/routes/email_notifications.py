@@ -4,11 +4,21 @@ Routes pour les notifications par email et les tâches programmées.
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.dependencies.auth import get_current_user, get_db
+from app.dependencies.auth import get_current_user
+from app.db.database import SessionLocal
 from app.db.sql_models import User, UserRole
 from app.services.notification_scheduler import create_scheduler
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
+
+
+def get_db():
+    """Dépendance pour obtenir la session DB"""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 @router.post("/email/trigger-reminders", status_code=status.HTTP_200_OK)

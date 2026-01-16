@@ -45,6 +45,7 @@ class CommentService:
             content=comment_data.content,
             journal_id=comment_data.journal_id,
             deliverable_id=comment_data.deliverable_id
+        )
         
         # Envoyer une notification par email à l'apprenti
         try:
@@ -74,7 +75,6 @@ class CommentService:
         except Exception as e:
             print(f"[comment_service] Error sending email notification: {e}")
         
-        )
         return CommentResponse.model_validate(comment)
 
     async def get_comment(self, comment_id: int, current_user: User) -> Optional[CommentResponse]:

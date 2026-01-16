@@ -3,8 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import { getUser } from "../api/users.js";
 import { getApprentiResponsables } from "../api/relations.js";
-import { getApprentiDeliverables } from "../api/deliverables.js";
-import { getApprentiJournals } from "../api/journals.js";
+import { getApprentiDeliverables, submitDeliverable } from "../api/deliverables.js";
+import { getApprentiJournals, submitJournal } from "../api/journals.js";
 import { Clock, Calendar, Lock } from 'react-feather';
 
 export function ApprentiProfile() {
@@ -17,6 +17,8 @@ export function ApprentiProfile() {
   const [deliverables, setDeliverables] = useState([]);
   const [journals, setJournals] = useState([]);
   const [activeTab, setActiveTab] = useState("info");
+  const [submitting, setSubmitting] = useState(null); // Pour tracker quel doc est en cours de soumission
+  const [submitError, setSubmitError] = useState(null);
   const navigate = useNavigate();
 
   const isCoordinatrice = currentUser?.role === "coordinatrice";
@@ -59,6 +61,38 @@ export function ApprentiProfile() {
     }
     load();
   }, [id, token]);
+
+  // Fonction pour soumettre un journal
+  const handleSubmitJournal = async (journalId) => {
+    setSubmitting(`journal-${journalId}`);
+    setSubmitError(null);
+    try {
+      const updated = await submitJournal(journalId, token);
+      // Mettre à jour la liste des journaux
+      setJournals(journals.map(j => j.id === journalId ? updated : j));
+    } catch (err) {
+      setSubmitError(err.message || "Erreur lors de la soumission du journal");
+      console.error(err);
+    } finally {
+      setSubmitting(null);
+    }
+  };
+
+  // Fonction pour soumettre un livrable
+  const handleSubmitDeliverable = async (deliverableId) => {
+    setSubmitting(`deliverable-${deliverableId}`);
+    setSubmitError(null);
+    try {
+      const updated = await submitDeliverable(deliverableId, token);
+      // Mettre à jour la liste des livrables
+      setDeliverables(deliverables.map(d => d.id === deliverableId ? updated : d));
+    } catch (err) {
+      setSubmitError(err.message || "Erreur lors de la soumission du livrable");
+      console.error(err);
+    } finally {
+      setSubmitting(null);
+    }
+  };
 
   if (loading) return <p>Chargement…</p>;
   if (error) return <p className="error">{error}</p>;
@@ -170,6 +204,7 @@ export function ApprentiProfile() {
       {activeTab === "livrables" && (
         <div>
           <h3>Livrables de l'apprenti</h3>
+          {submitError && <p style={{ color: '#dc2626', marginBottom: 12 }}>❌ {submitError}</p>}
           {deliverables.length === 0 ? (
             <p style={{ color: '#64748b', fontStyle: 'italic' }}>Aucun livrable pour le moment.</p>
           ) : (
@@ -217,6 +252,25 @@ export function ApprentiProfile() {
                           📎 <strong>Fichier:</strong> {d.file_name}
                         </div>
                       )}
+                      {d.status === 'draft' && (
+                        <button
+                          onClick={() => handleSubmitDeliverable(d.id)}
+                          disabled={submitting === `deliverable-${d.id}`}
+                          style={{
+                            marginTop: 12,
+                            padding: '8px 16px',
+                            backgroundColor: '#3b82f6',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: 4,
+                            cursor: submitting === `deliverable-${d.id}` ? 'not-allowed' : 'pointer',
+                            opacity: submitting === `deliverable-${d.id}` ? 0.6 : 1,
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          {submitting === `deliverable-${d.id}` ? '⏳ Soumission...' : '📤 Soumettre'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -229,6 +283,7 @@ export function ApprentiProfile() {
       {activeTab === "journaux" && (
         <div>
           <h3>Journaux de formation</h3>
+          {submitError && <p style={{ color: '#dc2626', marginBottom: 12 }}>❌ {submitError}</p>}
           {journals.length === 0 ? (
             <p style={{ color: '#64748b', fontStyle: 'italic' }}>Aucun journal pour le moment.</p>
           ) : (
@@ -288,6 +343,25 @@ export function ApprentiProfile() {
                             </div>
                           ))}
                         </div>
+                      )}
+                      {j.status === 'draft' && (
+                        <button
+                          onClick={() => handleSubmitJournal(j.id)}
+                          disabled={submitting === `journal-${j.id}`}
+                          style={{
+                            marginTop: 12,
+                            padding: '8px 16px',
+                            backgroundColor: '#3b82f6',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: 4,
+                            cursor: submitting === `journal-${j.id}` ? 'not-allowed' : 'pointer',
+                            opacity: submitting === `journal-${j.id}` ? 0.6 : 1,
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          {submitting === `journal-${j.id}` ? '⏳ Soumission...' : '📤 Soumettre'}
+                        </button>
                       )}
                     </div>
                   </div>

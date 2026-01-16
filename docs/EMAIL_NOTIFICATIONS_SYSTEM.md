@@ -3,6 +3,7 @@
 ## Vue d'ensemble
 
 Le système de notifications par email a été intégré dans l'application SIGL pour:
+
 1. **Notifier les utilisateurs** des actions importantes (commentaires, évaluations, etc.)
 2. **Rappeler les deadlines** approchant des journaux et zones de dépôt
 3. **Informer tuteur/MA** des nouvelles soumissions d'apprentis
@@ -59,13 +60,16 @@ await scheduler.run_daily_checks()
 ```
 
 **Rappels envoyés pour**:
+
 - Journaux expirant dans 3, 7 et 14 jours
 - Zones de dépôt expirant dans 3, 7 et 14 jours
 
 ## Intégrations
 
 ### Commentaires
+
 Quand un commentaire est ajouté:
+
 ```
 CommentService.create_comment()
   → email_service.send_comment_notification()
@@ -74,7 +78,9 @@ CommentService.create_comment()
 **Destinataire**: L'apprenti dont le document est commenté
 
 ### Évaluations
+
 Quand une évaluation est créée:
+
 ```
 EvaluationService.create_evaluation()
   → email_service.send_evaluation_notification()
@@ -83,11 +89,14 @@ EvaluationService.create_evaluation()
 **Destinataire**: L'apprenti évalué
 
 ### Journaux/Livrables
+
 Les notifications de soumission doivent être intégrées dans:
+
 - `JournalService.submit_journal()`
 - `DeliverableService.submit_deliverable()`
 
 À ajouter:
+
 ```python
 email_service.send_journal_submitted_notification(
     recipient_email=tuteur_email,
@@ -113,10 +122,12 @@ SMTP_DISABLED=false
 ```
 
 **En développement**:
+
 - Définir `SMTP_DISABLED=true` pour désactiver l'envoi réel
 - Les logs afficheront les emails en stdout
 
 **En production**:
+
 - Configurer un serveur SMTP réel (Gmail, SendGrid, etc.)
 - Utiliser des variables d'environnement sécurisées
 
@@ -130,6 +141,7 @@ Authorization: Bearer {token}
 ```
 
 **Réponse**:
+
 ```json
 {
   "status": "success",
@@ -147,6 +159,7 @@ Authorization: Bearer {token}
 ```
 
 **Réponse**:
+
 ```json
 {
   "smtp_enabled": true,
@@ -162,6 +175,7 @@ Authorization: Bearer {token}
 ## Flux d'Emails
 
 ### 1️⃣ Commentaire ajouté
+
 ```
 Apprenti fait un commentaire
     ↓
@@ -173,6 +187,7 @@ email_service.send_comment_notification()
 ```
 
 ### 2️⃣ Évaluation reçue
+
 ```
 Tuteur crée une évaluation
     ↓
@@ -184,6 +199,7 @@ email_service.send_evaluation_notification()
 ```
 
 ### 3️⃣ Rappel de deadline
+
 ```
 Scheduler daily_checks()
     ↓
@@ -198,39 +214,49 @@ Pour chaque deadline approchante:
 ## Exemple d'Email
 
 ### Sujet
+
 ```
 SIGL - Nouveau commentaire sur votre journal
 ```
 
 ### Contenu HTML
+
 ```html
 <h2>Nouveau commentaire reçu</h2>
 <p>Bonjour Marie Martin,</p>
-<p><strong>Jean Dupont</strong> a ajouté un commentaire sur votre journal <strong>Journal Semaine 1</strong>.</p>
+<p>
+  <strong>Jean Dupont</strong> a ajouté un commentaire sur votre journal
+  <strong>Journal Semaine 1</strong>.
+</p>
 
-<blockquote style="border-left: 3px solid #667eea; padding-left: 10px; margin: 10px 0;">
-    Excellent travail! Votre analyse est complète.
+<blockquote
+  style="border-left: 3px solid #667eea; padding-left: 10px; margin: 10px 0;"
+>
+  Excellent travail! Votre analyse est complète.
 </blockquote>
 
 <p>
-    <a href="http://localhost:5173/manager">Répondre au commentaire</a>
+  <a href="http://localhost:5173/manager">Répondre au commentaire</a>
 </p>
 ```
 
 ## TODO - Prochaines Étapes
 
 ### Court terme
+
 - [ ] Implémenter les notifications pour journal/livrable submis
 - [ ] Ajouter task Celery pour scheduler (au lieu d'appel manuel)
 - [ ] Tester les emails avec différents providers
 
 ### Moyen terme
+
 - [ ] Ajouter les préférences de notifications par utilisateur
 - [ ] Implémenter unsubscribe link
 - [ ] Support des notifications en-app (Toast) en plus des emails
 - [ ] Logging des emails envoyés en base de données
 
 ### Long terme
+
 - [ ] Templates d'emails personnalisables par établissement
 - [ ] Webhooks pour intégration avec services externes
 - [ ] Analytics sur les taux d'ouverture d'emails
@@ -257,6 +283,7 @@ docker-compose logs backend | grep "email-notification"
 ### Les emails ne sont pas envoyés
 
 1. **Vérifier la configuration**:
+
    ```python
    from app.utils.mailer import _get_smtp_config
    config = _get_smtp_config()
@@ -264,11 +291,13 @@ docker-compose logs backend | grep "email-notification"
    ```
 
 2. **Vérifier les logs**:
+
    ```bash
    docker-compose logs backend | grep -i email
    ```
 
 3. **Vérifier SMTP_DISABLED**:
+
    - Si `SMTP_DISABLED=true`, les emails ne sont pas envoyés réellement
    - Changer à `SMTP_DISABLED=false` en production
 

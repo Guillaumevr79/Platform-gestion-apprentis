@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { getMyJournals, createJournal, updateJournal, deleteJournal } from '../api/journals';
-import { getMyDeliverables } from '../api/deliverables';
+import { getMyJournals, createJournal, updateJournal, deleteJournal, submitJournal } from '../api/journals';
+import { getMyDeliverables, submitDeliverable } from '../api/deliverables';
 import { createCalendarEvent } from '../api/calendar';
 import {
   ChartIcon, DocumentIcon, PackageIcon, UserIcon, CalendarIcon,
@@ -49,6 +49,8 @@ export function ApprentiDashboard() {
   const [error, setError] = useState(null);
   const [selectedJournal, setSelectedJournal] = useState(null);
   const [editingJournal, setEditingJournal] = useState(null);
+  const [submittingId, setSubmittingId] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
   
   // Form states
   const [formData, setFormData] = useState({
@@ -140,6 +142,35 @@ export function ApprentiDashboard() {
       setSelectedJournal(null);
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleSubmitJournal = async (journalId) => {
+    setSubmittingId(`journal-${journalId}`);
+    setSubmitError(null);
+    try {
+      const updated = await submitJournal(journalId, token);
+      setJournals(journals.map(j => j.id === journalId ? updated : j));
+      setSelectedJournal(null);
+    } catch (err) {
+      setSubmitError(err.message || "Erreur lors de la soumission");
+      console.error(err);
+    } finally {
+      setSubmittingId(null);
+    }
+  };
+
+  const handleSubmitDeliverable = async (deliverableId) => {
+    setSubmittingId(`deliverable-${deliverableId}`);
+    setSubmitError(null);
+    try {
+      const updated = await submitDeliverable(deliverableId, token);
+      setDeliverables(deliverables.map(d => d.id === deliverableId ? updated : d));
+    } catch (err) {
+      setSubmitError(err.message || "Erreur lors de la soumission");
+      console.error(err);
+    } finally {
+      setSubmittingId(null);
     }
   };
 
@@ -415,6 +446,10 @@ export function ApprentiDashboard() {
               </button>
             </div>
 
+            {submitError && <p style={{ color: '#dc2626', marginBottom: 12 }}>❌ {submitError}</p>}
+              </button>
+            </div>
+
             {showForm && (
               <form onSubmit={handleJournalSubmit} className="journal-form">
                 <h3>{editingJournal ? 'Modifier' : 'Ajouter'} un journal</h3>
@@ -488,6 +523,16 @@ export function ApprentiDashboard() {
                       <div className="journal-actions">
                         <button onClick={(e) => { e.stopPropagation(); handleEditJournal(journal); }} className="btn-small">Modifier</button>
                         <button onClick={(e) => { e.stopPropagation(); handleDeleteJournal(journal.id); }} className="btn-small btn-danger">Supprimer</button>
+                        {journal.status === 'draft' && (
+                          <button 
+                            onClick={(e) => { e.stopPropagation(); handleSubmitJournal(journal.id); }} 
+                            disabled={submittingId === `journal-${journal.id}`}
+                            className="btn-small"
+                            style={{ backgroundColor: '#3b82f6', color: 'white' }}
+                          >
+                            {submittingId === `journal-${journal.id}` ? '⏳ Soumission...' : '📤 Soumettre'}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -502,6 +547,8 @@ export function ApprentiDashboard() {
           <div className="section-view deliverables">
             <h1>Mes Livrables</h1>
             <p className="subtitle">Consultez et gérez vos livrables de formation</p>
+
+            {submitError && <p style={{ color: '#dc2626', marginBottom: 12 }}>❌ {submitError}</p>}
 
             {deliverables.length === 0 ? (
               <div className="empty-state">
@@ -549,6 +596,25 @@ export function ApprentiDashboard() {
                           {d.reviewed_date && <span><CheckIcon /> Révisé: {formatDate(d.reviewed_date)}</span>}
                           {d.file_name && <span><DocumentIcon /> {d.file_name}</span>}
                         </div>
+                        {d.status === 'draft' && (
+                          <button 
+                            onClick={() => handleSubmitDeliverable(d.id)} 
+                            disabled={submittingId === `deliverable-${d.id}`}
+                            style={{
+                              marginTop: 12,
+                              padding: '8px 16px',
+                              backgroundColor: '#3b82f6',
+                              color: 'white',
+                              border: 'none',
+                              borderRadius: 4,
+                              cursor: submittingId === `deliverable-${d.id}` ? 'not-allowed' : 'pointer',
+                              opacity: submittingId === `deliverable-${d.id}` ? 0.6 : 1,
+                              fontWeight: 'bold'
+                            }}
+                          >
+                            {submittingId === `deliverable-${d.id}` ? '⏳ Soumission...' : '📤 Soumettre'}
+                          </button>
+                        )}
                       </div>
                     );
                   })}
