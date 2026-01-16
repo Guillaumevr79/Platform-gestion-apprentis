@@ -48,6 +48,16 @@ export const deleteEvaluation = async (evaluationId, token) => {
   })
 }
 
+export const getAllEvaluations = async (token, skip = 0, limit = 100, apprentiId = null, minScore = null, maxScore = null) => {
+  const params = new URLSearchParams()
+  params.append('skip', skip)
+  params.append('limit', limit)
+  if (apprentiId) params.append('apprenti_id', apprentiId)
+  if (minScore !== null) params.append('min_score', minScore)
+  if (maxScore !== null) params.append('max_score', maxScore)
+  return apiFetch(`/evaluations/admin/all?${params}`, { token })
+}
+
 /**
  * Notifications API
  */

@@ -203,6 +203,7 @@ export function Navbar({ renderUserProfile }) {
         "/coordinatrice/relations",
         "/coordinatrice/deposit-zones",
         "/coordinatrice/calendar",
+        "/coordinatrice/evaluations",
       ],
     },
     admin: {
@@ -215,6 +216,7 @@ export function Navbar({ renderUserProfile }) {
         "/coordinatrice/journals",
         "/coordinatrice/relations",
         "/coordinatrice/calendar",
+        "/coordinatrice/evaluations",
       ],
     },
     manager: {
