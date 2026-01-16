@@ -1,76 +1,83 @@
-import { baseAPI } from './index'
+import { apiFetch } from './client'
 
-export const evaluationsAPI = {
-  // Create evaluation
-  create: async (evaluationData) => {
-    return baseAPI.post('/evaluations/', evaluationData)
-  },
-
-  // Get single evaluation
-  getById: async (evaluationId) => {
-    return baseAPI.get(`/evaluations/${evaluationId}`)
-  },
-
-  // Get apprenti evaluations
-  getByApprenti: async (apprentiId, skip = 0, limit = 50) => {
-    return baseAPI.get(`/evaluations/apprenti/${apprentiId}`, {
-      params: { skip, limit }
-    })
-  },
-
-  // Get MA evaluations
-  getByMA: async (maId, skip = 0, limit = 50) => {
-    return baseAPI.get(`/evaluations/ma/${maId}`, {
-      params: { skip, limit }
-    })
-  },
-
-  // Get deliverable evaluations
-  getByDeliverable: async (deliverableId) => {
-    return baseAPI.get(`/evaluations/deliverable/${deliverableId}`)
-  },
-
-  // Get journal evaluations
-  getByJournal: async (journalId) => {
-    return baseAPI.get(`/evaluations/journal/${journalId}`)
-  },
-
-  // Update evaluation
-  update: async (evaluationId, data) => {
-    return baseAPI.put(`/evaluations/${evaluationId}`, data)
-  },
-
-  // Delete evaluation
-  delete: async (evaluationId) => {
-    return baseAPI.delete(`/evaluations/${evaluationId}`)
-  }
+/**
+ * Évaluations API
+ */
+export const getEvaluation = async (evaluationId, token) => {
+  return apiFetch(`/evaluations/${evaluationId}`, { token })
 }
 
-export const notificationsAPI = {
-  // Get user notifications
-  getAll: async (skip = 0, limit = 50, unreadOnly = false) => {
-    return baseAPI.get('/notifications/', {
-      params: { skip, limit, unread_only: unreadOnly }
-    })
-  },
-
-  // Get unread count
-  getUnreadCount: async () => {
-    return baseAPI.get('/notifications/unread-count')
-  },
-
-  // Mark as read
-  markAsRead: async (notificationId) => {
-    return baseAPI.post(`/notifications/${notificationId}/read`)
-  },
-
-  // Mark all as read
-  markAllAsRead: async () => {
-    return baseAPI.post('/notifications/read-all')
-  },
-
-  // Delete notification
-  delete: async (notificationId) => {
-    return baseAPI.delete(`/notifications/${notificationId}`)
-  }
+export const getApprentiEvaluations = async (apprentiId, token, skip = 0, limit = 50) => {
+  const params = new URLSearchParams({ skip, limit })
+  return apiFetch(`/evaluations/apprenti/${apprentiId}?${params}`, { token })
 }
+
+export const getMAEvaluations = async (maId, token, skip = 0, limit = 50) => {
+  const params = new URLSearchParams({ skip, limit })
+  return apiFetch(`/evaluations/ma/${maId}?${params}`, { token })
+}
+
+export const getDeliverableEvaluations = async (deliverableId, token) => {
+  return apiFetch(`/evaluations/deliverable/${deliverableId}`, { token })
+}
+
+export const getJournalEvaluations = async (journalId, token) => {
+  return apiFetch(`/evaluations/journal/${journalId}`, { token })
+}
+
+export const createEvaluation = async (data, token) => {
+  return apiFetch('/evaluations/', {
+    method: 'POST',
+    body: JSON.stringify(data),
+    token
+  })
+}
+
+export const updateEvaluation = async (evaluationId, data, token) => {
+  return apiFetch(`/evaluations/${evaluationId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    token
+  })
+}
+
+export const deleteEvaluation = async (evaluationId, token) => {
+  return apiFetch(`/evaluations/${evaluationId}`, {
+    method: 'DELETE',
+    token
+  })
+}
+
+/**
+ * Notifications API
+ */
+export const getNotifications = async (token, skip = 0, limit = 50, unreadOnly = false) => {
+  const params = new URLSearchParams({ skip, limit, unread_only: unreadOnly })
+  return apiFetch(`/notifications/?${params}`, { token })
+}
+
+export const getUnreadCount = async (token) => {
+  return apiFetch('/notifications/unread-count', { token })
+}
+
+export const markNotificationAsRead = async (notificationId, token) => {
+  return apiFetch(`/notifications/${notificationId}/read`, {
+    method: 'POST',
+    token
+  })
+}
+
+export const markAllNotificationsAsRead = async (token) => {
+  return apiFetch('/notifications/read-all', {
+    method: 'POST',
+    token
+  })
+}
+
+export const deleteNotification = async (notificationId, token) => {
+  return apiFetch(`/notifications/${notificationId}`, {
+    method: 'DELETE',
+    token
+  })
+}
+

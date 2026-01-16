@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react'
-import { evaluationsAPI, notificationsAPI } from '../api/evaluations'
-import { deliverableAPI } from '../api/deliverables'
-import { journalAPI } from '../api/journals'
+import { useAuth } from '../hooks/useAuth'
+import { createEvaluation, updateEvaluation, deleteEvaluation, getApprentiEvaluations, getDeliverableEvaluations, getJournalEvaluations } from '../api/evaluations'
+import { getApprentiDeliverables } from '../api/deliverables'
+import { getApprentiJournals } from '../api/journals'
 import './EvaluationPanel.css'
 
 export const EvaluationPanel = ({ apprentiId, maId }) => {
+  const { token } = useAuth()
   const [deliverables, setDeliverables] = useState([])
   const [journals, setJournals] = useState([])
   const [evaluations, setEvaluations] = useState([])
@@ -17,24 +19,26 @@ export const EvaluationPanel = ({ apprentiId, maId }) => {
   })
 
   useEffect(() => {
-    fetchData()
-  }, [apprentiId])
+    if (token && apprentiId) {
+      fetchData()
+    }
+  }, [token, apprentiId])
 
   const fetchData = async () => {
     try {
       setLoading(true)
       
       // Fetch deliverables
-      const delivResponse = await deliverableAPI.getByApprenti(apprentiId)
-      setDeliverables(delivResponse.data || [])
+      const delivResponse = await getApprentiDeliverables(apprentiId, token)
+      setDeliverables(delivResponse || [])
       
       // Fetch journals
-      const journalResponse = await journalAPI.getByApprenti(apprentiId)
-      setJournals(journalResponse.data || [])
+      const journalResponse = await getApprentiJournals(apprentiId, token)
+      setJournals(journalResponse || [])
       
       // Fetch evaluations
-      const evalResponse = await evaluationsAPI.getByApprenti(apprentiId)
-      setEvaluations(evalResponse.data || [])
+      const evalResponse = await getApprentiEvaluations(apprentiId, token)
+      setEvaluations(evalResponse || [])
     } catch (error) {
       console.error('Failed to fetch data:', error)
     } finally {
@@ -89,21 +93,21 @@ export const EvaluationPanel = ({ apprentiId, maId }) => {
         }
         
         if (type === 'deliverable') {
-          payload.deliverable_id = id
+          payload.deliverable_id = parseInt(id)
         } else if (type === 'journal') {
-          payload.journal_id = id
+          payload.journal_id = parseInt(id)
         }
         
-        const response = await evaluationsAPI.create(payload)
-        setEvaluations([...evaluations, response.data])
+        const response = await createEvaluation(payload, token)
+        setEvaluations([...evaluations, response])
       } else {
         // Update existing evaluation
-        const response = await evaluationsAPI.update(editingId, {
+        const response = await updateEvaluation(editingId, {
           score: formData.score,
           comment: formData.comment
-        })
+        }, token)
         setEvaluations(evaluations.map(e => 
-          e.id === editingId ? response.data : e
+          e.id === editingId ? response : e
         ))
       }
       
@@ -117,7 +121,7 @@ export const EvaluationPanel = ({ apprentiId, maId }) => {
   const handleDeleteEvaluation = async (evaluationId) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette évaluation ?')) {
       try {
-        await evaluationsAPI.delete(evaluationId)
+        await deleteEvaluation(evaluationId, token)
         setEvaluations(evaluations.filter(e => e.id !== evaluationId))
         setEditingId(null)
       } catch (error) {
@@ -162,12 +166,11 @@ export const EvaluationPanel = ({ apprentiId, maId }) => {
             ) : (
               deliverables.map(deliverable => {
                 const evaluation = getEvaluationForItem(deliverable.id, 'deliverable')
-                const isEditing = editingId === evaluation?.id || editingId === `new-deliverable-${deliverable.id}`
                 
                 return (
                   <div key={deliverable.id} className="evaluation-item">
                     <div className="item-info">
-                      <h4>{deliverable.name}</h4>
+                      <h4>{deliverable.title}</h4>
                       <p>{deliverable.description}</p>
                       {evaluation && (
                         <div className="evaluation-badge">
@@ -195,12 +198,11 @@ export const EvaluationPanel = ({ apprentiId, maId }) => {
             ) : (
               journals.map(journal => {
                 const evaluation = getEvaluationForItem(journal.id, 'journal')
-                const isEditing = editingId === evaluation?.id || editingId === `new-journal-${journal.id}`
                 
                 return (
                   <div key={journal.id} className="evaluation-item">
                     <div className="item-info">
-                      <h4>{journal.name}</h4>
+                      <h4>{journal.name || 'Journal'}</h4>
                       {journal.reflection && (
                         <p>{journal.reflection.substring(0, 100)}...</p>
                       )}

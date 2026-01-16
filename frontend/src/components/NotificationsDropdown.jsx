@@ -1,28 +1,32 @@
 import React, { useState, useEffect } from 'react'
-import { notificationsAPI } from '../api/evaluations'
+import { useAuth } from '../hooks/useAuth'
+import { getNotifications, getUnreadCount, markNotificationAsRead, markAllNotificationsAsRead, deleteNotification } from '../api/evaluations'
 import './NotificationsDropdown.css'
 
 export const NotificationsDropdown = () => {
+  const { token } = useAuth()
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    fetchNotifications()
-    // Poll every 30 seconds
-    const interval = setInterval(fetchNotifications, 30000)
-    return () => clearInterval(interval)
-  }, [])
+    if (token) {
+      fetchNotifications()
+      // Poll every 30 seconds
+      const interval = setInterval(fetchNotifications, 30000)
+      return () => clearInterval(interval)
+    }
+  }, [token])
 
   const fetchNotifications = async () => {
     try {
       setLoading(true)
-      const response = await notificationsAPI.getAll(0, 10, false)
-      setNotifications(response.data)
+      const response = await getNotifications(token, 0, 10, false)
+      setNotifications(response)
       
-      const countResponse = await notificationsAPI.getUnreadCount()
-      setUnreadCount(countResponse.data.count)
+      const countResponse = await getUnreadCount(token)
+      setUnreadCount(countResponse.count)
     } catch (error) {
       console.error('Failed to fetch notifications:', error)
     } finally {
@@ -33,7 +37,7 @@ export const NotificationsDropdown = () => {
   const handleMarkAsRead = async (notificationId, e) => {
     e.stopPropagation()
     try {
-      await notificationsAPI.markAsRead(notificationId)
+      await markNotificationAsRead(notificationId, token)
       setNotifications(notifications.map(n => 
         n.id === notificationId ? { ...n, is_read: true } : n
       ))
@@ -46,7 +50,7 @@ export const NotificationsDropdown = () => {
   const handleDelete = async (notificationId, e) => {
     e.stopPropagation()
     try {
-      await notificationsAPI.delete(notificationId)
+      await deleteNotification(notificationId, token)
       setNotifications(notifications.filter(n => n.id !== notificationId))
     } catch (error) {
       console.error('Failed to delete notification:', error)
@@ -55,7 +59,7 @@ export const NotificationsDropdown = () => {
 
   const handleMarkAllAsRead = async () => {
     try {
-      await notificationsAPI.markAllAsRead()
+      await markAllNotificationsAsRead(token)
       setNotifications(notifications.map(n => ({ ...n, is_read: true })))
       setUnreadCount(0)
     } catch (error) {

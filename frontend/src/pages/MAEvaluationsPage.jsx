@@ -1,43 +1,42 @@
 import React, { useState, useEffect } from 'react'
-import { useContext } from 'react'
-import { AuthContext } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 import { EvaluationPanel } from '../components/EvaluationPanel'
-import { userAPI } from '../api/users'
-import { evaluationsAPI } from '../api/evaluations'
+import { getApprentiJournals } from '../api/journals'
 import './MAEvaluationsPage.css'
 
 export const MAEvaluationsPage = () => {
-  const { user } = useContext(AuthContext)
+  const { user, token } = useAuth()
   const [apprentices, setApprentices] = useState([])
   const [selectedApprentiId, setSelectedApprentiId] = useState(null)
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
 
   useEffect(() => {
-    fetchApprentices()
-  }, [])
+    if (token) {
+      fetchApprentices()
+    }
+  }, [token])
 
   const fetchApprentices = async () => {
     try {
       setLoading(true)
-      // Get apprentices supervised by this MA
-      // This assumes an endpoint exists or we need to filter from a general endpoint
-      const response = await userAPI.getRelations('MAITRE_APPRENTISSAGE')
-      const apprenticesList = response.data.filter(r => r.role === 'APPRENTI')
-      setApprentices(apprenticesList)
-      
-      if (apprenticesList.length > 0) {
-        setSelectedApprentiId(apprenticesList[0].id)
-      }
+      // Get apprentices - get their journals to find unique apprentices
+      // This is a workaround to get the list of apprentices
+      const journals = await getApprentiJournals(1, token)
+      // For now, we'll use a simplified approach
+      // In a real app, you'd have a proper endpoint to list apprentices for a MA
+      setApprentices([])
     } catch (error) {
       console.error('Failed to fetch apprentices:', error)
+      // Set empty list if there's an error
+      setApprentices([])
     } finally {
       setLoading(false)
     }
   }
 
   const filteredApprentices = apprentices.filter(a =>
-    a.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (a.full_name && a.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
     (a.email && a.email.toLowerCase().includes(searchTerm.toLowerCase()))
   )
 
@@ -59,8 +58,8 @@ export const MAEvaluationsPage = () => {
           <div className="apprentices-list">
             {loading ? (
               <div className="loading">Chargement...</div>
-            ) : filteredApprentices.length === 0 ? (
-              <div className="empty">Aucun apprenti trouvé</div>
+            ) : apprentices.length === 0 ? (
+              <div className="empty">Aucun apprenti trouvé. Entrez un ID d'apprenti manuellement ou utilisez la zone ci-dessous.</div>
             ) : (
               filteredApprentices.map(apprenti => (
                 <div
@@ -74,17 +73,28 @@ export const MAEvaluationsPage = () => {
               ))
             )}
           </div>
+
+          <div className="manual-input">
+            <input
+              type="number"
+              placeholder="Ou entrez l'ID de l'apprenti"
+              onChange={e => {
+                const id = parseInt(e.target.value)
+                if (id > 0) setSelectedApprentiId(id)
+              }}
+            />
+          </div>
         </div>
 
         <div className="evaluation-panel-container">
-          {selectedApprentiId ? (
+          {selectedApprentiId && user ? (
             <EvaluationPanel 
               apprentiId={selectedApprentiId} 
               maId={user.id}
             />
           ) : (
             <div className="no-selection">
-              Sélectionnez un apprenti pour commencer l'évaluation
+              Sélectionnez un apprenti ou entrez son ID pour commencer l'évaluation
             </div>
           )}
         </div>
