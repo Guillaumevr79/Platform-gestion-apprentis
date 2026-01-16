@@ -5,6 +5,7 @@ from datetime import datetime
 from app.repositories.sql_repositories import EvaluationRepository
 from app.schemas.evaluation import EvaluationCreate, EvaluationUpdate, EvaluationResponse
 from app.db.sql_models import UserRole, User
+from app.services.email_notification_service import get_email_notification_service
 
 
 class EvaluationService:
@@ -12,6 +13,7 @@ class EvaluationService:
 
     def __init__(self, db: Session):
         self.db = db
+        self.email_service = get_email_notification_service()
         self.repo = EvaluationRepository(db)
 
     async def create_evaluation(
@@ -39,6 +41,20 @@ class EvaluationService:
             journal_id=evaluation_data.journal_id,
             score=evaluation_data.score,
             comment=evaluation_data.comment
+        
+        # Envoyer une notification par email à l'apprenti
+        try:
+            apprenti = self.repo.db.query(User).filter(User.id == evaluation_data.apprenti_id).first()
+            if apprenti and apprenti.email:
+                self.email_service.send_evaluation_notification(
+                    recipient_email=apprenti.email,
+                    recipient_name=f"{apprenti.first_name} {apprenti.last_name}",
+                    evaluator_name=f"{current_user.first_name} {current_user.last_name}",
+                    score=evaluation_data.score
+                )
+        except Exception as e:
+            print(f"[evaluation_service] Error sending email notification: {e}")
+        
         )
         return EvaluationResponse.from_orm(evaluation)
 
