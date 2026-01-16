@@ -37,10 +37,11 @@ class NotificationService:
         self, 
         user_id: int, 
         skip: int = 0, 
-        limit: int = 50
+        limit: int = 50,
+        unread_only: bool = False
     ) -> List[NotificationResponse]:
         """Récupérer les notifications d'un utilisateur."""
-        notifications = self.repo.get_user_notifications(user_id, skip, limit)
+        notifications = self.repo.get_user_notifications(user_id, skip, limit, unread_only)
         return [NotificationResponse.from_orm(n) for n in notifications]
 
     async def get_unread_count(self, user_id: int) -> int:

@@ -1,5 +1,6 @@
 import { MyDepositZonesPage } from "./pages/MyDepositZonesPage.jsx";
 import { TuteurEvaluationsPage } from "./pages/TuteurEvaluationsPage.jsx";
+import { CoordinatriceEvaluationsPage } from "./pages/CoordinatriceEvaluationsPage.jsx";
 
 import { Navigate, Route, Routes } from "react-router-dom";
 
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="/coordinatrice/journals" element={<AdminJournalsPage />} />
           <Route path="/coordinatrice/deposit-zones" element={<CoordinatriceDepositZonesPage />} />
           <Route path="/coordinatrice/calendar" element={<CoordinatriceCalendarPage />} />
+          <Route path="/coordinatrice/evaluations" element={<CoordinatriceEvaluationsPage />} />
           <Route path="/coordinatrice/admin/users" element={<AdminUsersPage />} />
         </Route>
 

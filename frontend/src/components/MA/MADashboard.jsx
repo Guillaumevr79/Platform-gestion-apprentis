@@ -4,7 +4,6 @@ import { getResponsableApprentis } from '../../api/relations';
 import TutorApprentis from '../dashboard/TutorApprentis';
 import JournalsList from './JournalsList';
 import DeliverablesList from './DeliverablesList';
-import CompetencesList from './CompetencesList';
 import NewCompetenceView from './NewCompetenceView';
 import CalendarView from './CalendarView';
 import MAStatistics from './MAStatistics';
@@ -34,7 +33,7 @@ const MADashboard = () => {
   const { user, token } = useAuth();
   const [apprentis, setApprentis] = useState([]);
   const [selectedApprenti, setSelectedApprenti] = useState(null);
-  const [activeTab, setActiveTab] = useState('apprentis'); // apprentis, journals, deliverables, competences, new-competences, calendar
+  const [activeTab, setActiveTab] = useState('apprentis'); // apprentis, journals, deliverables, new-competences, calendar
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -271,20 +270,6 @@ const MADashboard = () => {
           Livrables
         </button>
         <button
-          className={`tab ${activeTab === 'competences' ? 'active' : ''}`}
-          onClick={() => setActiveTab('competences')}
-          role="tab"
-          aria-selected={activeTab === 'competences'}
-          aria-controls="competences-panel"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10"></line>
-            <line x1="12" y1="20" x2="12" y2="4"></line>
-            <line x1="6" y1="20" x2="6" y2="14"></line>
-          </svg>
-          Compétences (ancien)
-        </button>
-        <button
           className={`tab ${activeTab === 'new-competences' ? 'active' : ''}`}
           onClick={() => setActiveTab('new-competences')}
           role="tab"
@@ -368,14 +353,6 @@ const MADashboard = () => {
         {activeTab === 'deliverables' && !selectedApprenti && (
           <div className="empty-state">
             <p>Sélectionnez un apprenti pour voir ses livrables</p>
-          </div>
-        )}
-        {activeTab === 'competences' && selectedApprenti && (
-          <CompetencesList key={`competences-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} />
-        )}
-        {activeTab === 'competences' && !selectedApprenti && (
-          <div className="empty-state">
-            <p>Sélectionnez un apprenti pour voir ses compétences</p>
           </div>
         )}
         {activeTab === 'new-competences' && selectedApprenti && (

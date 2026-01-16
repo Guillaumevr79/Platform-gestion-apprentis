@@ -5,6 +5,7 @@ from typing import List, Optional
 from app.repositories.sql_repositories import CommentRepository, JournalRepository, DeliverableRepository, UserRepository
 from app.schemas.comment import CommentCreate, CommentUpdate, CommentResponse
 from app.db.sql_models import User, UserRole
+from app.services.email_notification_service import get_email_notification_service
 
 
 class CommentService:
@@ -16,6 +17,7 @@ class CommentService:
         self.journal_repository = journal_repository
         self.deliverable_repository = deliverable_repository
         self.user_repository = user_repository
+        self.email_service = get_email_notification_service()
 
     async def create_comment(self, comment_data: CommentCreate, current_user: User) -> CommentResponse:
         """Créer un commentaire (MA3)"""
@@ -44,6 +46,35 @@ class CommentService:
             journal_id=comment_data.journal_id,
             deliverable_id=comment_data.deliverable_id
         )
+        
+        # Envoyer une notification par email à l'apprenti
+        try:
+            if comment_data.journal_id:
+                journal = self.journal_repository.get_by_id(comment_data.journal_id)
+                if journal and journal.apprenti:
+                    self.email_service.send_comment_notification(
+                        recipient_email=journal.apprenti.email,
+                        recipient_name=f"{journal.apprenti.first_name} {journal.apprenti.last_name}",
+                        author_name=f"{current_user.first_name} {current_user.last_name}",
+                        document_type="journal",
+                        document_title=journal.template.title,
+                        comment_content=comment_data.content
+                    )
+            
+            if comment_data.deliverable_id:
+                deliverable = self.deliverable_repository.get_by_id(comment_data.deliverable_id)
+                if deliverable and deliverable.apprenti:
+                    self.email_service.send_comment_notification(
+                        recipient_email=deliverable.apprenti.email,
+                        recipient_name=f"{deliverable.apprenti.first_name} {deliverable.apprenti.last_name}",
+                        author_name=f"{current_user.first_name} {current_user.last_name}",
+                        document_type="livrable",
+                        document_title=deliverable.title,
+                        comment_content=comment_data.content
+                    )
+        except Exception as e:
+            print(f"[comment_service] Error sending email notification: {e}")
+        
         return CommentResponse.model_validate(comment)
 
     async def get_comment(self, comment_id: int, current_user: User) -> Optional[CommentResponse]:
@@ -125,6 +156,10 @@ class CommentService:
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return journal.apprenti_id in [a.id for a in current_user.apprentis_relations]
         
+        # Tuteur pédagogique: tous les journaux de sa/ses promotion(s)
+        if current_user.role == UserRole.TUTEUR_PEDAGOGIQUE:
+            return True
+        
         # Coordinatrice: tous les journaux
         if current_user.role == UserRole.COORDINATRICE:
             return True
@@ -140,6 +175,10 @@ class CommentService:
         # MA: livrables de ses apprentis
         if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
             return deliverable.apprenti_id in [a.id for a in current_user.apprentis_relations]
+        
+        # Tuteur pédagogique: tous les livrables de sa/ses promotion(s)
+        if current_user.role == UserRole.TUTEUR_PEDAGOGIQUE:
+            return True
         
         # Coordinatrice: tous les livrables
         if current_user.role == UserRole.COORDINATRICE:

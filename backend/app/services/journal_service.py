@@ -88,29 +88,35 @@ class JournalService:
             raise PermissionError("Accès refusé aux journaux de cet apprenti")
 
         journals = self.journal_repository.list_by_apprenti(apprenti_id, skip, limit)
+        
+        # Filtrer les brouillons pour les responsables (sauf si c'est l'apprenti lui-même)
+        if current_user.role != UserRole.APPRENTI and current_user.id != apprenti_id:
+            journals = [j for j in journals if j.status != 'draft']
+        
         return [self._enrich_journal_with_template(j) for j in journals]
 
     async def list_my_apprentis_journals(self, current_user: User,
                                         skip: int = 0, limit: int = 100) -> List[JournalResponse]:
         """Lister les journaux de tous mes apprentis (pour MA/tuteur) ou mes propres journaux (apprenti)"""
         if current_user.role == UserRole.APPRENTI:
-            # Un apprenti récupère ses propres journaux
+            # Un apprenti récupère ses propres journaux (tous les statuts)
             journals = self.journal_repository.list_by_apprenti(current_user.id, skip, limit)
             return [self._enrich_journal_with_template(j) for j in journals]
 
         elif current_user.role in [UserRole.MAITRE_APPRENTISSAGE, UserRole.TUTEUR_PEDAGOGIQUE, UserRole.RH_ENTREPRISE]:
-            # Un MA/tuteur/RH récupère les journaux de ses apprentis
-            # Requête directe au repository pour éviter les relations lazy
+            # Un MA/tuteur/RH récupère les journaux de ses apprentis (SAUF les brouillons)
             apprenti_ids = self.user_repository.get_apprentis_ids_for_ma(current_user.id)
 
             if not apprenti_ids:
                 return []
 
             journals = self.journal_repository.list_by_apprentis(apprenti_ids, skip, limit)
+            # Filtrer les brouillons pour les responsables
+            journals = [j for j in journals if j.status != 'draft']
             return [self._enrich_journal_with_template(j) for j in journals]
 
         elif current_user.role == UserRole.COORDINATRICE:
-            # La coordinatrice peut voir tous les journaux
+            # La coordinatrice peut voir tous les journaux (y compris les brouillons)
             journals = self.journal_repository.list_all(skip, limit)
             return [self._enrich_journal_with_template(j) for j in journals]
 

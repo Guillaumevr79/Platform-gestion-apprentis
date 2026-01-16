@@ -60,6 +60,17 @@ async def get_evaluation(
     return evaluation
 
 
+@router.get("/my-evaluations", response_model=List[EvaluationResponse])
+async def get_my_evaluations(
+    skip: int = 0,
+    limit: int = 50,
+    current_user: User = Depends(get_current_user),
+    evaluation_service: EvaluationService = Depends(get_evaluation_service)
+):
+    """Récupérer mes propres évaluations (apprenti uniquement)."""
+    return await evaluation_service.get_apprenti_evaluations(current_user.id, skip, limit)
+
+
 @router.get("/apprenti/{apprenti_id}", response_model=List[EvaluationResponse])
 async def get_apprenti_evaluations(
     apprenti_id: int,
@@ -98,6 +109,23 @@ async def get_journal_evaluations(
 ):
     """Récupérer les évaluations d'un journal."""
     return await evaluation_service.get_journal_evaluations(journal_id)
+
+
+@router.get("/admin/all", response_model=List[EvaluationResponse])
+async def get_all_evaluations(
+    skip: int = 0,
+    limit: int = 100,
+    apprenti_id: int = None,
+    promotion_id: int = None,
+    min_score: int = None,
+    max_score: int = None,
+    current_user: User = Depends(get_current_user),
+    evaluation_service: EvaluationService = Depends(get_evaluation_service)
+):
+    """Récupérer toutes les évaluations (coordinatrice/admin uniquement)."""
+    if current_user.role not in ["coordinatrice", "admin"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès réservé à la coordinatrice")
+    return await evaluation_service.get_all_evaluations(skip, limit, apprenti_id, promotion_id, min_score, max_score)
 
 
 @router.put("/{evaluation_id}", response_model=EvaluationResponse)

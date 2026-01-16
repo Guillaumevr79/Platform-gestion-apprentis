@@ -139,3 +139,37 @@ async def delete_deliverable(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/{deliverable_id}/submit", response_model=DeliverableResponse)
+async def submit_deliverable(
+    deliverable_id: int,
+    current_user: User = Depends(get_current_user),
+    deliverable_service: DeliverableService = Depends(get_deliverable_service)
+):
+    """
+    Soumettre un livrable (passer le statut de brouillon à soumis).
+    Seul l'apprenti propriétaire du livrable peut le soumettre.
+    """
+    try:
+        deliverable = await deliverable_service.get_deliverable(deliverable_id, current_user)
+        if not deliverable:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Livrable introuvable")
+        
+        # Vérifier que l'utilisateur est l'apprenti propriétaire
+        if deliverable.get("apprenti_id") != current_user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Vous pouvez seulement soumettre vos propres livrables")
+        
+        # Vérifier que le livrable est en brouillon
+        if deliverable.get("status") != "draft":
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Seuls les livrables en brouillon peuvent être soumis")
+        
+        # Mettre à jour le statut
+        update_data = DeliverableUpdate(status="submitted")
+        updated_deliverable = await deliverable_service.update_deliverable(deliverable_id, update_data, current_user)
+        
+        return updated_deliverable
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

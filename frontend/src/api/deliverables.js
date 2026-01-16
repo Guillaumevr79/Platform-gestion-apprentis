@@ -45,6 +45,14 @@ export const deleteDeliverable = async (deliverableId, token) => {
   });
 };
 
+// Soumettre un livrable (passer de brouillon à soumis)
+export const submitDeliverable = async (deliverableId, token) => {
+  return apiFetch(`/deliverables/${deliverableId}/submit`, {
+    method: 'POST',
+    token
+  });
+};;
+
 // Approuver un livrable (MA)
 export const approveDeliverable = async (deliverableId, token) => {
   return apiFetch(`/deliverables/${deliverableId}`, {

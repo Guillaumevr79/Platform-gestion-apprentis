@@ -5,6 +5,7 @@ from datetime import datetime
 from app.repositories.sql_repositories import EvaluationRepository
 from app.schemas.evaluation import EvaluationCreate, EvaluationUpdate, EvaluationResponse
 from app.db.sql_models import UserRole, User
+from app.services.email_notification_service import get_email_notification_service
 
 
 class EvaluationService:
@@ -12,6 +13,7 @@ class EvaluationService:
 
     def __init__(self, db: Session):
         self.db = db
+        self.email_service = get_email_notification_service()
         self.repo = EvaluationRepository(db)
 
     async def create_evaluation(
@@ -40,6 +42,20 @@ class EvaluationService:
             score=evaluation_data.score,
             comment=evaluation_data.comment
         )
+        
+        # Envoyer une notification par email à l'apprenti
+        try:
+            apprenti = self.repo.db.query(User).filter(User.id == evaluation_data.apprenti_id).first()
+            if apprenti and apprenti.email:
+                self.email_service.send_evaluation_notification(
+                    recipient_email=apprenti.email,
+                    recipient_name=f"{apprenti.first_name} {apprenti.last_name}",
+                    evaluator_name=f"{current_user.first_name} {current_user.last_name}",
+                    score=evaluation_data.score
+                )
+        except Exception as e:
+            print(f"[evaluation_service] Error sending email notification: {e}")
+        
         return EvaluationResponse.from_orm(evaluation)
 
     async def get_evaluation(self, evaluation_id: int) -> Optional[EvaluationResponse]:
@@ -121,4 +137,35 @@ class EvaluationService:
     ) -> List[EvaluationResponse]:
         """Récupérer les évaluations d'un journal."""
         evaluations = self.repo.get_by_journal(journal_id)
+        return [EvaluationResponse.from_orm(e) for e in evaluations]
+
+    async def get_all_evaluations(
+        self,
+        skip: int = 0,
+        limit: int = 100,
+        apprenti_id: int = None,
+        promotion_id: int = None,
+        min_score: int = None,
+        max_score: int = None
+    ) -> List[EvaluationResponse]:
+        """Récupérer toutes les évaluations avec filtres optionnels (coordinatrice)."""
+        from sqlalchemy import select, and_
+        from app.db.sql_models import Evaluation, User
+        
+        query = select(Evaluation)
+        
+        # Filtre par promotion via l'apprenti
+        if promotion_id:
+            query = query.join(User, Evaluation.apprenti_id == User.id).where(User.promotion_id == promotion_id)
+        
+        if apprenti_id:
+            query = query.where(Evaluation.apprenti_id == apprenti_id)
+        if min_score is not None:
+            query = query.where(Evaluation.score >= min_score)
+        if max_score is not None:
+            query = query.where(Evaluation.score <= max_score)
+        
+        query = query.offset(skip).limit(limit)
+        result = self.db.execute(query)
+        evaluations = result.scalars().all()
         return [EvaluationResponse.from_orm(e) for e in evaluations]

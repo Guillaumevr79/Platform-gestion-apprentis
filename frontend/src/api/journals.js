@@ -44,3 +44,11 @@ export const deleteJournal = async (journalId, token) => {
     token
   });
 };
+
+// Soumettre un journal (passer de brouillon à soumis)
+export const submitJournal = async (journalId, token) => {
+  return apiFetch(`/journals/${journalId}/submit`, {
+    method: 'POST',
+    token
+  });
+};
