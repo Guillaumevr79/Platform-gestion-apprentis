@@ -20,7 +20,7 @@ from app.repositories.sql_repositories import (
 )
 from app.routes import (
     auth, health, resources, users, relations, journals, deliverables,
-    comments, competences, calendar, competence_evaluations, competence_templates, admin, super_admin, deposit_zones, upload, defense, pedagogical_documents, chat
+    comments, competences, calendar, competence_evaluations, competence_templates, admin, super_admin, deposit_zones, upload, defense, pedagogical_documents, chat, evaluation, notification
 )
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
@@ -167,6 +167,9 @@ app.include_router(competences.router, prefix=settings.api_prefix)
 app.include_router(calendar.router, prefix=settings.api_prefix)
 # Routes pour les défenses et soutenances
 app.include_router(defense.router, prefix=settings.api_prefix)
+# Routes pour les évaluations et notifications
+app.include_router(evaluation.router, prefix=settings.api_prefix)
+app.include_router(notification.router, prefix=settings.api_prefix)
 # Routes d'administration
 app.include_router(admin.router, prefix=settings.api_prefix, tags=["admin"])
 app.include_router(super_admin.router, prefix=settings.api_prefix, tags=["super-admin"])

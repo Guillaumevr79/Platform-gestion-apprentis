@@ -587,3 +587,42 @@ class DefenseEvaluation(Base):
     # Relations
     defense = relationship("Defense", back_populates="evaluations")
     evaluator = relationship("User", foreign_keys=[evaluator_id])
+
+
+class Evaluation(Base):
+    """Modèle pour les évaluations des apprentis par les MA/tuteurs."""
+    __tablename__ = 'evaluations'
+
+    id = Column(Integer, primary_key=True, index=True)
+    ma_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    deliverable_id = Column(Integer, ForeignKey('deliverables.id', ondelete='SET NULL'), nullable=True)
+    journal_id = Column(Integer, ForeignKey('journals_formation.id', ondelete='SET NULL'), nullable=True)
+    score = Column(Integer, nullable=False)  # 0-20
+    comment = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    # Relations
+    ma = relationship("User", foreign_keys=[ma_id], backref="evaluations_given")
+    apprenti = relationship("User", foreign_keys=[apprenti_id], backref="evaluations_received")
+    deliverable = relationship("Deliverable", backref="evaluations")
+    journal = relationship("JournalFormation", backref="evaluations")
+
+
+class Notification(Base):
+    """Modèle pour les notifications système."""
+    __tablename__ = 'notifications'
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    type = Column(String(50), nullable=False)  # zone_opened, deliverable_submitted, journal_submitted, evaluated
+    title = Column(String(255), nullable=False)
+    message = Column(Text, nullable=True)
+    related_type = Column(String(50), nullable=True)  # deliverable, journal, zone, calendar
+    related_id = Column(Integer, nullable=True)
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+    # Relations
+    user = relationship("User", backref="notifications")
