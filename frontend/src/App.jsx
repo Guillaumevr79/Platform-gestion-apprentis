@@ -25,6 +25,7 @@ import { JournalEditPage } from "./pages/JournalEditPage.jsx";
 import { DeliverablesPage } from "./pages/DeliverablesPage.jsx";
 import PedagogicalDocumentsPage from "./pages/PedagogicalDocumentsPage.jsx";
 import ChatPage from "./pages/ChatPage.jsx";
+import CalendarPage from "./pages/CalendarPage.jsx";
 import { ProtectedRoute } from "./components/routing/ProtectedRoute.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { AppLayout } from "./components/layout/AppLayout.jsx";
@@ -70,7 +71,7 @@ export default function App() {
           </Route>
         <Route element={<ProtectedRoute allowedRoles={["tuteur", "maitre_apprentissage", "rh", "tuteur_pedagogique", "rh_entreprise"]} />}>
           <Route path="/manager" element={<ManagerPage />} />
-          <Route path="/manager/calendar" element={<CoordinatriceCalendarPage />} />
+          <Route path="/manager/calendar" element={<CalendarPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRole="apprenti" />}>
@@ -78,7 +79,7 @@ export default function App() {
           <Route path="/learner/journals" element={<JournalsPage />} />
           <Route path="/learner/journals/:journalId/edit" element={<JournalEditPage />} />
           <Route path="/learner/deliverables" element={<DeliverablesPage />} />
-          <Route path="/learner/calendar" element={<CoordinatriceCalendarPage />} />
+          <Route path="/learner/calendar" element={<CalendarPage />} />
         </Route>
 
         {/* Super Admin routes */}
