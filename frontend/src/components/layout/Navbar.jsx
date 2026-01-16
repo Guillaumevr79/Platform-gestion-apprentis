@@ -11,6 +11,7 @@ export function Navbar({ renderUserProfile }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   // Navigation links based on user role
   const getNavLinks = () => {
@@ -189,6 +190,23 @@ export function Navbar({ renderUserProfile }) {
 
   const navLinks = getNavLinks();
 
+  // Grouping logic: keep a few primary links visible, move the rest under "Plus"
+  const primaryPathsByRole = {
+    coordinatrice: ["/coordinatrice", "/coordinatrice/users", "/coordinatrice/calendar"],
+    admin: ["/coordinatrice", "/coordinatrice/users", "/coordinatrice/calendar"],
+    manager: ["/manager", "/manager/calendar"],
+    tuteur_pedagogique: ["/manager", "/manager/calendar", "/manager/evaluations"],
+    learner: [],
+    apprenti: [],
+    super_admin: [],
+  };
+
+  const primaryPaths = primaryPathsByRole[user?.role] ?? [];
+  const primaryLinks = primaryPaths.length > 0
+    ? navLinks.filter(l => primaryPaths.includes(l.path))
+    : navLinks.slice(0, Math.min(3, navLinks.length));
+  const extraLinks = navLinks.filter(l => !primaryLinks.includes(l));
+
   // Common link for chat
   if (user && !navLinks.find(l => l.path === "/chat")) {
     navLinks.push({
@@ -294,7 +312,7 @@ export function Navbar({ renderUserProfile }) {
         {/* Center: Navigation Links */}
         <div className={`navbar-center ${mobileMenuOpen ? 'mobile-open' : ''}`}>
           <div className="navbar-links">
-            {navLinks.map((link) => {
+            {primaryLinks.map((link) => {
               // Déterminer si le lien est actif en vérifiant le pathname et les query params
               const isLinkActive = () => {
                 const [linkPath, linkQuery] = link.path.split('?');
@@ -324,7 +342,7 @@ export function Navbar({ renderUserProfile }) {
                     const shouldBeActive = hasQueryParams ? isLinkActive() : isActive;
                     return `nav-link ${shouldBeActive ? 'active' : ''}`;
                   }}
-                  onClick={closeMobileMenu}
+                  onClick={() => { closeMobileMenu(); setMoreMenuOpen(false); }}
                 >
                   <span className="nav-icon">{link.icon}</span>
                   <span className="nav-label">{link.label}</span>
@@ -334,6 +352,58 @@ export function Navbar({ renderUserProfile }) {
                 </NavLink>
               );
             })}
+
+            {extraLinks.length > 0 && (
+              <div className="more-menu">
+                <button
+                  className="nav-link more-menu-btn"
+                  aria-expanded={moreMenuOpen}
+                  onClick={() => setMoreMenuOpen(!moreMenuOpen)}
+                >
+                  <span className="nav-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="8" y1="12" x2="12" y2="12"></line>
+                      <line x1="12" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                  </span>
+                  <span className="nav-label">Plus</span>
+                </button>
+                {moreMenuOpen && (
+                  <div className="more-menu-dropdown">
+                    {extraLinks.map((link) => {
+                      const isLinkActive = () => {
+                        const [linkPath, linkQuery] = link.path.split('?');
+                        const currentPath = location.pathname;
+                        const currentSearch = location.search;
+                        if (!linkQuery) {
+                          return currentPath === linkPath;
+                        }
+                        const linkParams = new URLSearchParams(linkQuery);
+                        const currentParams = new URLSearchParams(currentSearch);
+                        return currentPath === linkPath && linkParams.get('section') === currentParams.get('section');
+                      };
+                      return (
+                        <NavLink
+                          key={link.path}
+                          to={link.path}
+                          end
+                          className={({ isActive }) => {
+                            const hasQueryParams = link.path.includes('?');
+                            const shouldBeActive = hasQueryParams ? isLinkActive() : isActive;
+                            return `nav-link ${shouldBeActive ? 'active' : ''}`;
+                          }}
+                          onClick={() => { closeMobileMenu(); setMoreMenuOpen(false); }}
+                        >
+                          <span className="nav-icon">{link.icon}</span>
+                          <span className="nav-label">{link.label}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
