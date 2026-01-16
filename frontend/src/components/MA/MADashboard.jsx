@@ -387,7 +387,7 @@ const MADashboard = () => {
           </div>
         )}
         {activeTab === 'calendar' && selectedApprenti && (
-          <CalendarView key={`calendar-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} />
+          <CalendarView key={`calendar-${selectedApprenti.id}`} apprentiId={selectedApprenti.id} token={token} userRole={user?.role} />
         )}
         {activeTab === 'calendar' && !selectedApprenti && (
           <div className="empty-state">

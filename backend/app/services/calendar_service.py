@@ -155,16 +155,52 @@ class CalendarService:
             else:
                 raise PermissionError("Les maîtres d'apprentissage ne peuvent modifier que le lien de réunion")
 
+        # Apprenti: peut modifier ses propres réunions
+        elif current_user.role == UserRole.APPRENTI:
+            if event.apprenti_id != current_user.id:
+                raise PermissionError("Vous ne pouvez modifier que vos propres événements")
+            if event.event_type != 'meeting':
+                raise PermissionError("Vous ne pouvez modifier que vos réunions")
+
+            updates = {}
+            if event_data.title is not None:
+                updates['title'] = event_data.title
+            if event_data.description is not None:
+                updates['description'] = event_data.description
+            if event_data.start_date is not None:
+                updates['start_date'] = event_data.start_date
+            if event_data.end_date is not None:
+                updates['end_date'] = event_data.end_date
+            if event_data.is_all_day is not None:
+                updates['is_all_day'] = event_data.is_all_day
+            if event_data.location is not None:
+                updates['location'] = event_data.location
+            if event_data.meeting_link is not None:
+                updates['meeting_link'] = event_data.meeting_link
+
+            updated = self.calendar_repository.update(event_id, **updates)
+            return CalendarEventResponse.model_validate(updated) if updated else None
+
         else:
             raise PermissionError("Permission refusée pour modifier des événements")
 
     async def delete_event(self, event_id: int, current_user: User) -> bool:
         """Supprimer un événement"""
-        # Vérification: seule la coordinatrice peut supprimer
-        if current_user.role != UserRole.COORDINATRICE:
-            raise PermissionError("Seule la coordinatrice peut supprimer des événements")
+        event = self.calendar_repository.get_by_id(event_id)
+        if not event:
+            return False
 
-        return self.calendar_repository.delete(event_id)
+        # Coordinatrice: peut tout supprimer
+        if current_user.role == UserRole.COORDINATRICE:
+            return self.calendar_repository.delete(event_id)
+
+        # Apprenti: peut supprimer ses propres réunions
+        if current_user.role == UserRole.APPRENTI:
+            if event.apprenti_id == current_user.id and event.event_type == 'meeting':
+                return self.calendar_repository.delete(event_id)
+            raise PermissionError("Vous ne pouvez supprimer que vos propres réunions")
+
+        raise PermissionError("Permission refusée pour supprimer des événements")
 
     def _can_access_event(self, event, current_user: User) -> bool:
         """Vérifier si l'utilisateur peut accéder à l'événement"""

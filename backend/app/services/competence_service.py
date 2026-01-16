@@ -125,15 +125,15 @@ class CompetenceService:
         # Apprenti: ses propres évaluations
         if current_user.role == UserRole.APPRENTI:
             return competence.apprenti_id == current_user.id
-        
-        # MA: évaluations de ses apprentis
-        if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
+
+        # MA/tuteur/RH: évaluations de ses apprentis
+        if current_user.role in [UserRole.MAITRE_APPRENTISSAGE, UserRole.TUTEUR_PEDAGOGIQUE, UserRole.RH_ENTREPRISE]:
             return competence.apprenti_id in [a.id for a in current_user.apprentis_relations]
-        
+
         # Coordinatrice: toutes les évaluations
         if current_user.role == UserRole.COORDINATRICE:
             return True
-        
+
         return False
 
     def _can_access_apprenti(self, apprenti_id: int, current_user: User) -> bool:
@@ -141,13 +141,13 @@ class CompetenceService:
         # Apprenti: ses propres données
         if current_user.role == UserRole.APPRENTI:
             return apprenti_id == current_user.id
-        
-        # MA: ses apprentis assignés
-        if current_user.role == UserRole.MAITRE_APPRENTISSAGE:
+
+        # MA/tuteur/RH: ses apprentis assignés
+        if current_user.role in [UserRole.MAITRE_APPRENTISSAGE, UserRole.TUTEUR_PEDAGOGIQUE, UserRole.RH_ENTREPRISE]:
             return apprenti_id in [a.id for a in current_user.apprentis_relations]
-        
+
         # Coordinatrice: tous les apprentis
         if current_user.role == UserRole.COORDINATRICE:
             return True
-        
+
         return False

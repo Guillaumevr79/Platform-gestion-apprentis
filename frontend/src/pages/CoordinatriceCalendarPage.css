@@ -269,6 +269,17 @@
   letter-spacing: 0.5px;
 }
 
+.my-event-badge {
+  margin-left: auto;
+  font-size: 0.65rem;
+  padding: 0.15rem 0.4rem;
+  background: #27ae60;
+  color: white;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
 .day-event-card h4 {
   margin: 0 0 0.5rem 0;
   font-size: 0.95rem;
@@ -355,6 +366,129 @@
 
 .btn-delete:hover {
   background: #f8d7da;
+}
+
+/* Meeting Link Section */
+.meeting-link-section {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.meeting-link-section strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  color: #2c3e50;
+}
+
+.meeting-link-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.meeting-link-input {
+  padding: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.meeting-link-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-save-link,
+.btn-cancel-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-save-link {
+  background: #27ae60;
+  color: white;
+}
+
+.btn-save-link:hover {
+  background: #219a52;
+}
+
+.btn-cancel-link {
+  background: #ecf0f1;
+  color: #7f8c8d;
+}
+
+.btn-cancel-link:hover {
+  background: #dfe6e9;
+}
+
+.meeting-link-display {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.meeting-link-display .meeting-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #3498db;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  transition: background 0.2s;
+}
+
+.meeting-link-display .meeting-link:hover {
+  background: #2980b9;
+}
+
+.meeting-link-display .no-link {
+  color: #95a5a6;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+.btn-edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  background: #ecf0f1;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  color: #7f8c8d;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-edit-link:hover {
+  background: #dfe6e9;
+  color: #2c3e50;
+}
+
+.event-meeting-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: #3498db;
 }
 
 /* ============================================
