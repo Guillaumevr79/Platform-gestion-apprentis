@@ -607,7 +607,7 @@ class Evaluation(Base):
     ma = relationship("User", foreign_keys=[ma_id], backref="evaluations_given")
     apprenti = relationship("User", foreign_keys=[apprenti_id], backref="evaluations_received")
     deliverable = relationship("Deliverable", backref="evaluations")
-    journal = relationship("JournalFormation", backref="evaluations")
+    journal = relationship("JournalDeFormation", backref="evaluations")
 
 
 class Notification(Base):
