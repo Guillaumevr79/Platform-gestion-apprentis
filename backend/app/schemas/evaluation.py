@@ -4,6 +4,19 @@ from datetime import datetime
 from typing import Optional
 
 
+# User Summary Schema (for nested objects)
+class UserSummary(BaseModel):
+    """Schéma résumé pour un utilisateur."""
+    id: int
+    first_name: str
+    last_name: str
+    email: str
+    promotion_id: Optional[int] = None
+
+    class Config:
+        from_attributes = True
+
+
 # Evaluation Schemas
 class EvaluationCreate(BaseModel):
     """Schéma pour créer une évaluation."""
@@ -37,6 +50,8 @@ class EvaluationResponse(BaseModel):
     comment: Optional[str]
     created_at: datetime
     updated_at: datetime
+    apprenti: Optional[UserSummary] = None
+    ma: Optional[UserSummary] = None
 
     class Config:
         from_attributes = True

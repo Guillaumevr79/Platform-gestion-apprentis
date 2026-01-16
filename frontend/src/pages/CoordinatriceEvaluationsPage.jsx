@@ -1,18 +1,20 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { getAllEvaluations } from '../api/evaluations'
-import { getApprentiEvaluations } from '../api/evaluations'
+import { listPromotions } from '../api/admin'
 import './CoordinatriceEvaluationsPage.css'
 
 export const CoordinatriceEvaluationsPage = () => {
   const { token } = useAuth()
   const [evaluations, setEvaluations] = useState([])
   const [filteredEvaluations, setFilteredEvaluations] = useState([])
+  const [promotions, setPromotions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   
   // Filtres
   const [searchApprenti, setSearchApprenti] = useState('')
+  const [selectedPromotion, setSelectedPromotion] = useState('')
   const [minScore, setMinScore] = useState('')
   const [maxScore, setMaxScore] = useState('')
   const [sortBy, setSortBy] = useState('recent')
@@ -20,8 +22,18 @@ export const CoordinatriceEvaluationsPage = () => {
   useEffect(() => {
     if (token) {
       fetchEvaluations()
+      fetchPromotions()
     }
   }, [token])
+
+  const fetchPromotions = async () => {
+    try {
+      const data = await listPromotions()
+      setPromotions(data || [])
+    } catch (err) {
+      console.error('Erreur lors du chargement des promotions:', err)
+    }
+  }
 
   const fetchEvaluations = async () => {
     try {
@@ -51,6 +63,11 @@ export const CoordinatriceEvaluationsPage = () => {
       })
     }
 
+    // Filtre par promotion
+    if (selectedPromotion) {
+      filtered = filtered.filter(e => e.apprenti?.promotion_id === parseInt(selectedPromotion))
+    }
+
     // Filtre par score minimum
     if (minScore !== '') {
       filtered = filtered.filter(e => e.score >= parseInt(minScore))
@@ -71,7 +88,7 @@ export const CoordinatriceEvaluationsPage = () => {
     }
 
     setFilteredEvaluations(filtered)
-  }, [searchApprenti, minScore, maxScore, sortBy, evaluations])
+  }, [searchApprenti, selectedPromotion, minScore, maxScore, sortBy, evaluations])
 
   // Statistiques
   const stats = {
@@ -136,6 +153,22 @@ export const CoordinatriceEvaluationsPage = () => {
         </div>
 
         <div className="filter-group">
+          <label>Promotion</label>
+          <select 
+            value={selectedPromotion} 
+            onChange={e => setSelectedPromotion(e.target.value)} 
+            className="filter-select"
+          >
+            <option value="">Toutes les promotions</option>
+            {promotions.map(promo => (
+              <option key={promo.id} value={promo.id}>
+                {promo.name} ({promo.year})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="filter-group">
           <label>Score minimum</label>
           <input
             type="number"
@@ -173,6 +206,7 @@ export const CoordinatriceEvaluationsPage = () => {
         <button 
           onClick={() => {
             setSearchApprenti('')
+            setSelectedPromotion('')
             setMinScore('')
             setMaxScore('')
             setSortBy('recent')

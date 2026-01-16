@@ -128,19 +128,28 @@ class EvaluationService:
         skip: int = 0,
         limit: int = 100,
         apprenti_id: int = None,
+        promotion_id: int = None,
         min_score: int = None,
         max_score: int = None
     ) -> List[EvaluationResponse]:
         """Récupérer toutes les évaluations avec filtres optionnels (coordinatrice)."""
-        from sqlalchemy import and_
-        query = self.db.query(self.repo.model)
+        from sqlalchemy import select, and_
+        from app.db.sql_models import Evaluation, User
+        
+        query = select(Evaluation)
+        
+        # Filtre par promotion via l'apprenti
+        if promotion_id:
+            query = query.join(User, Evaluation.apprenti_id == User.id).where(User.promotion_id == promotion_id)
         
         if apprenti_id:
-            query = query.filter(self.repo.model.apprenti_id == apprenti_id)
+            query = query.where(Evaluation.apprenti_id == apprenti_id)
         if min_score is not None:
-            query = query.filter(self.repo.model.score >= min_score)
+            query = query.where(Evaluation.score >= min_score)
         if max_score is not None:
-            query = query.filter(self.repo.model.score <= max_score)
+            query = query.where(Evaluation.score <= max_score)
         
-        evaluations = query.offset(skip).limit(limit).all()
+        query = query.offset(skip).limit(limit)
+        result = self.db.execute(query)
+        evaluations = result.scalars().all()
         return [EvaluationResponse.from_orm(e) for e in evaluations]

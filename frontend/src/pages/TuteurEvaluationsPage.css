@@ -1,52 +1,120 @@
-.ma-evaluations-page {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: #f5f5f5;
+.tuteur-evaluations-page {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 2rem;
+  background: #f8fafc;
+  min-height: 100vh;
 }
 
-.ma-evaluations-page h1 {
-  margin: 0;
-  padding: 20px;
+.tuteur-evaluations-page h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Filtres */
+.filters-section {
   background: white;
-  border-bottom: 1px solid #eee;
+  border: 1px solid rgba(102, 126, 234, 0.15);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-group label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 0.5rem;
+}
+
+.filter-input,
+.filter-select {
+  padding: 0.75rem;
+  border: 1px solid rgba(102, 126, 234, 0.2);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: white;
+  color: #1e293b;
+  transition: all 0.2s ease;
+}
+
+.filter-input:focus,
+.filter-select:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.reset-filters-btn {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reset-filters-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
 .evaluations-container {
   display: flex;
-  flex: 1;
-  gap: 0;
+  gap: 1.5rem;
   overflow: hidden;
+  height: calc(100vh - 350px);
 }
 
 .apprentices-list-sidebar {
-  width: 300px;
+  width: 320px;
   background: white;
-  border-right: 1px solid #eee;
+  border: 1px solid rgba(102, 126, 234, 0.15);
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 .search-box {
-  padding: 12px;
-  border-bottom: 1px solid #eee;
-  background: #f9f9f9;
+  padding: 1rem;
+  border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
 }
 
 .search-box input {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
+  padding: 0.75rem;
+  border: 1px solid rgba(102, 126, 234, 0.2);
+  border-radius: 8px;
+  font-size: 0.9rem;
   box-sizing: border-box;
+  transition: all 0.2s ease;
 }
 
 .search-box input:focus {
   outline: none;
-  border-color: #007bff;
-  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
 .apprentices-list {
@@ -56,45 +124,49 @@
 
 .apprentices-list .loading,
 .apprentices-list .empty {
-  padding: 20px;
+  padding: 2rem 1rem;
   text-align: center;
-  color: #999;
-  font-size: 14px;
+  color: #64748b;
+  font-size: 0.9rem;
 }
 
 .apprentice-item {
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  padding: 1rem;
+  border-bottom: 1px solid rgba(102, 126, 234, 0.1);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 }
 
 .apprentice-item:hover {
-  background-color: #f9f9f9;
+  background: rgba(102, 126, 234, 0.03);
 }
 
 .apprentice-item.active {
-  background-color: #e7f3ff;
-  border-left: 4px solid #007bff;
-  padding-left: 12px;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+  border-left: 4px solid #667eea;
+  padding-left: calc(1rem - 4px);
 }
 
 .apprentice-name {
   font-weight: 600;
-  color: #333;
-  margin-bottom: 4px;
-  font-size: 14px;
+  color: #1e293b;
+  margin-bottom: 0.25rem;
+  font-size: 0.95rem;
 }
 
 .apprentice-email {
-  font-size: 12px;
-  color: #999;
+  font-size: 0.85rem;
+  color: #64748b;
 }
 
 .evaluation-panel-container {
   flex: 1;
-  padding: 20px;
+  padding: 1.5rem;
   overflow-y: auto;
+  background: white;
+  border: 1px solid rgba(102, 126, 234, 0.15);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 .no-selection {
@@ -102,26 +174,35 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: #999;
-  font-size: 16px;
-  background: white;
-  border-radius: 8px;
+  color: #64748b;
+  font-size: 1rem;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
+  .tuteur-evaluations-page {
+    padding: 1rem;
+  }
+
+  .tuteur-evaluations-page h1 {
+    font-size: 1.5rem;
+  }
+
+  .filters-section {
+    grid-template-columns: 1fr;
+  }
+
   .evaluations-container {
     flex-direction: column;
+    height: auto;
   }
 
   .apprentices-list-sidebar {
     width: 100%;
     max-height: 200px;
-    border-right: none;
-    border-bottom: 1px solid #eee;
   }
 
   .evaluation-panel-container {
-    padding: 12px;
+    padding: 1rem;
   }
 }

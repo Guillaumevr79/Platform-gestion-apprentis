@@ -1353,13 +1353,14 @@ class NotificationRepository:
         result = self.db.execute(stmt)
         return result.scalars().first()
 
-    def get_user_notifications(self, user_id: int, skip: int = 0, limit: int = 50) -> List["Notification"]:
+    def get_user_notifications(self, user_id: int, skip: int = 0, limit: int = 50, unread_only: bool = False) -> List["Notification"]:
         """Récupérer les notifications d'un utilisateur"""
         from app.db.sql_models import Notification
-        stmt = select(Notification).where(
-            Notification.user_id == user_id
-        ).order_by(Notification.created_at.desc()).offset(skip).limit(limit)
-        result = self.db.execute(stmt)
+        query = select(Notification).where(Notification.user_id == user_id)
+        if unread_only:
+            query = query.where(Notification.is_read == False)
+        query = query.order_by(Notification.created_at.desc()).offset(skip).limit(limit)
+        result = self.db.execute(query)
         return result.scalars().all()
 
     def get_unread_count(self, user_id: int) -> int:

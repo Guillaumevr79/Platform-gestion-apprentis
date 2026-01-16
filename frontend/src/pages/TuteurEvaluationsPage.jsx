@@ -2,20 +2,33 @@ import React, { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { EvaluationPanel } from '../components/EvaluationPanel'
 import { getResponsableApprentis } from '../api/relations'
+import { listPromotions } from '../api/admin'
 import './TuteurEvaluationsPage.css'
 
 export const TuteurEvaluationsPage = () => {
   const { user, token } = useAuth()
   const [apprentices, setApprentices] = useState([])
+  const [promotions, setPromotions] = useState([])
   const [selectedApprenti, setSelectedApprenti] = useState(null)
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [selectedPromotion, setSelectedPromotion] = useState('')
 
   useEffect(() => {
     if (token) {
       fetchApprentices()
+      fetchPromotions()
     }
   }, [token])
+
+  const fetchPromotions = async () => {
+    try {
+      const data = await listPromotions()
+      setPromotions(data || [])
+    } catch (err) {
+      console.error('Erreur lors du chargement des promotions:', err)
+    }
+  }
 
   const fetchApprentices = async () => {
     try {
@@ -38,24 +51,57 @@ export const TuteurEvaluationsPage = () => {
     const fullName = `${a.first_name || ''} ${a.last_name || ''}`.trim().toLowerCase()
     const email = (a.email || '').toLowerCase()
     const query = searchTerm.toLowerCase()
-    return fullName.includes(query) || email.includes(query)
+    const matchesSearch = fullName.includes(query) || email.includes(query)
+    const matchesPromotion = !selectedPromotion || a.promotion_id === parseInt(selectedPromotion)
+    return matchesSearch && matchesPromotion
   })
 
   return (
     <div className="tuteur-evaluations-page">
-      <h1>Évaluation des apprentis (Tuteur Pédagogique)</h1>
+      <h1>Évaluation des apprentis</h1>
+
+      {/* Filtres */}
+      <div className="filters-section">
+        <div className="filter-group">
+          <label>Rechercher apprenti</label>
+          <input
+            type="text"
+            placeholder="Nom ou email..."
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="filter-input"
+          />
+        </div>
+
+        <div className="filter-group">
+          <label>Promotion</label>
+          <select 
+            value={selectedPromotion} 
+            onChange={e => setSelectedPromotion(e.target.value)} 
+            className="filter-select"
+          >
+            <option value="">Toutes les promotions</option>
+            {promotions.map(promo => (
+              <option key={promo.id} value={promo.id}>
+                {promo.name} ({promo.year})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button 
+          onClick={() => {
+            setSearchTerm('')
+            setSelectedPromotion('')
+          }}
+          className="reset-filters-btn"
+        >
+          Réinitialiser
+        </button>
+      </div>
 
       <div className="evaluations-container">
         <div className="apprentices-list-sidebar">
-          <div className="search-box">
-            <input
-              type="text"
-              placeholder="Rechercher un apprenti..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-            />
-          </div>
-
           <div className="apprentices-list">
             {loading ? (
               <div className="loading">Chargement...</div>

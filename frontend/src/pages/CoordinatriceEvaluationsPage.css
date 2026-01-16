@@ -1,7 +1,10 @@
 .coordinatrice-evaluations-page {
-  max-width: 1400px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
   padding: 2rem;
+  background: #f8fafc;
+  min-height: 100vh;
 }
 
 h1 {
@@ -23,9 +26,10 @@ h1 {
 /* Statistiques */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1.5rem;
   margin-bottom: 2rem;
+  max-width: 100%;
 }
 
 .stat-card {
@@ -66,9 +70,10 @@ h1 {
   padding: 1.5rem;
   margin-bottom: 2rem;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 1rem;
   align-items: end;
+  width: 100%;
 }
 
 .filter-group {
@@ -123,8 +128,9 @@ h1 {
   background: white;
   border: 1px solid rgba(102, 126, 234, 0.15);
   border-radius: 12px;
-  overflow: hidden;
+  overflow: auto;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  width: 100%;
 }
 
 .evaluations-table {
