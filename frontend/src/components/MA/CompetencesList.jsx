@@ -5,6 +5,7 @@ import {
   createCompetence,
   updateCompetence 
 } from '../../api/competences';
+import { Edit } from 'react-feather';
 import './CompetencesList.css';
 
 /**
@@ -273,7 +274,7 @@ const CompetencesList = ({ apprentiId, token }) => {
                   <span className="competence-category">{competence.competence_category}</span>
                 </div>
                 <button className="btn-edit" onClick={() => handleEdit(competence)}>
-                  ✏️
+                  <Edit size={16} />
                 </button>
               </div>
               {renderProgressBar(competence.level, competence.max_level)}

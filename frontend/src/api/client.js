@@ -2,13 +2,19 @@ import { notifyUnauthorized } from "./sessionManager.js";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000/api").replace(/\/$/, "");
 
-export async function apiFetch(path, { token, headers, skipAuthHandling = false, ...options } = {}) {
+export async function apiFetch(path, { token, headers, skipAuthHandling = false, isFormData = false, ...options } = {}) {
+  const fetchHeaders = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...headers,
+  };
+
+  // Ne pas ajouter Content-Type pour FormData (le navigateur le fait automatiquement avec le boundary)
+  if (!isFormData) {
+    fetchHeaders["Content-Type"] = "application/json";
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
-    },
+    headers: fetchHeaders,
     ...options,
   });
 

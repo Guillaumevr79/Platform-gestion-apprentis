@@ -6,22 +6,31 @@ import { useAuth } from "../../hooks/useAuth.js";
 import { Footer } from "./Footer.jsx";
 import { WelcomeModal } from "../common/WelcomeModal.jsx";
 import { Navbar } from "./Navbar.jsx";
+import { ChatProvider } from "../../context/ChatContext.jsx";
 
 export function AppLayout() {
-  const { user, logout, autoLogoutMessage, clearAutoLogoutMessage } = useAuth();
+  const { user, logout, autoLogoutMessage, clearAutoLogoutMessage, loading } = useAuth();
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState(null);
   const [showWelcome, setShowWelcome] = useState(false);
+  const [hasCheckedPassword, setHasCheckedPassword] = useState(false);
 
   // If the user's account has a temporary password, force redirect to change-password
   // This covers both first login and the case where admin created a user with a temp password
   useEffect(() => {
-    if (user && user.is_temp_password) {
+    // Ne rien faire pendant le chargement initial
+    if (loading) return;
+    
+    // Ne rediriger qu'une seule fois
+    if (user && user.is_temp_password && !hasCheckedPassword) {
+      setHasCheckedPassword(true);
       navigate("/change-password", { replace: true });
+    } else if (user && !user.is_temp_password) {
+      setHasCheckedPassword(true);
     }
-  }, [user, navigate]);
+  }, [user, navigate, loading, hasCheckedPassword]);
 
   // Show welcome modal on each login
   useEffect(() => {
@@ -131,19 +140,20 @@ export function AppLayout() {
   const formattedLastLogin = user && user.last_login ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(user.last_login)) : '—';
 
   return (
-    <div className="app-shell">
-      {showWelcome && user && <WelcomeModal user={user} onClose={() => setShowWelcome(false)} />}
-      {autoLogoutMessage ? (
-        <div className="toast" role="status">
-          <span>{autoLogoutMessage}</span>
-          <button type="button" onClick={clearAutoLogoutMessage}>
-            Compris
-          </button>
-        </div>
-      ) : null}
-      <Navbar renderUserProfile={() => (
-        user ? (
-          <div className="user-actions">
+    <ChatProvider>
+      <div className="app-shell">
+        {showWelcome && user && <WelcomeModal user={user} onClose={() => setShowWelcome(false)} />}
+        {autoLogoutMessage ? (
+          <div className="toast" role="status">
+            <span>{autoLogoutMessage}</span>
+            <button type="button" onClick={clearAutoLogoutMessage}>
+              Compris
+            </button>
+          </div>
+        ) : null}
+        <Navbar renderUserProfile={() => (
+          user ? (
+            <div className="user-actions">
             <div 
               className={`user-summary ${popoverOpen ? 'open' : ''}`} 
               title="Infos utilisateur"
@@ -204,11 +214,12 @@ export function AppLayout() {
               </div>
             </div>
             {/* logout moved into popover actions; no dev-only simulate button */}
-          </div>
-        ) : null
-      )} />
-      <main><Outlet /></main>
-      <Footer />
-    </div>
+            </div>
+          ) : null
+        )} />
+        <main><Outlet /></main>
+        <Footer />
+      </div>
+    </ChatProvider>
   );
 }

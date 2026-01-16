@@ -10,11 +10,12 @@ class CalendarEventBase(BaseModel):
     """Base schema pour un événement de calendrier"""
     title: str = Field(..., min_length=1, max_length=500)
     description: Optional[str] = Field(None, max_length=2000)
-    event_type: str = Field(..., pattern="^(course|exam|absence|holiday)$")
+    event_type: str = Field(..., pattern="^(course|exam|absence|holiday|school_period|company_period|meeting)$")
     start_date: datetime
     end_date: datetime
     is_all_day: bool = Field(default=False)
     location: Optional[str] = Field(None, max_length=500)
+    meeting_link: Optional[str] = Field(None, max_length=500)
 
 
 class CalendarEventCreate(CalendarEventBase):
@@ -27,11 +28,12 @@ class CalendarEventUpdate(BaseModel):
     """Schema pour mettre à jour un événement"""
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     description: Optional[str] = Field(None, max_length=2000)
-    event_type: Optional[str] = Field(None, pattern="^(course|exam|absence|holiday)$")
+    event_type: Optional[str] = Field(None, pattern="^(course|exam|absence|holiday|school_period|company_period|meeting)$")
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
     is_all_day: Optional[bool] = None
     location: Optional[str] = Field(None, max_length=500)
+    meeting_link: Optional[str] = Field(None, max_length=500)
 
 
 class CalendarEventResponse(CalendarEventBase):

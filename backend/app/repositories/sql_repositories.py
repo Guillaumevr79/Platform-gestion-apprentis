@@ -4,7 +4,7 @@ Replaces Motor-based MongoDB repositories.
 """
 from typing import Optional, List, Any
 from sqlalchemy.orm import Session, selectinload
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, or_, func
 from datetime import datetime
 from app.db.sql_models import User, RevokedToken, UserRole
 from app.core.security import get_password_hash
@@ -58,6 +58,12 @@ class UserRepository:
     def list_by_role(self, role: UserRole, skip: int = 0, limit: int = 100) -> List[User]:
         """List users by role"""
         stmt = select(User).where(User.role == role).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def list_by_etablissement(self, etablissement_id: int, skip: int = 0, limit: int = 100) -> List[User]:
+        """List users in a given etablissement."""
+        stmt = select(User).where(User.etablissement_id == etablissement_id).offset(skip).limit(limit)
         result = self.db.execute(stmt)
         return result.scalars().all()
 
@@ -351,7 +357,8 @@ class DeliverableRepository:
 
     def create(self, apprenti_id: int, title: str, description: Optional[str] = None, 
                file_url: Optional[str] = None, file_name: Optional[str] = None, 
-               file_type: Optional[str] = None, status: str = "submitted") -> Deliverable:
+               file_type: Optional[str] = None, status: str = "draft", 
+               template_id: Optional[int] = None) -> Deliverable:
         """Créer un livrable"""
         deliverable = Deliverable(
             apprenti_id=apprenti_id,
@@ -361,6 +368,7 @@ class DeliverableRepository:
             file_name=file_name,
             file_type=file_type,
             status=status,
+            template_id=template_id,
             submitted_date=datetime.utcnow(),
             created_at=datetime.utcnow()
         )
@@ -398,6 +406,244 @@ class DeliverableRepository:
         ).offset(skip).limit(limit)
         result = self.db.execute(stmt)
         return result.scalars().all()
+
+
+class ConversationRepository:
+    """Repository pour les conversations 1-to-1."""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def get_by_id(self, conversation_id: int):
+        from app.db.sql_models import Conversation
+        stmt = select(Conversation).where(Conversation.id == conversation_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def get_by_users(self, user1_id: int, user2_id: int):
+        from app.db.sql_models import Conversation
+        stmt = select(Conversation).where(
+            and_(Conversation.user1_id == user1_id, Conversation.user2_id == user2_id)
+        )
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def create(self, user1_id: int, user2_id: int, etablissement_id: int):
+        from app.db.sql_models import Conversation
+        convo = Conversation(
+            user1_id=user1_id,
+            user2_id=user2_id,
+            etablissement_id=etablissement_id,
+            created_at=datetime.utcnow(),
+        )
+        self.db.add(convo)
+        self.db.commit()
+        self.db.refresh(convo)
+        return convo
+
+    def list_by_user(self, user_id: int, skip: int = 0, limit: int = 100):
+        from app.db.sql_models import Conversation
+        stmt = select(Conversation).where(
+            or_(Conversation.user1_id == user_id, Conversation.user2_id == user_id)
+        ).order_by(Conversation.updated_at.desc()).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def touch(self, conversation_id: int):
+        convo = self.get_by_id(conversation_id)
+        if not convo:
+            return None
+        convo.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(convo)
+        return convo
+
+    def delete(self, conversation_id: int) -> bool:
+        convo = self.get_by_id(conversation_id)
+        if not convo:
+            return False
+        self.db.delete(convo)
+        self.db.commit()
+        return True
+
+
+class MessageRepository:
+    """Repository pour les messages."""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def create(
+        self,
+        conversation_id: int,
+        sender_id: int,
+        content: Optional[str],
+        file_url: Optional[str],
+        file_name: Optional[str],
+        file_type: Optional[str],
+    ):
+        from app.db.sql_models import Message
+        msg = Message(
+            conversation_id=conversation_id,
+            sender_id=sender_id,
+            content=content,
+            file_url=file_url,
+            file_name=file_name,
+            file_type=file_type,
+            created_at=datetime.utcnow(),
+        )
+        self.db.add(msg)
+        self.db.commit()
+        self.db.refresh(msg)
+        return msg
+
+
+    def list_by_conversation(self, conversation_id: int, skip: int = 0, limit: int = 200):
+        from app.db.sql_models import Message
+        stmt = select(Message).where(
+            Message.conversation_id == conversation_id
+        ).order_by(Message.created_at.asc()).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def get_last_message(self, conversation_id: int):
+        from app.db.sql_models import Message
+        stmt = select(Message).where(
+            Message.conversation_id == conversation_id
+        ).order_by(Message.created_at.desc()).limit(1)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def get_by_id(self, message_id: int):
+        from app.db.sql_models import Message
+        stmt = select(Message).where(Message.id == message_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def count_unread_for_user(self, user_id: int):
+        from app.db.sql_models import Message, Conversation
+        stmt = select(func.count(Message.id)).join(
+            Conversation, Conversation.id == Message.conversation_id
+        ).where(
+            and_(
+                Message.read_at.is_(None),
+                Message.sender_id != user_id,
+                or_(Conversation.user1_id == user_id, Conversation.user2_id == user_id),
+            )
+        )
+        result = self.db.execute(stmt)
+        return result.scalar() or 0
+
+    def count_unread_for_conversation(self, conversation_id: int, user_id: int):
+        from app.db.sql_models import Message
+        stmt = select(func.count(Message.id)).where(
+            and_(
+                Message.conversation_id == conversation_id,
+                Message.read_at.is_(None),
+                Message.sender_id != user_id,
+            )
+        )
+        result = self.db.execute(stmt)
+        return result.scalar() or 0
+
+    def mark_read_for_conversation(self, conversation_id: int, user_id: int):
+        from app.db.sql_models import Message
+        stmt = select(Message).where(
+            and_(
+                Message.conversation_id == conversation_id,
+                Message.read_at.is_(None),
+                Message.sender_id != user_id,
+            )
+        )
+        result = self.db.execute(stmt)
+        messages = result.scalars().all()
+        now = datetime.utcnow()
+        for msg in messages:
+            msg.read_at = now
+        self.db.commit()
+        return len(messages)
+
+
+class PedagogicalDocumentRepository:
+    """Repository pour les documents pedagogiques."""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def create(
+        self,
+        title: str,
+        description: Optional[str],
+        file_url: str,
+        file_name: str,
+        file_type: Optional[str],
+        publish_comment: Optional[str],
+        is_published: bool,
+        created_by: Optional[int],
+        published_at: Optional[datetime],
+    ):
+        from app.db.sql_models import PedagogicalDocument
+        doc = PedagogicalDocument(
+            title=title,
+            description=description,
+            file_url=file_url,
+            file_name=file_name,
+            file_type=file_type,
+            publish_comment=publish_comment,
+            is_published=is_published,
+            published_at=published_at,
+            created_by=created_by,
+            created_at=datetime.utcnow(),
+        )
+        self.db.add(doc)
+        self.db.commit()
+        self.db.refresh(doc)
+        return doc
+
+    def get_by_id(self, doc_id: int):
+        from app.db.sql_models import PedagogicalDocument
+        stmt = select(PedagogicalDocument).where(PedagogicalDocument.id == doc_id)
+        result = self.db.execute(stmt)
+        return result.scalars().first()
+
+    def list_published(self, skip: int = 0, limit: int = 100):
+        from app.db.sql_models import PedagogicalDocument
+        stmt = select(PedagogicalDocument).where(
+            PedagogicalDocument.is_published.is_(True)
+        ).order_by(
+            PedagogicalDocument.published_at.desc().nullslast(),
+            PedagogicalDocument.created_at.desc()
+        ).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def list_all(self, skip: int = 0, limit: int = 100):
+        from app.db.sql_models import PedagogicalDocument
+        stmt = select(PedagogicalDocument).order_by(
+            PedagogicalDocument.created_at.desc()
+        ).offset(skip).limit(limit)
+        result = self.db.execute(stmt)
+        return result.scalars().all()
+
+    def update(self, doc_id: int, **kwargs):
+        doc = self.get_by_id(doc_id)
+        if not doc:
+            return None
+        for k, v in kwargs.items():
+            if hasattr(doc, k) and v is not None:
+                setattr(doc, k, v)
+        doc.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(doc)
+        return doc
+
+    def delete(self, doc_id: int) -> bool:
+        doc = self.get_by_id(doc_id)
+        if not doc:
+            return False
+        self.db.delete(doc)
+        self.db.commit()
+        return True
 
 
 # ===========================
@@ -712,7 +958,7 @@ class SchoolCalendarRepository:
     def create(self, title: str, start_date: datetime, end_date: datetime, event_type: str,
                description: Optional[str] = None, apprenti_id: Optional[int] = None,
                promotion_id: Optional[int] = None, is_all_day: bool = False,
-               location: Optional[str] = None) -> SchoolCalendar:
+               location: Optional[str] = None, meeting_link: Optional[str] = None) -> SchoolCalendar:
         """Créer un événement de calendrier"""
         event = SchoolCalendar(
             title=title,
@@ -724,6 +970,7 @@ class SchoolCalendarRepository:
             promotion_id=promotion_id,
             is_all_day=is_all_day,
             location=location,
+            meeting_link=meeting_link,
             created_at=datetime.utcnow()
         )
         self.db.add(event)

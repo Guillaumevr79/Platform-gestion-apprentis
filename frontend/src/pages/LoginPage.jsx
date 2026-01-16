@@ -7,16 +7,18 @@ import { getRoleHomePath } from "../components/routing/roleRouting.js";
 import "./LoginPage.css";
 
 export function LoginPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!user) return;
-    // If the user is required to change a temporary password, let AppLayout handle
-    // the redirect to /change-password. Only navigate to role home when not in first-login state.
-    if (user.is_temp_password) return;
-    navigate(getRoleHomePath(user.role), { replace: true });
-  }, [navigate, user]);
+    // Ne rien faire pendant le chargement
+    if (loading) return;
+    
+    // Si l'utilisateur est connecté et n'a pas de mot de passe temporaire
+    if (user && !user.is_temp_password) {
+      navigate(getRoleHomePath(user.role), { replace: true });
+    }
+  }, [navigate, user, loading]);
 
   return (
     <div className="login-page-wrapper">

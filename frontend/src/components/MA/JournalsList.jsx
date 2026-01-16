@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getApprentiJournals } from '../../api/journals';
-import { getJournalComments } from '../../api/comments';
+import { getJournalComments, createComment } from '../../api/comments';
+import { Calendar } from 'react-feather';
 import CommentsSection from './CommentsSection';
 import './JournalsList.css';
 
@@ -84,7 +85,9 @@ const JournalsList = ({ apprentiId, token }) => {
               onClick={() => handleJournalClick(journal)}
             >
               <div className="journal-header">
-                <div className="journal-date">📅 {formatDate(journal.date)}</div>
+                <div className="journal-date">
+                  <Calendar size={14} />
+                </div>
                 {getStatusBadge(journal.status)}
               </div>
               <div className="journal-description">

@@ -4,7 +4,7 @@ Remplace les modèles Pydantic/MongoDB.
 """
 from datetime import datetime
 from enum import Enum
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Table, Enum as SQLEnum
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Table, Enum as SQLEnum, Text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 
@@ -134,6 +134,7 @@ class Promotion(Base):
     # Relations
     etablissement = relationship("Etablissement", back_populates="promotions")
     journal_templates = relationship("JournalTemplate", back_populates="promotion", cascade="all, delete")
+    deliverable_templates = relationship("DeliverableTemplate", back_populates="promotion", cascade="all, delete")
     calendar_events = relationship("SchoolCalendar", back_populates="promotion")
 
 
@@ -287,26 +288,102 @@ class NoteMensuelle(Base):
 # NOUVEAUX MODÈLES POUR USER STORIES MA1-MA5
 # ============================================================================
 
+class DeliverableTemplate(Base):
+    """Modèle pour les templates de livrables créés par la coordinatrice pour une promotion."""
+    __tablename__ = 'deliverable_templates'
+
+    id = Column(Integer, primary_key=True, index=True)
+    promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=False)
+    etablissement_id = Column(Integer, ForeignKey('etablissements.id', ondelete='CASCADE'), nullable=False)
+    title = Column(String(200), nullable=False)
+    description = Column(String(2000), nullable=False)  # Instructions générales pour les apprentis
+    school_level = Column(String(10), nullable=False)  # Ea1, Ea2, Ea3, Ea4, Ea5
+    deadline = Column(DateTime, nullable=False)  # Date limite pour soumettre le livrable
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    etablissement = relationship("Etablissement")
+    promotion = relationship("Promotion", back_populates="deliverable_templates")
+    deliverables = relationship("Deliverable", back_populates="template", cascade="all, delete")
+
+
 class Deliverable(Base):
     """Modèle pour les livrables (MA2: Consulter leurs livrables)."""
     __tablename__ = 'deliverables'
 
     id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey('deliverable_templates.id', ondelete='CASCADE'), nullable=True)
     apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     title = Column(String(500), nullable=False)
     description = Column(String(2000), nullable=True)
     file_url = Column(String(1000), nullable=True)  # Lien vers fichier (S3, local, etc.)
     file_name = Column(String(255), nullable=True)
     file_type = Column(String(50), nullable=True)  # pdf, docx, etc.
-    status = Column(String(50), default='submitted')  # submitted, reviewed, approved, rejected
+    status = Column(String(50), default='draft')  # draft, submitted, reviewed, approved, rejected
     submitted_date = Column(DateTime, default=datetime.utcnow)
     reviewed_date = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
+    template = relationship("DeliverableTemplate", back_populates="deliverables")
     apprenti = relationship("User", foreign_keys=[apprenti_id])
     comments = relationship("Comment", back_populates="deliverable", cascade="all, delete")
+
+
+class PedagogicalDocument(Base):
+    """Documents pedagogiques publies par la coordinatrice."""
+    __tablename__ = 'pedagogical_documents'
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    description = Column(String(2000), nullable=True)
+    file_url = Column(String(1000), nullable=False)
+    file_name = Column(String(255), nullable=False)
+    file_type = Column(String(50), nullable=True)
+    publish_comment = Column(String(2000), nullable=True)
+    is_published = Column(Boolean, default=True)
+    published_at = Column(DateTime, nullable=True)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    creator = relationship("User", foreign_keys=[created_by])
+
+
+class Conversation(Base):
+    """Conversation 1-to-1 entre deux utilisateurs d'un meme etablissement."""
+    __tablename__ = "conversations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user1_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user2_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    etablissement_id = Column(Integer, ForeignKey("etablissements.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user1 = relationship("User", foreign_keys=[user1_id])
+    user2 = relationship("User", foreign_keys=[user2_id])
+    messages = relationship("Message", back_populates="conversation", cascade="all, delete")
+
+
+class Message(Base):
+    """Message dans une conversation 1-to-1."""
+    __tablename__ = "messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False)
+    sender_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    content = Column(Text, nullable=True)
+    file_url = Column(String(1000), nullable=True)
+    file_name = Column(String(255), nullable=True)
+    file_type = Column(String(50), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    read_at = Column(DateTime, nullable=True)
+
+    conversation = relationship("Conversation", back_populates="messages")
+    sender = relationship("User", foreign_keys=[sender_id])
 
 
 class Comment(Base):
@@ -399,16 +476,114 @@ class SchoolCalendar(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(500), nullable=False)
     description = Column(String(2000), nullable=True)
-    event_type = Column(String(100), nullable=False)  # course, exam, absence, holiday
+    event_type = Column(String(100), nullable=False)  # course, exam, absence, holiday, school_period, company_period, meeting
     start_date = Column(DateTime, nullable=False)
     end_date = Column(DateTime, nullable=False)
     apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=True)  # Null = tous
     promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=True)
     is_all_day = Column(Boolean, default=False)
     location = Column(String(500), nullable=True)
+    meeting_link = Column(String(500), nullable=True)  # Lien Teams/Zoom pour les réunions
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relations
     apprenti = relationship("User", foreign_keys=[apprenti_id])
     promotion = relationship("Promotion", foreign_keys=[promotion_id])
+
+
+# Table d'association pour les jurés
+jury_member_table = Table(
+    'jury_members',
+    Base.metadata,
+    Column('jury_id', Integer, ForeignKey('juries.id', ondelete='CASCADE'), primary_key=True),
+    Column('user_id', Integer, ForeignKey('users.id', ondelete='CASCADE'), primary_key=True),
+    Column('role', String(50), nullable=False),  # intervenant_externe, maitre_apprentissage, professeur, tuteur_pedagogique
+    Column('created_at', DateTime, default=datetime.utcnow),
+)
+
+
+class DefenseSession(Base):
+    """Modèle pour une session de soutenance."""
+    __tablename__ = 'defense_sessions'
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(500), nullable=False)  # Ex: "Soutenances S6 - Promotion 2024"
+    description = Column(String(2000), nullable=True)
+    promotion_id = Column(Integer, ForeignKey('promotions.id', ondelete='CASCADE'), nullable=False)
+    start_date = Column(DateTime, nullable=False)
+    end_date = Column(DateTime, nullable=False)
+    location = Column(String(500), nullable=True)
+    status = Column(String(50), default='draft')  # draft, scheduled, in_progress, completed
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    promotion = relationship("Promotion", foreign_keys=[promotion_id])
+    creator = relationship("User", foreign_keys=[created_by])
+    defenses = relationship("Defense", back_populates="session", cascade="all, delete")
+    juries = relationship("Jury", back_populates="session", cascade="all, delete")
+
+
+class Defense(Base):
+    """Modèle pour une soutenance d'apprenti."""
+    __tablename__ = 'defenses'
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, ForeignKey('defense_sessions.id', ondelete='CASCADE'), nullable=False)
+    apprenti_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    jury_id = Column(Integer, ForeignKey('juries.id', ondelete='SET NULL'), nullable=True)
+    title = Column(String(500), nullable=False)  # Titre du projet
+    description = Column(String(2000), nullable=True)
+    start_time = Column(DateTime, nullable=False)
+    end_time = Column(DateTime, nullable=False)
+    location = Column(String(500), nullable=True)
+    status = Column(String(50), default='scheduled')  # scheduled, in_progress, completed, evaluated
+    grade = Column(String(10), nullable=True)  # Ex: "A", "B", "C", "16/20"
+    feedback = Column(String(5000), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    session = relationship("DefenseSession", back_populates="defenses")
+    apprenti = relationship("User", foreign_keys=[apprenti_id])
+    jury = relationship("Jury", back_populates="defenses")
+    evaluations = relationship("DefenseEvaluation", back_populates="defense", cascade="all, delete")
+
+
+class Jury(Base):
+    """Modèle pour un jury de soutenance."""
+    __tablename__ = 'juries'
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, ForeignKey('defense_sessions.id', ondelete='CASCADE'), nullable=False)
+    title = Column(String(500), nullable=True)  # Ex: "Jury 1 - Matin"
+    description = Column(String(2000), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    session = relationship("DefenseSession", back_populates="juries")
+    members = relationship("User", secondary=jury_member_table)
+    defenses = relationship("Defense", back_populates="jury")
+
+
+class DefenseEvaluation(Base):
+    """Modèle pour l'évaluation d'une soutenance par un juré."""
+    __tablename__ = 'defense_evaluations'
+
+    id = Column(Integer, primary_key=True, index=True)
+    defense_id = Column(Integer, ForeignKey('defenses.id', ondelete='CASCADE'), nullable=False)
+    evaluator_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    rating = Column(Integer, nullable=False)  # 0-20 ou 1-5
+    technical_score = Column(Integer, nullable=True)  # Score technique
+    presentation_score = Column(Integer, nullable=True)  # Score présentation
+    comments = Column(String(5000), nullable=True)
+    evaluation_date = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    defense = relationship("Defense", back_populates="evaluations")
+    evaluator = relationship("User", foreign_keys=[evaluator_id])

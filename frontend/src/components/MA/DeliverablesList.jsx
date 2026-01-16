@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getApprentiDeliverables, approveDeliverable, rejectDeliverable, resetDeliverable } from '../../api/deliverables';
-import { getDeliverableComments } from '../../api/comments';
+import { getDeliverableComments, createComment } from '../../api/comments';
+import { downloadFile } from '../../utils/fileDownload';
 import CommentsSection from './CommentsSection';
 import ConfirmModal from '../common/ConfirmModal';
 import './DeliverablesList.css';
@@ -280,14 +281,28 @@ const DeliverablesList = ({ apprentiId, token }) => {
             {selectedDeliverable.file_url && (
               <div className="detail-row">
                 <strong>Fichier :</strong>
-                <a 
-                  href={selectedDeliverable.file_url} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
+                <button
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await downloadFile(selectedDeliverable.file_url, selectedDeliverable.file_name, token);
+                    } catch (err) {
+                      alert('Erreur lors du téléchargement du fichier');
+                    }
+                  }}
                   className="file-link"
+                  style={{ 
+                    background: 'none', 
+                    border: 'none', 
+                    color: 'var(--primary-color)',
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    padding: 0,
+                    font: 'inherit'
+                  }}
                 >
                   {getFileIcon(selectedDeliverable.file_type)} {selectedDeliverable.file_name || 'Télécharger'}
-                </a>
+                </button>
               </div>
             )}
           </div>

@@ -1,16 +1,23 @@
 import { useState, useEffect } from 'react';
-import { getApprentiEvents, searchCalendarEvents } from '../../api/calendar';
+import { searchCalendarEvents, updateCalendarEvent } from '../../api/calendar';
+import { Book, FileText, XCircle, Award, Calendar as CalendarIcon, Clock, Home, Briefcase, Users, Link, Edit2, Check, X } from 'react-feather';
 import './CalendarView.css';
 
 /**
  * Vue du calendrier école pour un apprenti (MA5)
+ * Avec support des nouveaux types d'événements et édition du lien Teams pour MA
  */
-const CalendarView = ({ apprentiId, token }) => {
+const CalendarView = ({ apprentiId, token, userRole }) => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedEvent, setSelectedEvent] = useState(null);
+
+  // États pour l'édition du lien meeting
+  const [editingMeetingLink, setEditingMeetingLink] = useState(false);
+  const [meetingLinkValue, setMeetingLinkValue] = useState('');
+  const [savingLink, setSavingLink] = useState(false);
 
   useEffect(() => {
     if (token && apprentiId) {
@@ -22,11 +29,11 @@ const CalendarView = ({ apprentiId, token }) => {
     try {
       setLoading(true);
       setError(null);
-      
+
       // Charger les événements du mois actuel
       const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
       const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
-      
+
       const data = await searchCalendarEvents(
         firstDay.toISOString(),
         lastDay.toISOString(),
@@ -50,29 +57,32 @@ const CalendarView = ({ apprentiId, token }) => {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('fr-FR', { 
-      day: '2-digit', 
-      month: 'long', 
-      year: 'numeric' 
+    return date.toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
     });
   };
 
   const formatTime = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleTimeString('fr-FR', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
+    return date.toLocaleTimeString('fr-FR', {
+      hour: '2-digit',
+      minute: '2-digit'
     });
   };
 
   const getEventTypeIcon = (eventType) => {
     const icons = {
-      course: '📚',
-      exam: '📝',
-      absence: '🚫',
-      holiday: '🎉'
+      course: <Book size={16} />,
+      exam: <FileText size={16} />,
+      absence: <XCircle size={16} />,
+      holiday: <Award size={16} />,
+      school_period: <Home size={16} />,
+      company_period: <Briefcase size={16} />,
+      meeting: <Users size={16} />
     };
-    return icons[eventType] || '📅';
+    return icons[eventType] || <CalendarIcon size={16} />;
   };
 
   const getEventTypeLabel = (eventType) => {
@@ -80,13 +90,45 @@ const CalendarView = ({ apprentiId, token }) => {
       course: 'Cours',
       exam: 'Examen',
       absence: 'Absence',
-      holiday: 'Vacances'
+      holiday: 'Jour férié',
+      school_period: 'Période école',
+      company_period: 'Période entreprise',
+      meeting: 'Réunion'
     };
     return labels[eventType] || eventType;
   };
 
   const getEventTypeClass = (eventType) => {
     return `event-type-${eventType}`;
+  };
+
+  // Sauvegarder le lien meeting
+  const handleSaveMeetingLink = async () => {
+    if (!selectedEvent) return;
+
+    setSavingLink(true);
+    try {
+      await updateCalendarEvent(selectedEvent.id, {
+        meeting_link: meetingLinkValue || null
+      }, token);
+
+      // Mettre à jour l'événement localement
+      setSelectedEvent({ ...selectedEvent, meeting_link: meetingLinkValue || null });
+      setEvents(events.map(e =>
+        e.id === selectedEvent.id ? { ...e, meeting_link: meetingLinkValue || null } : e
+      ));
+      setEditingMeetingLink(false);
+    } catch (err) {
+      console.error('Erreur lors de la sauvegarde du lien:', err);
+    } finally {
+      setSavingLink(false);
+    }
+  };
+
+  // Annuler l'édition du lien
+  const handleCancelEditLink = () => {
+    setMeetingLinkValue(selectedEvent?.meeting_link || '');
+    setEditingMeetingLink(false);
   };
 
   // Grouper les événements par date
@@ -103,6 +145,9 @@ const CalendarView = ({ apprentiId, token }) => {
     return new Date(a.split('/').reverse().join('-')) - new Date(b.split('/').reverse().join('-'));
   });
 
+  // Vérifier si l'utilisateur peut éditer le lien meeting
+  const canEditMeetingLink = userRole === 'maitre_apprentissage' || userRole === 'coordinatrice';
+
   if (loading) {
     return <div className="loading">Chargement du calendrier...</div>;
   }
@@ -118,9 +163,9 @@ const CalendarView = ({ apprentiId, token }) => {
           ◀ Mois précédent
         </button>
         <h2>
-          {currentMonth.toLocaleDateString('fr-FR', { 
-            month: 'long', 
-            year: 'numeric' 
+          {currentMonth.toLocaleDateString('fr-FR', {
+            month: 'long',
+            year: 'numeric'
           })}
         </h2>
         <button className="btn-nav" onClick={() => changeMonth(1)}>
@@ -149,7 +194,11 @@ const CalendarView = ({ apprentiId, token }) => {
                     className={`event-card ${getEventTypeClass(event.event_type)} ${
                       selectedEvent?.id === event.id ? 'selected' : ''
                     }`}
-                    onClick={() => setSelectedEvent(event)}
+                    onClick={() => {
+                      setSelectedEvent(event);
+                      setMeetingLinkValue(event.meeting_link || '');
+                      setEditingMeetingLink(false);
+                    }}
                   >
                     <div className="event-icon">
                       {getEventTypeIcon(event.event_type)}
@@ -163,14 +212,24 @@ const CalendarView = ({ apprentiId, token }) => {
                       </div>
                       {!event.is_all_day && (
                         <div className="event-time">
-                          ⏰ {formatTime(event.start_date)} - {formatTime(event.end_date)}
+                          <Clock size={14} />
+                          <span>{formatTime(event.start_date)} - {formatTime(event.end_date)}</span>
                         </div>
                       )}
                       {event.is_all_day && (
-                        <div className="event-time">📅 Toute la journée</div>
+                        <div className="event-time">
+                          <CalendarIcon size={14} />
+                          <span>Journée entière</span>
+                        </div>
                       )}
                       {event.location && (
                         <div className="event-location">📍 {event.location}</div>
+                      )}
+                      {event.event_type === 'meeting' && event.meeting_link && (
+                        <div className="event-meeting-link">
+                          <Link size={14} />
+                          <span>Lien Teams disponible</span>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -217,6 +276,65 @@ const CalendarView = ({ apprentiId, token }) => {
                   <p>{selectedEvent.description}</p>
                 </div>
               )}
+
+              {/* Section lien Teams pour les réunions */}
+              {selectedEvent.event_type === 'meeting' && (
+                <div className="detail-row meeting-link-section">
+                  <strong><Link size={14} /> Lien de réunion :</strong>
+                  {editingMeetingLink ? (
+                    <div className="meeting-link-edit">
+                      <input
+                        type="url"
+                        value={meetingLinkValue}
+                        onChange={(e) => setMeetingLinkValue(e.target.value)}
+                        placeholder="https://teams.microsoft.com/..."
+                        className="meeting-link-input"
+                      />
+                      <div className="meeting-link-actions">
+                        <button
+                          className="btn-save-link"
+                          onClick={handleSaveMeetingLink}
+                          disabled={savingLink}
+                        >
+                          <Check size={14} />
+                        </button>
+                        <button
+                          className="btn-cancel-link"
+                          onClick={handleCancelEditLink}
+                          disabled={savingLink}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="meeting-link-display">
+                      {selectedEvent.meeting_link ? (
+                        <a
+                          href={selectedEvent.meeting_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="teams-link"
+                        >
+                          <Users size={14} />
+                          Rejoindre la réunion Teams
+                        </a>
+                      ) : (
+                        <span className="no-link">Aucun lien configuré</span>
+                      )}
+                      {canEditMeetingLink && (
+                        <button
+                          className="btn-edit-link"
+                          onClick={() => setEditingMeetingLink(true)}
+                        >
+                          <Edit2 size={14} />
+                          {selectedEvent.meeting_link ? 'Modifier' : 'Ajouter le lien'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -228,19 +346,27 @@ const CalendarView = ({ apprentiId, token }) => {
         <div className="legend-items">
           <div className="legend-item">
             <span className="legend-color event-type-course"></span>
-            <span>📚 Cours</span>
+            <Book size={14} /> Cours
           </div>
           <div className="legend-item">
             <span className="legend-color event-type-exam"></span>
-            <span>📝 Examen</span>
+            <FileText size={14} /> Examen
           </div>
           <div className="legend-item">
-            <span className="legend-color event-type-absence"></span>
-            <span>🚫 Absence</span>
+            <span className="legend-color event-type-school_period"></span>
+            <Home size={14} /> École
+          </div>
+          <div className="legend-item">
+            <span className="legend-color event-type-company_period"></span>
+            <Briefcase size={14} /> Entreprise
+          </div>
+          <div className="legend-item">
+            <span className="legend-color event-type-meeting"></span>
+            <Users size={14} /> Réunion
           </div>
           <div className="legend-item">
             <span className="legend-color event-type-holiday"></span>
-            <span>🎉 Vacances</span>
+            <Award size={14} /> Férié
           </div>
         </div>
       </div>
